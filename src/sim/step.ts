@@ -1,0 +1,75 @@
+import { BUTTONS, NO_INPUT, type InputFrame } from '../core/types';
+import { PUSH, ROAD, VIEW } from '../data/tuning';
+import { ruleFor } from './actions';
+import { minds } from './ai';
+import { command, listen } from './commands';
+import { worldOf } from './create';
+import { playerOf } from './fighter';
+import { dealHits } from './hits';
+import { systems } from './systems';
+import type { Fighter, Intent, PlayerSlot, SimEvent, SimState, World } from './types';
+
+/**
+ * One step, a sixtieth of a second. Takes what each player holds, by player; one who is missing holds nothing. Changes
+ * the state, and gives back what happened.
+ */
+export function step(state: SimState, inputs: readonly InputFrame[]): SimEvent[] {
+  const events: SimEvent[] = [];
+  if (state.outcome !== 'playing') return events;
+  const world = worldOf(state, events);
+  state.step++;
+
+  const wants = new Map<number, Intent>();
+  state.players.forEach((slot, player) => {
+    if (slot.fighter !== null) wants.set(slot.fighter, readPlayer(slot, inputs[player] ?? NO_INPUT));
+  });
+  // A press made while the game holds still counts when it goes on.
+  for (const f of state.fighters) if (wants.has(f.id)) listen(f, wants.get(f.id)!);
+  if (state.hold > 0) {
+    state.hold--;
+    return events;
+  }
+
+  // Everybody makes up their mind before anybody moves.
+  for (const f of state.fighters) if (f.mind) wants.set(f.id, askMind(world, f));
+  for (const f of [...state.fighters]) act(world, f, wants.get(f.id) ?? NOTHING);
+  for (const f of state.fighters) travel(world, f);
+  dealHits(world);
+  for (const system of systems) system(world, events);
+  return events;
+}
+
+const NOTHING: Intent = { moveX: 0, moveZ: 0, pressed: {}, held: {} };
+
+function readPlayer(slot: PlayerSlot, input: InputFrame): Intent {
+  const pressed: Intent['pressed'] = {};
+  for (const button of BUTTONS) if (input[button] && !slot.last[button]) pressed[button] = true;
+  slot.last = { ...input };
+  return { moveX: input.moveX, moveZ: input.moveZ, pressed, held: input };
+}
+
+function askMind(world: World, f: Fighter): Intent {
+  const { target, remember, ...intent } = minds.get(f.mind!).think({ state: world.state, me: f, difficulty: world.difficulty, rng: world.rng });
+  if (target !== undefined) f.target = target;
+  if (remember) Object.assign(f.memory, remember);
+  return { ...NOTHING, ...intent };
+}
+
+function act(world: World, f: Fighter, intent: Intent): void {
+  const before = f.action;
+  command(world, f, intent);
+  if (f.action === before) before.step++;
+  ruleFor(f.action).step(world, f, f.action, intent);
+}
+
+function travel({ state, stage }: World, f: Fighter): void {
+  f.x += f.vx;
+  f.z = Math.max(0, Math.min(ROAD.depth, f.z + f.vz));
+  if (f.y > 0 || f.vy > 0) {
+    f.y = Math.max(0, f.y + f.vy);
+    f.vy = f.y > 0 ? f.vy - PUSH.gravity : 0;
+  }
+  const { scroll } = state.stage;
+  const spare = playerOf(state, f.id) >= 0 ? -ROAD.margin : ROAD.beyond;
+  f.x = Math.max(scroll - spare, Math.min(Math.min(scroll + VIEW.width, stage.length) + spare, f.x));
+}
