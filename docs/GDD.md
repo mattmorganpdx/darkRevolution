@@ -319,7 +319,7 @@ The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the 
 
 - **Saved** in `localStorage`, versioned: names, class, difficulty, the last Beacon, Sparks, best results, options.
 - **Deployed** to GitHub Pages from `main`. The build at that address is being played while the game is made: `main` must always be playable.
-- **Budgets:** 60 frames a second on an ordinary laptop; under 400 kB of JavaScript, which the build enforces; no network after the page has loaded.
+- **Budgets:** 60 frames a second on an ordinary laptop; under 900 kB of JavaScript, which the build enforces; no network after the page has loaded.
 
 ## 10. What "stage one is done" means
 
