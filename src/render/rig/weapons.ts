@@ -180,7 +180,45 @@ export const longsword: WeaponArt = {
   },
 };
 
-export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword };
+const TOLL_BLADE: readonly Vec[] = [[12.5, 1], [11.5, 5], [8, 8.4], [3, 10], [4.4, 13], [8.6, 16.2], [13.6, 18], [19, 18], [24, 16], [27.6, 12.2], [28.4, 8.4], [24.6, 6.4], [23, 1]];
+const TOLL_EDGE: readonly Vec[] = [[3, 10], [4.4, 13], [8.6, 16.2], [13.6, 18], [19, 18], [24, 16], [27.6, 12.2], [28.4, 8.4], [25.6, 11.6], [22.6, 14], [20.4, 15.2], [19.6, 14.2], [18.4, 15.8], [14, 15.6], [9.4, 13.8], [6, 11.4]];
+const COIN_RIM = ink('#c08a30', { light: '#f0cc70', dark: '#7c5a1c', rim: '#ffe9ab' });
+const COIN_HOLE = ink('#3a2614');
+/** Grusk's, in his own size: twice this in pixels. As long as he is, with a beard on the blade, a hook behind it, and coins let into the steel. */
+export const tollAxe: WeaponArt = {
+  id: 'tollAxe',
+  tip: 30,
+  striking: TOLL_BLADE,
+  sweep: [[8, 9], [27, 15]],
+  round: [[17, -7], [17, 18]],
+  paint(plate, at, m) {
+    const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
+    plate.limb(at(-18, 0), at(24, 0), 1, 1, m.wood);
+    plate.inlay(() => {
+      for (const u of [-15, -12.6, -3, -0.6, 1.8, 4.2]) shape([[u, 1.2], [u + 1.5, 1.2], [u + 0.7, -1.2], [u - 0.8, -1.2]], m.leather);
+    });
+    shape([[-17, 1.8], [-19, 1.8], [-21, 0], [-19, -1.8], [-17, -1.8]], m.iron);
+    // The hook at the back, for pulling riders down.
+    shape([[21.6, -1], [22.4, -4.4], [18, -11], [16.4, -11.6], [17.6, -5.6], [14, -1]], m.iron);
+    shape(TOLL_BLADE, m.steel);
+    plate.inlay(() => {
+      shape(TOLL_EDGE, m.edge);
+      for (const [u, v] of [[12.6, 7.4], [17.4, 7.4], [22.2, 7.4]] as const) {
+        plate.disc(at(u, v), 1.5, COIN_RIM);
+        plate.disc(at(u, v), 0.5, COIN_HOLE);
+      }
+    });
+    // The socket, its rivets, and the langets down the haft.
+    shape([[11.6, 2], [24, 2], [24, -2], [11.6, -2]], m.iron);
+    shape([[11.6, 1], [5.6, 0.6], [5.6, -0.6], [11.6, -1]], m.iron);
+    plate.inlay(() => {
+      for (const u of [13.6, 17.8, 22]) plate.disc(at(u, 0), 0.7, m.brass);
+    });
+    shape([[24, 1.7], [30, 0], [24, -1.7]], m.steel);
+  },
+};
+
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe };
 
 export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright'): void {
   art.paint(plate, (u, v) => onWeapon(held, u, v), SHEENS[sheen]);

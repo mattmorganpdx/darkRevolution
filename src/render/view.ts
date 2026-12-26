@@ -1,10 +1,15 @@
 // From the road to the picture.
 import { VIEW } from '../data/tuning';
+import { ENTRANCE } from '../data/crowd';
 import type { WorldBox } from '../sim';
+import type { Fighter } from '../sim/types';
 import type { Camera } from './types';
 
 /** Where the near edge of the road (z 0) is on the picture. */
 export const NEAR_Y = 258;
+
+/** Coming out of a gate, and still behind its bars or under its arch. */
+export const isInGate = ({ action }: Fighter): boolean => action.kind === 'enter' && action.from === 'gate' && action.step < ENTRANCE.opens + 16;
 
 /** Where on the picture a place on the road is, in whole pixels. */
 export function project(camera: Camera, x: number, y: number, z: number): { x: number; y: number } {

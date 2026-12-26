@@ -1,12 +1,12 @@
 import { ROAD, VIEW } from '../../../data/tuning';
 import { stages } from '../../../data/stages';
 import { drawFlame, glow } from '../../light';
-import { NEAR_Y, project } from '../../view';
+import { isInGate, NEAR_Y, project } from '../../view';
 import type { RoadFrame } from '../../types';
 import { drawSheet, fromSheet, type Sheet } from '../sheet';
 import type { Backdrop } from '../types';
 import { C } from './colours';
-import { GATE, paintGate, placeGate } from './gate';
+import { drawBars, drawThrough, GATE, paintGate, placeGate } from './gate';
 import { paintFront, paintRoad, paintRoadside } from './road';
 import { paintClouds, paintFarHills, paintNearHills, paintSky } from './sky';
 import { paintFarVillage, paintHouses, type Fire } from './village';
@@ -73,6 +73,14 @@ function drawGate(frame: RoadFrame, gates: Painted['gates']): void {
   const canvas = gates.get(s)!;
   const [cx, bottom] = [x + camera.shakeX, foot + camera.shakeY];
   ctx.drawImage(canvas, cx - Math.round(canvas.width / 2), bottom - canvas.height);
+  // It opens for whoever holds it, and stays open.
+  const last = stage.encounters.at(-1)!;
+  const { encounter, cleared } = frame.state.stage;
+  if (s === 1 && (encounter?.id === last.id || cleared.includes(last.id))) {
+    drawThrough(ctx, cx, bottom);
+    // While he is behind them, the bars are drawn over him (`src/render/fighters.ts`).
+    if (!frame.state.fighters.some(isInGate)) drawBars(ctx, cx, bottom, 1);
+  }
   for (const side of [-1, 1]) {
     const [fx, fy] = [cx + Math.round(side * 46 * s), bottom - Math.round((GATE.height - 100) * s)];
     glow(ctx, fx, fy - 5 * s, 62 * s, C.ember, 0.6);

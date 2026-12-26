@@ -18,6 +18,8 @@ interface InkDef {
   lined: boolean;
   /** See-through: light passes it, and it is no part of the figure's outline. */
   air: boolean;
+  /** Is seen in the dark. */
+  glows: boolean;
 }
 
 const inks: InkDef[] = [];
@@ -26,7 +28,10 @@ const MOST = 256;
 const solid = new Uint8Array(MOST);
 const lined = new Uint8Array(MOST);
 
+const glowing = new Set<string>();
+
 function add(def: InkDef): Ink {
+  if (def.glows) glowing.add(def.base);
   const id = inks.push(def) - 1;
   if (id >= MOST) throw new Error(`More than ${MOST} inks: a plate keeps them in a byte`);
   solid[id] = def.air ? 0 : 1;
@@ -35,10 +40,10 @@ function add(def: InkDef): Ink {
 }
 
 /** An ink with its shades. Shades left out are the plain colour. */
-export const ink = (base: string, { light = base, dark = base, rim = light, lined: line = true }: Partial<Omit<InkDef, 'base' | 'air'>> = {}): Ink => add({ base, light, dark, rim, lined: line, air: false });
+export const ink = (base: string, { light = base, dark = base, rim = light, lined: line = true, glows = false }: Partial<Omit<InkDef, 'base' | 'air'>> = {}): Ink => add({ base, light, dark, rim, lined: line, air: false, glows });
 
 /** Something see-through that the light passes. */
-export const airInk = (colour: string): Ink => add({ base: colour, light: colour, dark: colour, rim: colour, lined: false, air: true });
+export const airInk = (colour: string): Ink => add({ base: colour, light: colour, dark: colour, rim: colour, lined: false, air: true, glows: false });
 // Nothing at all is the first.
 airInk('');
 
@@ -58,6 +63,8 @@ const OUTLINE = '#08060a';
 export interface Finish {
   /** One colour for everything that is not air: a flash, or a shadow figure. */
   flat?: string;
+  /** How dark it is where it stands, 0 to 1. What glows is as bright as ever. */
+  dark?: number;
   /** Takes away this much of it, 0 to 1, in grains. */
   gone?: number;
 }
@@ -208,7 +215,7 @@ export function createPlate(): Plate {
       draw();
       joined = was;
     },
-    print(ctx, x, y, { flat, gone = 0 } = {}, zoom = 1) {
+    print(ctx, x, y, { flat, dark = 0, gone = 0 } = {}, zoom = 1) {
       if (right <= left) return;
       const runs = new Map<string, number[]>();
       const at = (i: number) => solid[colour[i]];
@@ -242,7 +249,7 @@ export function createPlate(): Plate {
         }
       }
       for (const [fill, list] of runs) {
-        ctx.fillStyle = fill;
+        ctx.fillStyle = dark && fill[0] === '#' && !glowing.has(fill) ? shade(fill, 1 - dark) : fill;
         for (let i = 0; i < list.length; i += 3) ctx.fillRect(x + (list[i] - FEET.x) * zoom, y + (list[i + 1] - FEET.y) * zoom, list[i + 2] * zoom, zoom);
       }
     },

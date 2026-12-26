@@ -5,7 +5,7 @@ import { classes } from '../data/classes';
 import { difficulties } from '../data/difficulties';
 import { fighters } from '../data/fighters';
 import { PLAYERS } from '../data/tuning';
-import { elfOf } from '../sim';
+import { elfOf, isComing } from '../sim';
 import type { Fighter, PlayerSlot, SimState } from '../sim/types';
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0);
@@ -36,8 +36,9 @@ export interface BossReadout {
   health: number;
   poise: number;
 }
+/** A boss still on its way out of a gate has no bar yet. */
 export function bossOf(state: SimState): BossReadout | null {
-  const boss = state.fighters.find((f) => fighters.get(f.def).boss && f.action.kind !== 'dead');
+  const boss = state.fighters.find((f) => fighters.get(f.def).boss && f.action.kind !== 'dead' && !isComing(f));
   if (!boss) return null;
   const def = fighters.get(boss.def);
   return { id: boss.id, name: def.name, health: share(boss.health, boss.maxHealth), poise: share(boss.poise, def.poise) };

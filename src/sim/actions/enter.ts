@@ -6,6 +6,9 @@ import { shout } from '../roar';
 import type { Action, Fighter, World } from '../types';
 import type { ActionRule } from './types';
 
+/** On his way out of a gate, and not yet planted before the players. */
+export const isComing = ({ action }: Pick<Fighter, 'action'>): boolean => action.kind === 'enter' && action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks;
+
 /** Out of a gate behind the road: waits while it opens, walks out, plants itself and shouts. A player who rolls has it over with. */
 function comeOut(world: World, f: Fighter, action: Extract<Action, { kind: 'enter' }>): void {
   const { opens, walks, depth, shouts, hurry } = ENTRANCE;

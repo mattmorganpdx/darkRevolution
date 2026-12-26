@@ -223,6 +223,34 @@ describe('Blackbones’ blades', () => {
   });
 });
 
+describe('Grusk’s axe', () => {
+  const swings = fighters.get('grusk').attacks.filter((a) => !['grusk.charge', 'grusk.stamp'].includes(a.id));
+  it.each(swings.map((a) => [a.id, a] as const))('%s is in its box when it hits', (_, a) => {
+    for (const { from } of blowsOf(a)) {
+      const { box } = a.spans.find((s) => s.from === from)!;
+      const p = rigs.get('grusk').pose(lookAt('grusk', inAttack(a, from)));
+      const b = solve(rigs.get('grusk').build, p);
+      const { scale } = rigs.get('grusk').build;
+      const [x, y] = turned(onWeapon(b.weapon, weaponArt.tollAxe.tip, 0), b.hips[0], p.yaw);
+      expect(x * scale).toBeGreaterThan(box.x1 - 4);
+      expect(x * scale).toBeLessThan(box.x1 + 20);
+      expect(y * scale).toBeGreaterThan(box.y0 - 3);
+      expect(y * scale).toBeLessThan(box.y1 + 6);
+    }
+  });
+
+  it('winds up in four ways that cannot be taken for each other', () => {
+    const points = ['sweep', 'chop', 'charge', 'stamp'].map((id) => {
+      const a = fighters.get('grusk').attacks.find((each) => each.id === `grusk.${id}`)!;
+      const p = rigs.get('grusk').pose(lookAt('grusk', inAttack(a, Math.floor(a.windup * 0.8))));
+      const b = solve(rigs.get('grusk').build, p);
+      return { axe: turned(onWeapon(b.weapon, weaponArt.tollAxe.tip, 8), b.hips[0], p.yaw), head: b.head, foot: b.farLeg.end };
+    });
+    // In units: half as many pixels.
+    points.forEach((a, i) => points.slice(i + 1).forEach((b) => expect(distance(a.axe, b.axe) + distance(a.head, b.head) + distance(a.foot, b.foot)).toBeGreaterThan(18)));
+  });
+});
+
 describe('what the picture remembers', () => {
   const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
   const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], marks: new Map(), camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions(), label: () => '' });

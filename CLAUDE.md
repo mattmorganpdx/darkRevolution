@@ -9,8 +9,8 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm test`: vitest only
 - `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
 - `?scene=gallery` in the dev server: every figure and animation, step by step, with hit boxes. Its keys are at the top of `src/testing/scenes/gallery.ts`
-- `pnpm e2e`: the built game played by keyboard in headless Chrome
-- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead
+- `pnpm e2e`: the built game played by keyboard in headless Chrome. `pnpm e2e stage` is the whole road, boss and all
+- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead. `--beacon gate --tries 0` plays the boss alone
 - `pnpm audio-check`: renders every sound, the music and a fight of twelve in headless Chrome, and fails if anything clips, is silent, or is lost under the music. `--only swish`, `--wav DIR` to listen
 - `pnpm shot strip-hammer`: a blow as frames of a film. All of them are in `src/testing/scenes/strips.ts`
 - `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies

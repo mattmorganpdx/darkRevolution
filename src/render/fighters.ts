@@ -1,18 +1,24 @@
+import { ENTRANCE } from '../data/crowd';
 import { fighters } from '../data/fighters';
+import { ROAD } from '../data/tuning';
 import { playerOf } from '../sim';
 import type { Fighter } from '../sim/types';
+import { clipToArch, drawBars } from './backdrop/cinder/gate';
+import { glow } from './light';
+import { PALETTE } from './palette';
 import { rigs } from './rig';
 import { markOf } from './fx/marks';
 import { onWeapon, solve } from './rig/body';
 import { drawFigure, FLASH } from './rig/figure';
-import { settle, smooth, type Pose } from './rig/pose';
+import { clamp, settle, smooth, type Pose } from './rig/pose';
 import type { Look } from './rig/types';
 import { weaponArt } from './rig/weapons';
 import type { Standing } from './props';
 import type { RoadFrame } from './types';
-import { project } from './view';
+import { isInGate, project } from './view';
 
 export function drawShadow({ ctx, camera }: RoadFrame, f: Fighter): void {
+  if (isInGate(f)) return;
   const { width } = fighters.get(f.def).size;
   const { x, y } = project(camera, f.x, 0, f.z);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
@@ -86,9 +92,19 @@ export function createFighterPainter(): FighterPainter {
       seen.set(f.id, { action: f.action, at: f.action.step, pose, from, since, weapon: f.weapon, swapped, look: { ...look, fighter: { ...f } } });
       const mark = markOf(marks, f.id);
       const { x, y } = project(camera, f.x + mark.aside, f.y + mark.up, f.z);
-      drawFigure(ctx, look, x, y, f.facing, { pose, finish: mark.flash ? { flat: FLASH } : undefined });
+      const flat = mark.flash ? { flat: FLASH } : {};
       const [ahead, up] = glintOf(look, pose);
       mark.tip = { x: Math.round(x + f.facing * ahead), y: Math.round(y - up) };
+      const lit = f.action.kind === 'enter' && f.action.from === 'gate' ? Math.round(clamp((f.action.step - ENTRANCE.opens + 4) / 34) * 6) / 6 : 1;
+      if (!isInGate(f)) return drawFigure(ctx, look, x, y, f.facing, { pose, finish: { ...flat, dark: 1 - lit } });
+      const foot = project(camera, f.x, 0, ROAD.depth).y;
+      clipToArch(ctx, x, foot);
+      drawFigure(ctx, look, x, y, f.facing, { pose, finish: { dark: 1 - lit } });
+      const [ex, ey] = rigs.get(def.rig).eyes?.(pose) ?? [0, 0];
+      const wakes = clamp((f.action.step - 14) / 20) * (1 - lit);
+      if (ey && wakes) glow(ctx, x + f.facing * ex, y - ey, 16, PALETTE.ember, wakes);
+      ctx.restore();
+      drawBars(ctx, x, foot, smooth(clamp(f.action.step / (ENTRANCE.opens * 0.8))));
     },
     remains({ ctx, state, camera, time }) {
       const here = new Set(state.fighters.map((f) => f.id));

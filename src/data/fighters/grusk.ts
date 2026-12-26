@@ -6,7 +6,7 @@ export const GRUSK = {
   stamp: 46,
   stamps: 0.5,
   /** The farthest he begins each from. */
-  sweep: 64,
+  sweep: 68,
   chop: 86,
   /** From here on he may charge, with this much road at least to run on. Not twice running, or it would be nothing but running, unless he has been kept waiting so many steps. */
   charge: { from: 54, road: 90, again: 300 },
@@ -14,7 +14,7 @@ export const GRUSK = {
   aim: 6,
   sweepAim: 16,
   /** Where he stands between attacks. */
-  near: 62,
+  near: 54,
 };
 
 const his = { through: true, stamina: 0, knocksDown: true } as const;
@@ -98,7 +98,7 @@ const attacks: AttackDef[] = [
 export const grusk: FighterDef = {
   id: 'grusk',
   name: 'Grusk the Toll-Taker',
-  health: 2200,
+  health: 2300,
   speed: { along: 0.9, across: 0.7 },
   poise: 220,
   poiseReturns: 900,

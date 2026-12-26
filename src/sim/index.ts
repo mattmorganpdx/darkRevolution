@@ -2,6 +2,7 @@
 export { createSim, joinPlayer, leavePlayer, returnToBeacon } from './create';
 export { step } from './step';
 export { arrive } from './arrive';
+export { isComing } from './actions/enter';
 export { dustPiles, isPile, raiseAllPiles, willRise } from './systems/piles';
 export { holdsRoad, pointsOn } from './systems/encounters';
 export { coldBeaconAhead, coldBeaconBy } from './beacons';

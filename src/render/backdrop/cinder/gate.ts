@@ -1,4 +1,6 @@
 import { VIEW } from '../../../data/tuning';
+import type { Ctx } from '../../types';
+import { dithered } from '../../pixels';
 import { brushOn, canvasOf, haze, rim } from '../sheet';
 import { C } from './colours';
 
@@ -62,6 +64,58 @@ export function paintGate(s: number): HTMLCanvasElement {
   haze(b, Math.round((foot - 74) * s), Math.round(foot * s), C.dust, 0.75);
   rim(b, C.rim);
   return ctx.canvas;
+}
+
+/** The way through, from the middle of its foot, at full size. */
+export const ARCH = { half: 38, high: 92 };
+const ARCH_SHAPE: Array<[number, number]> = [[-38, 0], [-38, 62], [-28, 82], [0, 92], [28, 82], [38, 62], [38, 0]];
+
+/** Everything until the matching `restore` is seen through the arch only. */
+export function clipToArch(ctx: Ctx, x: number, foot: number): void {
+  ctx.save();
+  ctx.beginPath();
+  for (const [dx, up] of ARCH_SHAPE) ctx.lineTo(x + dx, foot - up);
+  ctx.clip();
+}
+
+const DUSK = ['#0d080f', '#150c14', '#241019', '#3c1a22', '#5a2629', '#43202a', '#221620', '#171018'];
+let through: HTMLCanvasElement | null = null;
+
+/** The gate open: the last of the light on the road behind it. For the full size only, as is what follows. */
+export function drawThrough(ctx: Ctx, x: number, foot: number): void {
+  if (!through) {
+    const paint = canvasOf(ARCH.half * 2, ARCH.high);
+    for (let v = 0; v < ARCH.high; v++) {
+      const at = (v / ARCH.high) * (DUSK.length - 1);
+      for (let u = 0; u < ARCH.half * 2; u++) {
+        paint.fillStyle = DUSK[Math.floor(at) + (dithered(u, v, at % 1) ? 1 : 0)];
+        paint.fillRect(u, v, 1, 1);
+      }
+    }
+    through = paint.canvas;
+  }
+  clipToArch(ctx, x, foot);
+  ctx.drawImage(through, x - ARCH.half, foot - ARCH.high);
+  ctx.restore();
+}
+
+/** The bars, `lift` of the way up, 0 to 1, and the strings of coins that hang on them. */
+export function drawBars(ctx: Ctx, x: number, foot: number, lift: number): void {
+  const up = Math.round(lift * (ARCH.high - 14));
+  clipToArch(ctx, x, foot);
+  for (let at = -32; at <= 32; at += 11) {
+    ctx.fillStyle = C.iron;
+    ctx.fillRect(x + at - 1, foot - ARCH.high - up, 3, ARCH.high - 4);
+    ctx.fillStyle = C.ironLit;
+    for (let i = 0; i < 3; i++) ctx.fillRect(x + at - 2 + i, foot - 6 + i * 2 - up, 5 - i * 2, 2);
+  }
+  ctx.fillStyle = C.iron;
+  for (let y = 16; y < 84; y += 16) ctx.fillRect(x - 36, foot - y - up, 72, 2);
+  for (let i = 0; i < 5; i++) for (let c = 0; c < 4 + (i % 2) * 2; c++) {
+    ctx.fillStyle = c % 2 ? C.coin : '#8f6a2c';
+    ctx.fillRect(x - 30 + i * 14, foot - 90 + c * 5 - up, 4, 3);
+  }
+  ctx.restore();
 }
 
 /** How near the gate is, from 0 when it comes in sight to 1 when the players stand at it, and what that makes of it. */

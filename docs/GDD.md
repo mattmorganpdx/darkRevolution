@@ -143,9 +143,10 @@ This is why a Cleric, and why a hammer.
 
 A giant orc, twice the elf's height, in a toll-collector's chains and coin strings, with an axe as long as he is. He stands at the gate at the end of the road with **three Blackbones** of his guard.
 
-- **The guard.** Three Blackbones (two Blades and a Knifer) fight beside him from the start. When they fall he pays no mind, until the second phase.
-- **His moves**, each with a long, clear wind-up: a wide sweep (roll through it, or be out of reach: the spear is), an overhead chop that sticks in the ground for a moment (he is open), a shoulder charge along the road (step across it), and a stamp that knocks down anybody close.
-- **Poise.** Hits wear his poise down. When it breaks he drops to a knee for a few seconds. That is when to spend everything.
+- **The entrance.** The gate goes up on a black shape with one lit eye. He walks out into the light and shouts, and his name comes up. Under four seconds; a roll hurries it.
+- **The guard.** Three Blackbones (two Blades and a Knifer) fight beside him from the start. When they fall he pays no mind, until the second phase. They take turns with each other and not with him: he attacks by his own clock, and while he winds up or strikes they hold back, so there is never more than one attack to read when it is his. When he falls, they fall with him.
+- **His moves**, each with a long, clear wind-up: a wide sweep (roll through it, or be out of reach: the spear is), an overhead chop that sticks in the ground for a moment (he is open), a shoulder charge along the road (step across it; never twice running), and a stamp that knocks down anybody close.
+- **Poise.** Hits wear his poise down. When it breaks he drops to a knee for a few seconds. That is when to spend everything: he takes half as much again.
 - **Second phase**, at half health: he roars, and the three get up again from their piles, however they fell. He is faster and adds a second sweep to the first. Dawnburst on the piles before the roar means fewer of them.
 - Orcs take more from Cut. His guard takes more from Crush. The fight asks for all three weapons.
 
