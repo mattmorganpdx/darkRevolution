@@ -2,8 +2,8 @@ import { fighters } from '../../data/fighters';
 import { things } from '../../data/things';
 import type { AttackDef } from '../../data/types';
 import { attackOf } from '../attack-clock';
-import { hurtBox, hurtBoxes } from '../boxes';
-import { boxOfThing } from '../rocks';
+import { hurtBox, hurtBoxes, overlap, placeBox } from '../boxes';
+import { boxOfThing, rocksOf } from '../rocks';
 import { roadFor } from '../bounds';
 import { zAt } from '../ways';
 import { idle, isAlive, stagger } from '../fighter';
@@ -37,6 +37,21 @@ export const runsUntil = (def: AttackDef): number => Math.max(...def.moves.map((
 /** Pixels a step across the road, before a charge that has a line. */
 const LINES_UP = 3;
 
+/** For an attack that `catches`: a rock between the hands and the end of its weapon ends it. Gives back whether one did. */
+function catchOnRock(world: World, f: Fighter, def: AttackDef, at: number): boolean {
+  const span = def.catches && def.spans.find((s) => at >= s.from && at < s.to);
+  if (!span) return false;
+  const box = placeBox(f, { ...span.box, x0: 0 });
+  const rock = rocksOf(world.state).find((each) => overlap(box, boxOfThing(each)));
+  if (!rock) return false;
+  const { x0, x1 } = boxOfThing(rock);
+  world.emit({ type: 'caught', who: f.id, thing: rock.id, at: { x: f.facing > 0 ? x0 : x1, y: (span.box.y0 + span.box.y1) / 2, z: f.z }, dir: f.facing });
+  stagger(world, f);
+  f.vx = 0;
+  f.vz = 0;
+  return true;
+}
+
 /** Moves the fighter as its `AttackDef` says. Whom it hits is decided in `../hits.ts`, once everybody has moved. */
 export const attack: ActionRule<'attack'> = {
   kind: 'attack',
@@ -52,6 +67,7 @@ export const attack: ActionRule<'attack'> = {
       if (at < over) action.step += over - at;
       at = Math.max(at, over);
     }
+    if (catchOnRock(world, f, def, at)) return;
     // A stretched wind-up is slower, not farther.
     const pace = action.step < action.windup ? def.windup / action.windup : 1;
     const speed = pace * def.moves.reduce((sum, m) => (at >= m.from && at < m.to ? sum + m.speed : sum), 0);

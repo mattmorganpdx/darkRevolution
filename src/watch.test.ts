@@ -19,7 +19,7 @@ it('sees a weapon come round just before it can hit, once', () => {
   const w = makeWorld();
   w.put('dummy', { ahead: 30 });
   const { of } = seen(w, 30, { light: true });
-  expect(of('swing').filter((s) => s.who === w.elf().id)[0].step).toBeLessThan(w.all('hit').length ? 9 : 0);
+  expect(of('swing').filter((s) => 'who' in s && s.who === w.elf().id)[0].step).toBeLessThan(w.all('hit').length ? 9 : 0);
   // The next of the chain needs a new press.
   expect(of('swing')).toHaveLength(1);
 });

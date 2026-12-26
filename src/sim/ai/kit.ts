@@ -3,7 +3,8 @@ import type { Axis } from '../../core/types';
 import { fighters } from '../../data/fighters';
 import { ROAD, VIEW } from '../../data/tuning';
 import { isAlive } from '../fighter';
-import type { Fighter, Side } from '../types';
+import { boxOfThing, rocksOf } from '../rocks';
+import type { Fighter, Side, SimState } from '../types';
 import type { MindView, Thought } from './types';
 
 /** Nearer than this to where it wants to be is near enough. */
@@ -39,6 +40,10 @@ export const walkTo = (me: Readonly<Fighter>, { x = me.x, z = me.z }: { x?: numb
   moveZ: towards(z - me.z, Math.min(slack, 3)),
   face,
 });
+
+/** Whether something straight from one to the other along the road would end on a rock. */
+export const rockBetween = (state: Readonly<SimState>, me: Readonly<Fighter>, target: Readonly<Fighter>): boolean =>
+  rocksOf(state).map(boxOfThing).some((b) => b.z0 < me.z + 3 && b.z1 > me.z - 3 && b.x1 > Math.min(me.x, target.x) && b.x0 < Math.max(me.x, target.x));
 
 /** Back and forth between -1 and 1. */
 const sway = (step: number): number => Math.abs(((step % 400) / 100) - 2) - 1;

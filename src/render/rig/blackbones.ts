@@ -1,15 +1,16 @@
 // Blackbones: bones as black as coal with a cold light along their edges, and a dim glow where the eyes were.
 import type { AttackDef } from '../../data/types';
 import type { Vec } from '../pixels';
-import { beside, solve, type Body, type Build, type Held, type Limb } from './body';
+import { beside, onWeapon, solve, type Body, type Build, type Held, type Limb } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
 import { BLADE, BLADE_STRIKES, BLADE_WALK, BONES_HURT, BONES_STAGGER, CLIMB, DROP, GUARD, KNIFER, KNIFER_STRIKES, KNIFER_WALK } from './moves/blackbones';
+import { BOWMAN, BOWMAN_STRIKES, BOWMAN_WALK, DRAWS, PIKEMAN, PIKEMAN_STRIKES, PIKEMAN_WALK } from './moves/moor';
 import { DOWN, RISE } from './moves/elf';
 import { ink, type Ink, type Plate } from './plate';
 import { clamp, inward, outward, pose, smooth, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
 import type { Look, RigDef } from './types';
-import { knife, longsword, paintWeapon, type Sheen, type WeaponArt } from './weapons';
+import { arrow, BOW_ENDS, knife, longbow, longsword, paintWeapon, pike, type Sheen, type WeaponArt } from './weapons';
 
 const BONE = ink('#17141c', { light: '#3a4350', dark: '#0d0b11', rim: '#8ea8b8', lined: false });
 const BONE_FAR = ink('#0f0d13', { light: '#1b1b24', dark: '#0a080d', rim: '#46545f', lined: false });
@@ -20,6 +21,10 @@ const GLOW = ink('#b9f2cf');
 const GLOW_DIM = ink('#5f9c7c');
 const FLARE = ink('#ffffff');
 const RAG = ink('#4a3a55', { light: '#65506f', dark: '#33273d', rim: '#8a7397' });
+const HOOD = ink('#39503f', { light: '#567359', dark: '#26372d', rim: '#86a582' });
+const HELM = ink('#59636f', { light: '#8a97a4', dark: '#3a424d', rim: '#c3d0da' });
+const STRING = ink('#c9d2cc', { lined: false });
+const FLETCH = ink('#c8c0a8', { rim: '#efe8d2' });
 const DIRT = ink('#3a3036', { light: '#54474c', dark: '#271f25', rim: '#6e5e60' });
 
 interface Kind {
@@ -34,6 +39,9 @@ interface Kind {
   /** One in each hand. */
   pair: boolean;
   rag: boolean;
+  /** A bow, in the far hand, and arrows for the near one. */
+  bow?: boolean;
+  wears?: 'hood' | 'helm';
 }
 
 /** For an attack that has no poses of its own yet. */
@@ -175,9 +183,10 @@ function paintHeap(plate: Plate, kind: Kind, b: Body, heap: number, stir: number
     };
   };
   const held = (h: Held): [Vec, number] => [h.at, h.turn];
-  const [weaponAt, weaponTurn] = held(b.weapon);
+  const [weaponAt, weaponTurn] = held(kind.bow ? b.offWeapon : b.weapon);
   const parts: Loose[] = [
-    { to: [9, 2, 24], from: weaponAt, turn: weaponTurn, late: 0.1, draw: (at, turn) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') },
+    // A bow lies on its side, or half of it would be in the ground.
+    { to: kind.bow ? [6, 3, 100] : [9, 2, 24], from: weaponAt, turn: weaponTurn, late: 0.1, draw: (at, turn) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') },
     ...(kind.pair ? [{ to: [-7, 2, 158] as const, from: b.offWeapon.at, turn: b.offWeapon.turn, late: 0.2, draw: (at: Vec, turn: number) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') }] : []),
     bone([b.farLeg.root, b.farLeg.joint], [-8, 3, 28], 0.05, BONE_FAR),
     bone([b.farLeg.joint, b.farLeg.end], [8, 3, -22], 0, BONE_FAR),
@@ -251,7 +260,7 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
     plate.floor(0);
     b = solve({ ...kind.build, hips: kind.build.hips }, { ...p, y: p.y + up, loose: 1 });
   }
-  if (now) {
+  if (now && !kind.bow) {
     const strike = strikeFor(kind.strikes, now.def.id, likeIt(now.def));
     const stance = pose(kind.stance);
     const second = kind.pair && now.at >= (strike.blows.length > 1 ? (now.def.spans.find((s) => (s.blow ?? 0) !== (now.def.spans[0].blow ?? 0))?.from ?? Infinity) - 2 : Infinity);
@@ -266,6 +275,7 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
 
   if (kind.rag) rag(plate, b, time, going, !lying);
   if (kind.pair) paintWeapon(plate, kind.weapon, b.offWeapon, sheen);
+  if (kind.bow && !lying) quiver(plate, b);
   limbBones(plate, b.farArm, BONE_FAR);
   const toes = (l: Limb) => (lying || p.loose > 0.5 ? angle(l.joint, l.end) + 60 : -Math.min(45, Math.max(0, l.end[1] - 3) * 7));
   limbBones(plate, b.farLeg, BONE_FAR);
@@ -280,10 +290,52 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
   plate.limb(b.neck, beside(b.head, b.headTurn, -1.4, -2.6), 1.1, 1.1, BONE);
   skull(plate, b.head, b.headTurn, eye, now && !now.winding ? 1.4 : action.kind === 'hurt' ? 1.6 : 0);
   if (kind.rag && !lying) plate.polygon([beside(b.neck, b.chestTurn, -5, -1.6), beside(b.neck, b.chestTurn, -4.4, 1.6), beside(b.neck, b.chestTurn, 3.8, 1), beside(b.neck, b.chestTurn, 4.6, -1.6), beside(b.neck, b.chestTurn, 0, -3.4)], RAG);
-  paintWeapon(plate, kind.weapon, b.weapon, sheen);
+  if (kind.wears === 'hood') hood(plate, b);
+  if (kind.wears === 'helm') helm(plate, b);
+  if (kind.bow) {
+    const share = now?.winding ? now.at / now.def.windup : 0;
+    bowInHand(plate, b, share, sheen);
+  } else paintWeapon(plate, kind.weapon, b.weapon, sheen);
   limbBones(plate, b.nearArm, BONE);
-  if (flash) glint(plate, b.weapon, kind.weapon, now!.step);
+  if (flash) glint(plate, kind.bow ? b.offWeapon : b.weapon, kind.weapon, now!.step);
   if (action.kind === 'enter' && action.from === 'ground') paintDirt(plate, t);
+}
+
+/** The bow, its string, and once there is one the arrow on it. `share` is how much of the wind-up is over. */
+function bowInHand(plate: Plate, b: Body, share: number, sheen: Sheen): void {
+  const drawn = smooth(clamp((share - DRAWS.nocked) / (DRAWS.full - DRAWS.nocked)));
+  const bow: Held = { ...b.offWeapon, long: 1 + 0.7 * drawn };
+  const nocked = share >= DRAWS.nocked;
+  const ends = BOW_ENDS.map(([u, v]) => onWeapon(bow, u, v));
+  const middle = nocked ? b.nearArm.end : onWeapon(bow, BOW_ENDS[0][0], 0);
+  for (const end of ends) plate.line(end, middle, STRING);
+  if (share >= DRAWS.taken) paintWeapon(plate, arrow, b.weapon, sheen);
+  paintWeapon(plate, longbow, bow, sheen);
+}
+
+function quiver(plate: Plate, b: Body): void {
+  const q = (x: number, y: number) => beside(b.neck, b.chestTurn, x, y);
+  plate.polygon([q(-9, 2), q(-4.6, 3), q(-3, -13), q(-6.4, -14)], RAG);
+  for (const [x, y] of [[-9.4, 8], [-7, 9], [-4.8, 7.6]]) {
+    plate.line(q(x + 0.6, 2), q(x, y - 3), FLETCH);
+    plate.polygon([q(x - 1.4, y), q(x + 1.4, y), q(x + 1, y - 3.6), q(x - 1, y - 3.6)], FLETCH);
+  }
+}
+
+/** Drawn up over the skull, with a long point that hangs behind. */
+function hood(plate: Plate, b: Body): void {
+  const h = (x: number, y: number) => beside(b.head, b.headTurn, x, y);
+  plate.polygon([h(3.4, 5.6), h(-1, 7.6), h(-6, 5.6), h(-13, -1), h(-7, 0), h(-6.4, -6), h(-1, -7), h(-1.6, -2), h(0.4, 2.6)], HOOD);
+}
+
+/** Round, with a wide brim. */
+function helm(plate: Plate, b: Body): void {
+  const h = (x: number, y: number) => beside(b.head, b.headTurn, x, y);
+  plate.polygon([h(-6, 2.4), h(-5.4, 6), h(-2, 8.6), h(1.8, 8.6), h(5, 6), h(5.8, 2.4)], HELM);
+  plate.polygon([h(-10, 1.2), h(-6, 3.4), h(6, 3.4), h(10.6, 1.2), h(8, 1), h(-8, 0.8)], HELM);
+  const s = (x: number, y: number) => beside(b.neck, b.chestTurn, x, y);
+  // A plate over the shoulders.
+  plate.polygon([s(-7, -4.4), s(-5.6, 0.2), s(-1, 1.6), s(3.6, 0.8), s(6, -3), s(2, -4.6)], HELM);
 }
 
 /** A four-pointed star on the weapon. */
@@ -322,3 +374,30 @@ export const blade = blackbone({
   rag: true,
 });
 
+
+export const bowman = blackbone({
+  id: 'bowman',
+  build: { scale: 1, hips: 21.5, thigh: 11, shin: 10.8, torso: 14, neck: 5.4, upper: 8, fore: 8, drop: 1.6, apart: 5 },
+  stance: BOWMAN,
+  walk: BOWMAN_WALK,
+  stride: { long: 10, lift: 6 },
+  strikes: BOWMAN_STRIKES,
+  weapon: longbow,
+  pair: false,
+  rag: false,
+  bow: true,
+  wears: 'hood',
+});
+
+export const pikeman = blackbone({
+  id: 'pikeman',
+  build: { scale: 1, hips: 20, thigh: 10.4, shin: 10, torso: 14.6, neck: 5.4, upper: 8.4, fore: 8.4, drop: 1.6, apart: 6 },
+  stance: PIKEMAN,
+  walk: PIKEMAN_WALK,
+  stride: { long: 7, lift: 3 },
+  strikes: PIKEMAN_STRIKES,
+  weapon: pike,
+  pair: false,
+  rag: false,
+  wears: 'helm',
+});

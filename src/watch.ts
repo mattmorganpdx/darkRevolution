@@ -3,6 +3,7 @@
 import { sizeOf, slamOf } from './data/blows';
 import { DESCENT, ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
+import { VIEW } from './data/tuning';
 import { stages } from './data/stages';
 import { attackOf } from './sim';
 import type { AttackDef } from './data/types';
@@ -27,7 +28,9 @@ export type Sight =
   | (Seen & { type: 'breath'; near: number })
   | (Seen & { type: 'heart'; near: number })
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
-  | (Seen & { type: 'stirred'; near: number });
+  | (Seen & { type: 'stirred'; near: number })
+  /** A horn, far off down the road (`StageDef.horns`). */
+  | { type: 'farHorn'; at: Point };
 
 /** Steps before a blow that its weapon is heard and seen to come round. */
 const LEAD = 3;
@@ -61,6 +64,7 @@ export interface Watch {
 
 export function createWatch(): Watch {
   let last = new Map<number, Last>();
+  let scroll: number | null = null;
   return {
     look(state) {
       const sights: Sight[] = [];
@@ -76,6 +80,10 @@ export function createWatch(): Watch {
         if (was && action.kind === 'dead' && action.step > action.length && fighters.get(f.def).falls?.stays) lie(state, f, was, sights);
       }
       last = now;
+      const { id, scroll: here } = state.stage;
+      const from = scroll ?? here;
+      if (stages.get(id).horns?.some((x) => from < x && here >= x)) sights.push({ type: 'farHorn', at: { x: here + VIEW.width, y: 0, z: 0 } });
+      scroll = here;
       return sights;
     },
   };

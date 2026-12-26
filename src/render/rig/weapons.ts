@@ -286,7 +286,62 @@ export const lance: WeaponArt = {
   },
 };
 
-export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword, lance };
+/** Half of a bow, from the grip to its upper end, and back down its inner side. */
+const BOW_HALF: readonly Vec[] = [[2.2, 0], [2.4, 5], [0.8, 12], [-3, 20], [-7, 25.6], [-5.6, 29], [-8.4, 28], [-9.4, 25], [-5, 18.6], [-1.4, 11], [0.2, 5], [0, 0]];
+/** The Bowman's, taller than he is. `u` is the way the arrow goes, and `v` along the bow. Drawn, more of `u` is seen: it bends. */
+export const longbow: WeaponArt = {
+  id: 'longbow',
+  tip: 26,
+  striking: BOW_HALF,
+  sweep: [[0, -28], [0, 28]],
+  paint(plate, at, m) {
+    plate.together(() => {
+      for (const side of [1, -1]) plate.polygon(BOW_HALF.map(([u, v]) => at(u, v * side)), m.wood);
+    });
+    plate.inlay(() => plate.line(at(1.2, -4), at(1.2, 4), m.leather, 2));
+    for (const side of [1, -1]) plate.polygon(([[-5.6, 26], [-5, 29.4], [-8.8, 28.4], [-8, 25.8]] as Vec[]).map(([u, v]) => at(u, v * side)), m.steel);
+  },
+};
+/** Where the string is tied. */
+export const BOW_ENDS: readonly [Vec, Vec] = [[-7.4, 28], [-7.4, -28]];
+
+/** On the string, held by its end. */
+export const arrow: WeaponArt = {
+  id: 'arrow',
+  tip: 30,
+  striking: [[24, 1.4], [30, 0], [24, -1.4]],
+  sweep: [[0, 0], [30, 0]],
+  paint(plate, at, m) {
+    plate.line(at(0, 0), at(25, 0), m.wood);
+    plate.polygon(([[0, 2.2], [6, 1.8], [7.4, 0], [6, -1.8], [0, -2.2], [1.6, 0]] as Vec[]).map(([u, v]) => at(u, v)), m.edge);
+    plate.polygon(([[23.6, 2.4], [31, 0], [23.6, -2.4]] as Vec[]).map(([u, v]) => at(u, v)), m.steel);
+  },
+};
+
+const PIKE_HALF: readonly Vec[] = [[62, 1.2], [65, 2.6], [70, 2.2], [78, 0]];
+const PIKE_POINT = mirror(PIKE_HALF);
+/** The Pikeman's: twice as long as he is tall, with a point like a needle and a cross-bar under it. */
+export const pike: WeaponArt = {
+  id: 'pike',
+  tip: 78,
+  striking: PIKE_POINT,
+  sweep: [[56, 0], [78, 0]],
+  paint(plate, at, m) {
+    plate.line(at(-24, 0), at(62, 0), m.wood, 2);
+    plate.inlay(() => {
+      plate.line(at(-3, 0), at(4, 0), m.leather, 2);
+      plate.line(at(14, 0), at(20, 0), m.leather, 2);
+      plate.line(at(46, 0), at(61, 0), m.iron, 2);
+    });
+    // The butt is shod, for shoving.
+    plate.polygon(([[-22, 2.6], [-28, 2.2], [-28, -2.2], [-22, -2.6]] as Vec[]).map(([u, v]) => at(u, v)), m.iron);
+    plate.polygon(PIKE_POINT.map(([u, v]) => at(u, v)), m.steel);
+    plate.inlay(() => plate.polygon(lower(PIKE_HALF).map(([u, v]) => at(u, v)), m.shadow));
+    plate.polygon(([[60, -5.6], [62, -5.6], [62, 5.6], [60, 5.6]] as Vec[]).map(([u, v]) => at(u, v)), m.iron);
+  },
+};
+
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword, lance, longbow, arrow, pike };
 
 export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright', gifts: readonly string[] = []): void {
   art.paint(plate, (u, v) => onWeapon(held, u, v), sheen === 'bright' && gifts.length ? giftedMetals(gifts) : SHEENS[sheen]);

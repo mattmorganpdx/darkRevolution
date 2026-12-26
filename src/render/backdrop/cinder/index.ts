@@ -89,7 +89,7 @@ function drawGate(frame: RoadFrame, gates: Painted['gates']): void {
 }
 
 /** Where a Beacon burns, the road around it is warm. */
-function drawBeaconLight({ ctx, camera, state, time, options }: RoadFrame, over: boolean): void {
+export function drawBeaconLight({ ctx, camera, state, time, options }: RoadFrame, over: boolean): void {
   for (const b of stages.get(state.stage.id).beacons) {
     if (!state.stage.lit.includes(b.id)) continue;
     const { x, y } = project(camera, b.x, 0, b.z);

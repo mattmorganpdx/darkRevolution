@@ -92,6 +92,10 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         if (patches.get(e.patch).kind === 'fire') rise(e.at, 'ember', 8, 12, 20);
         else puff(e.at, 16, 2.6, [2, 4]);
         break;
+      case 'caught':
+        spray(e.at, -e.dir, { kind: 'spark', count: 12, speed: [1.4, 3.6], up: 40, spread: 60, life: [10, 24] });
+        spray(e.at, -e.dir, { kind: 'dirt', count: 6, speed: [0.8, 2.2], up: 50, spread: 50, life: [20, 40], size: [1, 2.4] });
+        break;
       case 'rammed':
         spray(e.at, -e.dir, { kind: 'dirt', count: e.broken ? 40 : 18, speed: [1, 4], up: 50, spread: 50, life: [26, 56], size: [1.4, e.broken ? 5 : 3], wide: 8 });
         puff({ ...e.at, y: 0 }, 16, 2.4, [2.5, 5]);

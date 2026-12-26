@@ -107,6 +107,8 @@ export interface AttackDef extends StrikeDef {
   onRock?: 'stops' | 'staggers';
   /** For a charge that is shown on the road first: the line it will take follows its target up to this step of the wind-up, and then stays (`src/sim/ways.ts`). */
   followsUntil?: number;
+  /** Its weapon catches on a rock that stands between the hands and the end of its box: that is the end of it, and whoever holds it staggers. */
+  catches?: boolean;
   /** Knocks things that fly out of the air, if they are `clearable`. */
   clears?: boolean;
   /** From this step the next action may cut it short. */
@@ -131,6 +133,8 @@ export interface MissileDef extends StrikeDef {
   through?: boolean;
   /** An attack that `clears` can knock it down. */
   clearable?: boolean;
+  /** Where it will fly is drawn on the road while it is made ready. For one that flies level. */
+  shows?: boolean;
   /** Id of a patch it leaves where it ends, unless it was knocked down. */
   leaves?: string;
   /** Steps before it is gone anyway. */
@@ -384,6 +388,8 @@ export type PickupKind = 'sparks' | 'flask' | 'health';
 export interface ThingPlace {
   /** Thing id. */
   thing: string;
+  /** A name of its own, for rules that ask for this one. */
+  id?: string;
   x: number;
   z: number;
   holds?: { kind: PickupKind; amount: number };
@@ -432,6 +438,8 @@ export interface StageDef {
   beacons: BeaconPlace[];
   signs: SignPlace[];
   hazards?: HazardPlace[];
+  /** Where a horn is heard far off: each time the left edge of the screen passes one of these. Somebody may be seen there too, by the backdrop. */
+  horns?: number[];
   /** The stage ends when everybody who stands has walked this far, once its encounters are over. For one that does not end with a boss's fall. */
   exit?: { x: number };
   /** Id in `src/render/backdrop`. */

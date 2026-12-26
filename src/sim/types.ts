@@ -421,6 +421,8 @@ export type SimEvent =
   | { type: 'mounted'; who: number; at: Point }
   /** The Marrow is off it, and it is nobody's horse any more. */
   | { type: 'shookFree'; who: number; at: Point }
+  /** A long weapon has caught on a rock (`AttackDef.catches`). Its `staggered` follows. */
+  | { type: 'caught'; who: number; thing: number; at: Point; dir: Side }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }
   | { type: 'thingHit'; who: number; thing: string; attack: string; weapon: string | null; at: Point; dir: Side }
