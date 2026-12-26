@@ -102,7 +102,7 @@ export function returnToBeacon(state: SimState): SimEvent[] {
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     if (!elf) return;
-    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, chain: null, glow: 0, waiting: null });
+    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, waiting: null });
     idle(elf);
     Object.assign(slot, { fallen: false, raising: 0, flasks: PLAYERS.flasks });
     slot.combo.count = slot.combo.left = 0;

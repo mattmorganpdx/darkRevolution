@@ -1,6 +1,6 @@
 import { DAWNBURST } from '../data/classes/cleric';
 import { fighters } from '../data/fighters';
-import { LENGTHS, PUSH } from '../data/tuning';
+import { LENGTHS, POISE, PUSH } from '../data/tuning';
 import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
 import { attackOf } from './attack-clock';
@@ -72,6 +72,7 @@ function land(world: World, blow: Blow): void {
   const { harm, fit } = harmOf(blow);
   const staggers = whom.action.kind === 'stagger';
   if (!staggers) whom.poise -= def.poiseHarm;
+  whom.shaken = POISE.rest;
   const breaks = staggers || whom.poise <= 0;
   const falls = def.knocksDown && breaks && !target.steady;
   state.hold = Math.max(state.hold, def.hold);

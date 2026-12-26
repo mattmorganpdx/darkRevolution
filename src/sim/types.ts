@@ -74,6 +74,8 @@ export interface Fighter extends Point {
   rest: number;
   /** Harm to poise it can still take. */
   poise: number;
+  /** Steps before poise comes back. */
+  shaken: number;
   action: Action;
   /** Weapon in hand, for those that carry any. */
   weapon: string | null;

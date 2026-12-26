@@ -1,5 +1,5 @@
 import { fighters } from '../data/fighters';
-import { PLAYERS, POISE_REFILL, STAMINA } from '../data/tuning';
+import { PLAYERS, POISE, STAMINA } from '../data/tuning';
 import type { Fighter } from './types';
 
 /** What a fighter gets back, and what runs out, each step whatever they are doing. */
@@ -8,7 +8,8 @@ export function upkeep(f: Fighter): void {
   if (f.rest > 0) f.rest--;
   else f.stamina = Math.min(PLAYERS.stamina, f.stamina + STAMINA.refill);
   const { poise } = fighters.get(f.def);
-  f.poise = Math.min(poise, f.poise + poise * POISE_REFILL);
+  if (f.shaken > 0) f.shaken--;
+  else f.poise = Math.min(poise, f.poise + poise * POISE.refill);
   if (f.glow > 0) f.glow--;
 
   if (!f.chain || f.action.kind === 'attack') return;

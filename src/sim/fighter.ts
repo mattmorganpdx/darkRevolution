@@ -20,6 +20,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     stamina: PLAYERS.stamina,
     rest: 0,
     poise: from.poise,
+    shaken: 0,
     action: { kind: 'idle', step: 0 },
     weapon: from.weapons[0] ?? null,
     chain: null,

@@ -71,8 +71,12 @@ export const STAMINA = {
   swapStrike: 12,
 };
 
-/** The share of its poise a fighter gets back each step. */
-export const POISE_REFILL = 1 / 300;
+export const POISE = {
+  /** Steps without a hit before it comes back. */
+  rest: 90,
+  /** The share of it that comes back each step. */
+  refill: 1 / 120,
+};
 
 export const FLASK = {
   /** The step of the drink at which it does its work. Hit before that, the elf keeps the flask. */
