@@ -27,6 +27,8 @@ export interface Habits {
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
 const HURRY = 0.4;
+/** Steps of the same wave after which it swings anyway. */
+const IMPATIENT = 60 * 60;
 
 /** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
 export function blowIn(foe: Fighter, me: Fighter): number | null {
@@ -86,7 +88,9 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
   const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
-  if (rolls && !hasTime(soonest, me)) return out;
+  // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
+  const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT;
+  if (rolls && !impatient && !hasTime(soonest, me)) return out;
   const turn = me.facing === towards ? 0 : towards;
   const { action: theirs } = foe;
   const open = theirs.kind === 'stagger' && theirs.length - theirs.step > weapon.heavy.windup;

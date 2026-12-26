@@ -3,7 +3,7 @@ import type { Options } from '../core/types';
 import type { Note } from './notes';
 
 /** How loud each is with every volume at full. Music lies well under the effects. */
-export const MIX = { effects: 1, music: 0.29, phrases: 0.75, hall: 0.8 };
+export const MIX = { effects: 0.86, music: 0.25, phrases: 0.66, hall: 0.8 };
 const HALL = 2.2;
 /** Ramps that fall evenly to the ear cannot reach nothing. */
 const SILENT = 0.0001;

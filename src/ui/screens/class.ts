@@ -37,7 +37,7 @@ export const chooseClass = (): Screen => {
       drawDawn(ctx, two ? 82 : 70, 130, time, game.options.lessFlashing);
       drawElf(ctx, two ? 65 : 70, 178, { colour: 0, time });
       if (two) drawElf(ctx, 97, 178, { colour: 1, time });
-      const left = two ? 157 : 137;
+      const left = two ? 163 : 137;
       drawForged(ctx, cls.name, left, 60, { height: 20, metal: METALS.gold });
       const wide = 266 - left;
       const y = drawParagraph(ctx, cls.about, left, 86, wide, { colour: PALETTE.bone });
