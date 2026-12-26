@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PILES } from '../data/crowd';
 import { attacks } from '../data/attacks';
+import { fighters } from '../data/fighters';
 import { ROAD, VIEW } from '../data/tuning';
 import type { EntryWay } from '../data/types';
 import { arrive, dustPiles, isAlive, raiseAllPiles, willRise } from '.';
@@ -34,7 +35,7 @@ describe('a guard', () => {
       strike(w, id);
       expect(w.count('hit')).toBe(0);
       expect(w.all('guarded')).toMatchObject([{ whom: foe.id, attack: id, dir: 1 }]);
-      expect(foe.health).toBe(health - Math.round(attacks.get(id).harm / 4));
+      expect(foe.health).toBe(health - Math.round(Math.round(attacks.get(id).harm * (fighters.get('blade').takes[attacks.get(id).kind] ?? 1)) / 4));
       expect(foe).toMatchObject({ x, action: { kind: 'guard' } });
     }
   });

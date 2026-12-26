@@ -96,7 +96,7 @@ describe('what each weapon reaches', () => {
   it('the hammer side knocks down what is under it, and only shakes what is around', () => {
     const w = armed('twinhead', false);
     const under = w.put('blade', { ahead: 30, mind: null, health: 500 });
-    const around = w.put('blade', { ahead: 60, beside: 18, mind: null, health: 500 });
+    const around = w.put('blade', { ahead: 60, beside: 18, mind: null, health: 500, poise: 12, shaken: 999 });
     w.press({ heavy: true }).until('hit');
     const hit = (id: number) => w.all('hit').filter((e) => e.whom === id);
     expect(hit(under.id)).toMatchObject([{ kind: 'crush', fit: 'right', knocksDown: true }]);
@@ -185,11 +185,12 @@ describe('a roll', () => {
 describe('poise', () => {
   it('holds until it is worn down, and then the enemy staggers and is open', () => {
     const w = armed('sword', false);
-    const foe = w.put('blade', { ahead: 28, mind: null, health: 500 });
+    const foe = w.put('blade', { ahead: 28, mind: null, health: 500, poise: 12, shaken: 999 });
+    const { staggers } = fighters.get('blade');
     w.press({ light: true }).until('hit');
     expect(foe.action.kind).toBe('idle');
     w.press({ light: true }).until('staggered');
-    expect(foe.action).toMatchObject({ kind: 'stagger', length: LENGTHS.stagger });
+    expect(foe.action).toMatchObject({ kind: 'stagger', length: staggers });
     expect(w.count('hit')).toBe(2);
     const { step } = foe.action;
     w.press({ light: true }).until('hit');
@@ -404,8 +405,9 @@ describe('a Dewflask', () => {
     const foe = w.put('knifer', { ahead: 25, mind: null });
     const { windup } = attacks.get('knifer.cuts');
     foe.action = { kind: 'attack', attack: 'knifer.cuts', by: 'own', link: 0, windup, step: windup - 10, struck: [] };
-    w.press({ flask: true }).run(60);
+    w.press({ flask: true }).run(12);
     expect(w.count('hit')).toBe(1);
+    w.run(60);
     expect(w.count('flaskDrunk')).toBe(0);
     expect(w.state.players[0].flasks).toBe(PLAYERS.flasks);
   });

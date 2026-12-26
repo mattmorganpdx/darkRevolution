@@ -11,7 +11,7 @@ export const KNIFER = {
 };
 
 const cuts = {
-  harm: 9,
+  harm: 13,
   kind: 'cut',
   poiseHarm: 10,
   knockback: 12,
@@ -20,7 +20,7 @@ const cuts = {
   stamina: 0,
   hold: 2,
 } as const;
-const box = { x0: -6, x1: 30, y0: 8, y1: 40, z: 7 };
+const box = { x0: -6, x1: 24, y0: 8, y1: 40, z: 7 };
 
 export const knifer: FighterDef = {
   id: 'knifer',
@@ -28,7 +28,6 @@ export const knifer: FighterDef = {
   health: 30,
   speed: { along: 1.4, across: 1 },
   poise: 1,
-  staggers: 26,
   staggers: 30,
   size: { width: 16, height: 40, depth: 8 },
   takes: { crush: 1.5, pierce: 0.6 },
@@ -40,7 +39,7 @@ export const knifer: FighterDef = {
       steps: 78,
       windup: 32,
       spans: [{ from: 32, to: 35, box }, { from: 41, to: 44, box, blow: 1 }],
-      moves: [{ from: 22, to: 32, speed: 4.4 }, { from: 35, to: 41, speed: 1.2 }, { from: 58, to: 70, speed: -5 }],
+      moves: [{ from: 19, to: 32, speed: 3.4 }, { from: 35, to: 41, speed: 1.2 }, { from: 58, to: 70, speed: -5 }],
       cancelFrom: 78,
       pose: 'knifer.dart',
     },
