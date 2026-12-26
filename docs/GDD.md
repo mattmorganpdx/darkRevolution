@@ -39,6 +39,7 @@ Vocabulary (use these, consistently):
 | Dawnburst | The Cleric's power (§3.6) |
 | Stage | One level: a road with a boss at the end |
 | Revolution | One full pass through the game. The second pass is the Second Revolution |
+| Gift | What a fallen boss leaves: a change for good to one weapon of your choice (§7.2) |
 
 Banner lines: a fall **YOU FELL**, a Beacon **BEACON LIT**, sparks recovered **SPARKS RECLAIMED**, a boss **TYRANT FALLEN**, a stage **THE ROAD IS FREE**.
 
@@ -190,9 +191,96 @@ Keyboard first. A gamepad also works for either player.
 - If one player holds the road back, or has not touched a key for ten seconds, the screen says so and how to go on alone.
 - Some keyboards cannot report many keys held at once. The two sets are kept apart for that and for elbow room; rebinding comes in a later milestone.
 
-## 7. What comes after stage one
+## 7. The whole game
 
-Not designed yet, on purpose: stage one is played first, and what its first player says decides what comes next. What is already known to be wanted: more stages and more kinds of medieval weapon, more classes for the same elf, something to spend Sparks on, further Revolutions that are harder, and bosses that are hidden or optional. Stage one is built so that each of these has somewhere to go: weapons, enemies, classes and stages are data, and Sparks are already counted.
+Stage one was played and liked. The first player then asked for four things, and they shape the rest: a boss on a horse who must be led into a rock, a colossal fire-lizard seen only as legs with blue fire falling from the sky, a monster whose mouth you walk into, and a gift from every boss for one weapon. All four are in. Every name and shape below is our own (see the rule on original content): the colossus is not any monster from a film.
+
+### 7.1 The four stages
+
+| # | Stage | Place | New enemies | Boss |
+|---|---|---|---|---|
+| 1 | The Cinder Road | Burned village at dusk | Knifer, Blade | **Grusk the Toll-Taker** |
+| 2 | The Barrow Moor | Moor of standing stones, night, mist | Bowman, Pikeman | **Varn the Barrow Rider** |
+| 3 | The Scorched Shore | Black beach and glass dunes, red dawn | Emberling, Emberling Brute | **Skarn, the Walking Mountain** |
+| 4 | Inside the Mountain | Skarn's throat, ribs and heart | Marrowbound, with Emberlings and Blackbones | **The Marrow King** |
+
+A stage is five to eight minutes for a careful player on Knight. Each has three Beacons, the last one at the boss. Finishing a stage saves; the title offers **CONTINUE** and a stage list of the stages reached.
+
+After stage four the wheel turns: the **Second Revolution** begins at stage one with every gift kept, enemies with more health and harm and shorter wind-ups never below what a person can read, and more of them. The title shows which Revolution you are on. Revolutions go on without end; each is a little harder than the last, up to the fifth.
+
+Not in this plan: hidden and optional bosses, more classes, something to buy with Sparks. They are wanted and come next.
+
+### 7.2 Gifts
+
+When a boss falls, each player chooses **one of his three weapons** to take that boss's **gift**. It is for good: it is saved, and it carries through every Revolution. A weapon can hold more than one gift. A gift can be given once per Revolution; beating the same boss in a later Revolution lets you give his gift to a second weapon.
+
+The choosing screen shows the three weapons, what the gift will do in six words or fewer, and the weapon moving with it. A weapon with a gift shows it on the blade in the HUD and in the hand.
+
+| Boss | Gift | What it does |
+|---|---|---|
+| Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, and it breaks any guard |
+| Varn | **Charge** | The first hit after a roll is a lunge that carries you forward and knocks small enemies down |
+| Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and the heavy sends a blue flame along the ground |
+| The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles, and each felling gives Faith |
+
+Gifts must change how the weapon is used, not just a number. Bots must show each one is worth having on each weapon, and that no weapon with every gift makes the other two pointless.
+
+### 7.3 Stage two: the Barrow Moor
+
+Standing stones, barrows, a hanging lantern road, mist low on the ground. Colder colours than the Cinder Road: blue-grey, with green lantern light.
+
+- **Bowman.** A Blackbone with a longbow. Keeps away, draws for a long readable beat with a line on the ground, looses one arrow along the road. A roll passes through it; a Twinhead swing can knock it down. He runs when you close, and falls to anything.
+- **Pikeman.** A Blackbone with a long pike and a round helm. Holds it level: walk into the point and you are pushed back. He out-reaches the spear from the front, turns slowly, and is open from the side and behind. Teaches moving across the road (z).
+- The stones matter all through the stage: arrows stop on them, and a pike catches on them. The player has used stones as cover before he meets Varn.
+
+**Varn the Barrow Rider.** A knight in old Blackbone mail on a black-boned horse, with a lance. While he rides **nothing hurts him**.
+
+1. He rides off the screen, a horn sounds, and a line shows where he will come. He charges the length of the arena.
+2. Stand in front of a standing stone and get out of the way at the last moment. He hits the stone, the horse stops dead and he is **thrown**. This is the only way to hurt him, and a sign-in-the-world shows it the first time: his first charge, before the fight proper, breaks a stone that is nobody's fault.
+3. Thrown, he lies stunned, then fights on foot with the lance (thrust, sweep, a short hop back) for a while. Then he whistles, the horse comes, and he mounts again.
+4. At half health the horse also charges on its own while he is on foot, and he throws his lance from the saddle before a charge.
+
+A stone that is hit cracks. On Squire the stones never break and the line is shown for longer. On Knight a stone breaks on its second hit; there are five, and a lost fight sets them up again. The horse is not hurt and does not fall; at the end it shakes off the Marrow and walks away.
+
+### 7.4 Stage three: the Scorched Shore
+
+A black beach under a red dawn. Sand burned to glass, wrecked boats, huge footprints full of sea water. From the first screen the ground sometimes shakes and something vast moves behind the smoke; no one says what.
+
+- **Emberling.** A fire-lizard the height of the elf's chest, on two legs, with back spines that glow before it acts. It bites up close and spits a gob of **red fire** that leaves a small patch burning on the road for a few seconds. Weak to pierce, resists crush.
+- **Emberling Brute.** Twice the size, slow, with a tail sweep and a long breath of red fire across the road that must be rolled through or walked around in z. One at a time, as a set-piece.
+- **Fire from the sky.** From the middle of the stage a circle sometimes glows blue on the road and a pillar of blue fire falls on it from off the top of the screen. Nothing explains it. It harms enemies too.
+
+**Skarn, the Walking Mountain.** At the end the smoke parts and two legs like towers stand on the beach, with a tail behind. The rest of him is above the screen. He is the thing that has been dropping the blue fire.
+
+- **What he does:** a stamp (a shadow grows, then a shock ring to jump or roll), a tail sweep along the road, pillars of blue fire called down in patterns, and a line of blue fire that walks along the beach.
+- **How he is hurt:** his claws. Harm enough to a foot and he **stoops**: his great head comes down into the picture for a few seconds, and the head is where his health is. Then he rises, and the other foot must be worked.
+- **At half health** Emberlings come out of the surf, and the fire falls faster.
+- **When he falls** he comes down along the beach with his jaw open on the sand. The banner does not say TYRANT FALLEN. The road goes on into his mouth, and the player walks in. That walk is the end of the stage.
+
+He is about nine times the elf's height. Only legs, tail, and now and then the head are ever drawn.
+
+### 7.5 Stage four: Inside the Mountain
+
+The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the walls, with a slow heartbeat under the music. Black Marrow chains run through everything: this beast did not come here by itself.
+
+- **Marrowbound.** A Blackbone grown into the wall by black chains. It pulls free when you come near, swings a length of chain with long reach and a slow wind-up, and is pulled back into the wall when felled, where it is harmless.
+- Emberlings and all four Blackbones, in harder mixes.
+- **The furnace.** Vents in the floor breathe blue fire in a steady pattern.
+
+**The Marrow King.** In the heart sits a crowned Blackbone on a seat of chains, working the beast with reins of black chain. He is the real boss, and the Crown the fiction has named from the start.
+
+- **On the seat:** he pulls reins. One rein makes the walls breathe blue fire across part of the room; another drops the floor into a tilt that slides everyone one way; another calls Blackbones out of the walls. Each rein is a chain that can be cut where it crosses the floor. Cut all three and he must come down.
+- **On the floor:** a tall, thin king with a two-handed sword and the Crown. Fast for his size: a three-cut chain, a thrust, a ring of rising bone, and he pulls piles together into a Blackbone to fight for him.
+- **At a third of his health** the heart catches fire and the room starts to fall in: fewer safe places, and he no longer waits.
+- **When he falls** the Crown rolls to the elf's feet. The banner says **THE CROWN IS BROKEN**, the beast lies still, the last Beacon is lit on the shore outside, and the wheel turns.
+
+### 7.6 Rules for all of it
+
+- Every boss is beaten by doing a thing, not by wearing down a bar: break a guard, use a stone, work a foot, cut a rein. The thing is shown in the world before it is asked for.
+- Each stage teaches its boss on the road: stones before Varn, fire from the sky before Skarn, chains before the King.
+- Squire stays a game a child finishes: longer warnings, one attacker at a time, get-ups. Knight stays a game a grown-up must learn.
+- Two players: every boss scales as Grusk does, and every boss's "thing" works with two (either player may bait the charge, work a foot, cut a rein).
+- Banner lines: Varn gives TYRANT FALLEN. Skarn gives none, as said above. Stage four gives **THE CROWN IS BROKEN**, and a new Revolution gives **THE WHEEL TURNS**.
 
 ## 8. Presentation
 

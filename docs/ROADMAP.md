@@ -22,6 +22,21 @@ It goes foundation, then features side by side, then a playtest pass.
 | | Hits and sound | `render/fx`, `audio/` | Hitstop, shake, sparks and bone, every sound, the road's music and the boss's |
 | Last | Playtest pass | all | Bots and balance on both difficulties, the feel of each weapon, two players, every loose end, the browser run |
 
-## After M1
+## M2: the whole game
 
-Not planned yet, on purpose (GDD §7). Known to be wanted: more stages and weapons, more classes, something to spend Sparks on, further Revolutions, hidden and optional bosses.
+GDD §7. Stage one was played and liked; its first player asked for a boss on a horse, a colossus with fire from the sky, a monster to walk inside, and a gift from every boss. Stages land on `main` one at a time and can be played as they do. A stage that is not finished is not offered in the game; `?stage=ID` still reaches it.
+
+| Step | Issue | What |
+|---|---|---|
+| Foundation | Stages in a row, gifts, and what the new stages stand on | Stage after stage, saving and CONTINUE, the stage list, the gift screen and Grusk's gift, Revolutions. New contracts: things that fly, ground that burns, rocks that stop a fighter, bosses made of parts, a stage that ends by walking out |
+| Side by side | The Barrow Moor | Stage two's road, Bowman, Pikeman, backdrop, music |
+| | Varn the Barrow Rider | The boss on a horse, the stones, his gift |
+| | The Scorched Shore | Stage three's road, Emberlings, the Brute, fire from the sky |
+| | Skarn, the Walking Mountain | The colossus, his fall, the walk into his mouth, his gift |
+| | Inside the Mountain | Stage four's road, Marrowbound, the furnace |
+| | The Marrow King | The last boss, the reins, the ending, his gift |
+| Last | Playtest pass | The whole game by bots and in a browser, both difficulties, one and two players, the worth of every gift, the Second Revolution, every loose end |
+
+## After M2
+
+Wanted, not planned: hidden and optional bosses, more classes, something to buy with Sparks.
