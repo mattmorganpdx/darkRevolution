@@ -12,6 +12,17 @@ export interface Camera {
   shakeY: number;
 }
 
+/** What the effects do to a fighter for one frame, and where its weapon was drawn. */
+export interface Mark {
+  /** Drawn in one pale colour. */
+  flash: boolean;
+  /** Pixels aside, and up. */
+  aside: number;
+  up: number;
+  /** Where on the picture the weapon's glint sits. Filled in as the fighter is drawn, so only `draw` can read it. */
+  tip: { x: number; y: number } | null;
+}
+
 /** All a layer needs to draw one frame of the road. */
 export interface RoadFrame {
   ctx: Ctx;
@@ -20,6 +31,8 @@ export interface RoadFrame {
   /** What happened since the last frame, oldest first. The same list to every layer, once. */
   events: readonly SimEvent[];
   camera: Camera;
+  /** By fighter id. Made anew every frame, and filled in by the layers' `update`. */
+  marks: Map<number, Mark>;
   /** Frames drawn so far. It goes on while the sim holds or is paused. */
   time: number;
   options: Options;
@@ -31,6 +44,8 @@ export interface RoadFrame {
 export interface Layer {
   /** Every frame, before anything is drawn. */
   update?(frame: RoadFrame): void;
+  /** On the road, under everybody who stands on it. */
+  under?(frame: RoadFrame): void;
   draw(frame: RoadFrame): void;
 }
 

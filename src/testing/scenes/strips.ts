@@ -1,0 +1,150 @@
+// A few moments of a fight side by side, as frames of a film: what `src/render/fx` does cannot be seen in one picture.
+// `pnpm shot strip-hammer`. The first frame is the one in which it happens. Each number is the steps since then.
+import { NO_INPUT, type InputFrame } from '../../core/types';
+import { bots } from '../../bots';
+import { VIEW } from '../../data/tuning';
+import { defaultOptions } from '../../core/options';
+import { drawText } from '../../render/font';
+import { createRenderer } from '../../render/renderer';
+import type { Ctx } from '../../render/types';
+import { arrive, step } from '../../sim';
+import { worldOf } from '../../sim/create';
+import type { SimEvent } from '../../sim/types';
+import type { TestWorld } from '../../sim/test-kit';
+import { at } from './cinder';
+import type { Scene } from './types';
+
+interface Strip {
+  id: string;
+  make(): TestWorld;
+  /** What the first player holds, by steps since the start. */
+  play(w: TestWorld, step: number): Partial<InputFrame>;
+  /** The film begins when this happens, */
+  from: (event: SimEvent) => boolean;
+  /** for so many times before it, */
+  after?: number;
+  /** and these are its frames. */
+  frames: readonly number[];
+  /** Pictures across and down, each this part of the whole. */
+  grid: readonly [number, number];
+  /** Of the piece shown, from the first elf. */
+  shift?: readonly [number, number];
+  lessFlashing?: boolean;
+}
+
+const press = (button: keyof InputFrame, on = 4) => (_: TestWorld, now: number): Partial<InputFrame> => ({ [button]: now === on });
+const is = (type: SimEvent['type']) => (e: SimEvent) => e.type === type;
+const mill = 4540;
+
+/** The elf on the road with enemies in front of it who only stand. */
+function meet(foes: Array<[def: string, ahead: number, beside: number, health?: number]>, weapon = 'sword'): TestWorld {
+  const w = at(mill);
+  w.state.stage.cleared = ['first', 'houses', 'lane', 'well', 'well-two', 'mill-yard', 'mill'];
+  w.elf().weapon = weapon;
+  for (const [def, ahead, beside, health] of foes) w.put(def, { ahead, beside, mind: null, ...(health ? { health } : {}) });
+  return w;
+}
+
+const STRIPS: Strip[] = [
+  { id: 'strip-sword', make: () => meet([['blade', 32, 0, 200]]), play: press('light'), from: is('hit'), frames: [0, 1, 2, 3, 5, 7, 9, 12, 16], grid: [3, 3] },
+  { id: 'strip-hammer', make: () => meet([['blade', 34, 0, 60], ['knifer', 60, 10]], 'twinhead'), play: press('heavy'), from: is('hit'), frames: [0, 3, 8, 14, 18, 22, 28, 36, 46], grid: [3, 3] },
+  { id: 'strip-spear', make: () => meet([['blade', 40, 0, 200], ['knifer', 62, 2]], 'spear'), play: press('light'), from: is('hit'), frames: [0, 1, 2, 4, 6, 8, 11, 14, 18], grid: [3, 3] },
+  {
+    id: 'strip-guard',
+    // One that thinks for itself, struck until it has raised its guard.
+    make: () => {
+      const w = meet([['blade', 34, 0, 900]]);
+      Object.assign(w.state.fighters.at(-1)!, { mind: 'blade', target: w.elf().id, poise: 1e6, turn: { mine: false, left: 9999 } });
+      return w;
+    },
+    play: (_, now) => ({ light: now % 40 === 4 }),
+    from: is('guarded'), frames: [0, 1, 2, 4, 6, 8, 10, 13, 16], grid: [3, 3],
+  },
+  { id: 'strip-swap', make: () => meet([['blade', 38, 0, 300]]), play: (_, now) => ({ light: now === 4, swap: now === 14 }), from: is('swapStrike'), frames: [0, 3, 6, 9, 13, 16, 20, 26, 32], grid: [3, 3] },
+  { id: 'strip-dawnburst', make: () => {
+    const w = meet([['blade', 60, 6], ['knifer', -70, -10], ['knifer', 40, 14]]);
+    w.state.players[0].faith = 100;
+    for (const f of w.state.fighters.filter((each) => each.def === 'knifer')) f.action = { kind: 'pile', step: 60, length: 240, rises: true };
+    return w;
+  }, play: press('power'), from: is('powerCast'), frames: [0, 4, 9, 15, 24, 44], grid: [2, 3] },
+  { id: 'strip-beacon', make: () => {
+    const w = at(3400);
+    w.elf().x = 3615;
+    return w;
+  }, play: press('light'), from: is('beaconLit'), frames: [0, 6, 14, 28, 50, 90], grid: [2, 3] },
+  { id: 'strip-windup', make: () => {
+    const w = meet([['blade', 34, 0]]);
+    Object.assign(w.state.fighters.at(-1)!, { mind: 'blade', target: w.elf().id, turn: { mine: true, left: 100 } });
+    return w;
+  }, play: () => ({}), from: is('attackStarted'), frames: [1, 4, 8, 12, 20, 40, 58, 66, 70], grid: [3, 3], shift: [-10, -24] },
+  { id: 'strip-boss', make: () => {
+    const w = meet([['grusk', 60, 0]]);
+    Object.assign(w.state.fighters.at(-1)!, { mind: 'stub', target: w.elf().id, turn: { mine: true, left: 100 } });
+    return w;
+  }, play: () => ({}), from: is('attackStarted'), frames: [4, 30, 68, 72, 78, 96], grid: [2, 3] },
+  { id: 'strip-pile', make: () => {
+    const w = meet([['blade', 50, 4]]);
+    w.state.fighters.at(-1)!.action = { kind: 'pile', step: 150, length: 240, rises: true };
+    return w;
+  }, play: () => ({}), from: is('roseAgain'), after: 60, frames: [0, 12, 24, 36, 48, 59, 63, 74, 90], grid: [3, 3] },
+  { id: 'strip-ground', make: () => {
+    const w = meet([]);
+    arrive(worldOf(w.state, w.events), { fighter: 'knifer', from: 'ground', x: 280, z: 30 });
+    w.state.things.push({ id: 990, thing: 'barrel', x: w.elf().x + 34, z: w.elf().z, health: 10, holds: null });
+    return w;
+  }, play: press('heavy', 8), from: is('thingBroken'), frames: [0, 3, 7, 12, 18, 26, 36, 44, 52], grid: [3, 3] },
+];
+
+function film({ make, play, from, after = 0, frames, grid: [across, down], shift = [0, 0], lessFlashing = false }: Strip, ctx: Ctx): void {
+  const [width, height] = [Math.floor(VIEW.width / across), Math.floor(VIEW.height / down)];
+  const canvas = Object.assign(document.createElement('canvas'), { width: VIEW.width, height: VIEW.height });
+  const options = { ...defaultOptions(), lessFlashing };
+  // Played once to find when it happens, and again to be filmed.
+  const tick = (w: TestWorld, now: number) => step(w.state, [{ ...NO_INPUT, ...play(w, now) }, NO_INPUT]);
+  const first = make();
+  let start = 0;
+  while (!tick(first, start).some(from)) if (++start > 900) throw new Error('It never happens');
+  start -= after;
+  const w = make();
+  const renderer = createRenderer(canvas.getContext('2d', { alpha: false })!);
+  renderer.draw(w.state, [], options);
+  for (let now = 0; now <= start + frames.at(-1)!; now++) {
+    const events = tick(w, now);
+    renderer.draw(w.state, events, options);
+    const i = frames.indexOf(now - start);
+    if (i < 0) continue;
+    const [x, y] = [(i % across) * width, Math.floor(i / across) * height];
+    const whole = width >= VIEW.width / 2;
+    const [sw, sh] = whole ? [VIEW.width, height * 2] : [width, height];
+    const sx = whole ? 0 : Math.max(0, Math.min(VIEW.width - sw, Math.round(w.elf().x - w.state.stage.scroll - 50 + shift[0])));
+    ctx.drawImage(canvas, sx, VIEW.height - sh - (whole ? 0 : 14) + shift[1], sw, sh, x, y, width - 1, height - 1);
+    drawText(ctx, String(now - start), x + 3, y + 3, { colour: '#ffffff', shadow: '#000000' });
+  }
+}
+
+/** The masher bot in the big fight, from the first blow: one picture for about every quarter of a second. */
+const masher: Strip = {
+  id: 'strip-masher',
+  make: () => {
+    const w = at(mill - 30);
+    w.state.players[0].faith = 90;
+    return w;
+  },
+  play: (w) => bots.get('masher').play(w.state, 0),
+  from: is('hit'), frames: Array.from({ length: 9 }, (_, i) => i * 14 + 1), grid: [3, 3], shift: [-20, -14],
+};
+
+export const strips: Scene[] = [...STRIPS, masher].map((strip) => {
+  let shown: HTMLCanvasElement | null = null;
+  return {
+    id: strip.id,
+    make: () => ({ phase: 'title' as const }),
+    paint(ctx) {
+      if (!shown) {
+        shown = Object.assign(document.createElement('canvas'), { width: VIEW.width, height: VIEW.height });
+        film(strip, shown.getContext('2d')!);
+      }
+      ctx.drawImage(shown, 0, 0);
+    },
+  };
+});

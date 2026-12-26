@@ -14,10 +14,11 @@ export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { 
   return {
     draw(state, events, options) {
       camera.x = Math.round(state.stage.scroll);
-      const frame: RoadFrame = { ctx, state, events, camera, time: time++, options, label };
+      const frame: RoadFrame = { ctx, state, events, camera, marks: new Map(), time: time++, options, label };
       for (const layer of fx) layer.update?.(frame);
       const backdrop = backdrops.get(stages.get(state.stage.id).backdrop);
       backdrop.behind(frame);
+      for (const layer of fx) layer.under?.(frame);
       for (const f of state.fighters) drawShadow(frame, f);
       const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => figures.draw(frame, f) }))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();

@@ -1,7 +1,16 @@
 import type { Layer } from '../types';
+import { createBits } from './bits';
+import { createFlights } from './flights';
+import { createLight } from './light';
+import { createPulse } from './pulse';
+import { createShake } from './shake';
+import { createShapes } from './shapes';
+import { createSprays } from './sprays';
 
-/**
- * Sparks, bone, dust and rings, over the fighters. A new one of each for every game.
- * PLACEHOLDER: empty. Hits and sound (M1) adds layers here, a file each.
- */
-export const createFx = (): Layer[] => [];
+/** Shake, sparks, bone, dust and light, over the fighters and under them. A new one of each for every game. */
+export function createFx(): Layer[] {
+  const pulse = createPulse();
+  const bits = createBits(pulse);
+  // The bits move before new ones are thrown.
+  return [{ update: pulse.read, draw() {} }, createShake(pulse), bits, createSprays(pulse, bits), createLight(pulse), createShapes(pulse), createFlights(pulse)];
+}

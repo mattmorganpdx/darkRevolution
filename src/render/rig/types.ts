@@ -32,6 +32,8 @@ export interface Look extends LookContext {
 export interface RigDef {
   id: string;
   build: Build;
+  /** How far along its weapon the light catches it as a blow is wound up, in units of the figure. */
+  glint?: number;
   pose(look: Look): Pose;
   /** Draws it on a plate, feet at 0, 0. */
   paint(plate: Plate, pose: Pose, look: Look): void;
