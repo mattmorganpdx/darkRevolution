@@ -92,11 +92,11 @@ describe('a charge into a rock', () => {
       expect(w.count('thingBroken')).toBe(breaks ? 1 : 0);
     }
     const w = makeWorld({ stage: 'barrow-moor' });
-    const stones = w.state.things.length;
-    w.state.things = w.state.things.slice(2);
+    const stones = rocksOf(w.state).length;
+    w.state.things = w.state.things.filter((t) => t !== rocksOf(w.state)[0]);
     w.state.outcome = 'fallen';
     returnToBeacon(w.state);
-    expect(w.state.things).toHaveLength(stones);
+    expect(rocksOf(w.state)).toHaveLength(stones);
   });
 });
 
@@ -118,8 +118,8 @@ describe('nobody is stuck behind a rock', () => {
 
   it('nobody ever stands in one, in a fight among stones', { timeout: 60_000 }, () => {
     const w = makeWorld({ stage: 'barrow-moor', difficulty: 'knight' });
-    Object.assign(w.state.stage, { scroll: 1000, lit: ['edge'] });
-    Object.assign(w.elf(), { x: 1240, z: 32, health: 1e6, maxHealth: 1e6 });
+    Object.assign(w.state.stage, { scroll: 1580, cleared: ['crossing', 'bowman'] });
+    Object.assign(w.elf(), { x: 1800, z: 32, health: 1e6, maxHealth: 1e6 });
     for (let i = 0; i < 1500; i++) {
       w.both([bots.get('swapper').play(w.state, 0)], 1);
       for (const f of w.state.fighters) if (!['enter', 'dead', 'pile'].includes(f.action.kind) && f.action.step > 60) expect(inRock(w, f)).toBe(false);
@@ -129,7 +129,7 @@ describe('nobody is stuck behind a rock', () => {
 
   it('every bot walks a stage of stones to its end', { timeout: 240_000 }, () => {
     for (const { id } of bots.all) for (const difficulty of ['squire', 'knight']) for (let seed = 1; seed <= 2; seed++) {
-      const run = runStage({ stage: 'barrow-moor', difficulty, seed, players: [{ name: 'BOT', cls: 'cleric' }] }, id, { tries: 3, most: 60 * 60 * 12 });
+      const run = runStage({ stage: 'barrow-moor', difficulty, seed, players: [{ name: 'BOT', cls: 'cleric' }] }, id, { tries: 3, most: 60 * 60 * 20 });
       expect(run.end, `${id}, ${difficulty}, seed ${seed}, at ${Math.round(run.reached)}`).not.toBe('stuck');
     }
   });

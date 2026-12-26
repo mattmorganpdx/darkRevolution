@@ -13,7 +13,7 @@ export const BOWMAN = {
   /** After an arrow lost on a rock, how long it looks for a clear shot. */
   learns: 480,
   /** After so many arrows it comes this close to shoot, and stays. So a fight with one never goes on for ever. */
-  bold: { after: 5, from: 60, stands: 40 },
+  bold: { after: 3, from: 44, stands: 32 },
   /** How far inside the screen it stays. */
   inside: 30,
 };
@@ -34,7 +34,7 @@ export const bowman: FighterDef = {
       steps: 100,
       windup: 64,
       spans: [],
-      makes: [{ at: 64, missile: 'arrow', x: 22, y: 32 }],
+      makes: [{ at: 64, missile: 'arrow', x: 14, y: 32 }],
       harm: 12,
       kind: 'pierce',
       poiseHarm: 8,

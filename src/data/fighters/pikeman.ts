@@ -14,7 +14,7 @@ export const PIKEMAN = {
 };
 
 /** The point of the pike: well past the end of the elf's spear, and nothing nearer than that. A jab every so often, for as long as it is held level. */
-const JABS = { from: 42, every: 30, count: 5 };
+const JABS = { from: 42, every: 30, count: 4 };
 const point = (blow: number): StrikeSpan => ({
   blow,
   from: JABS.from + blow * JABS.every,
@@ -73,7 +73,7 @@ export const pikeman: FighterDef = {
   ],
   weapons: [],
   mind: 'pikeman',
-  waits: { ring: 100, rest: 75 },
+  waits: { ring: 100, rest: 60 },
   rig: 'pikeman',
   leavesPile: true,
   sparks: 12,

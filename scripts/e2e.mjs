@@ -337,6 +337,31 @@ const runs = {
   'whole-squire-two': (open) => whole(open, 'squire', 2),
   'whole-knight-two': (open) => whole(open, 'knight', 2),
 
+  /** The Barrow Moor with two at the keys on Knight: each of its parts, both who are new on it, and out at the other end. */
+  async moor(open) {
+    const { stages } = await loadModule('src/data/stages/index.ts');
+    const { parts, encounters, beacons } = stages.get('barrow-moor');
+    const game = await open('seed=6&start&stage=barrow-moor&difficulty=knight&players=2', undefined, { fast: true });
+    const met = new Set();
+    const walked = new Set();
+    const last = await drive(game, {
+      many: 2, seed: 6,
+      async each(state) {
+        for (const f of state.fighters) met.add(f.def);
+        const part = parts.findLast((p) => p.from <= elf({ state }).x).id;
+        if (!walked.has(part)) await game.page.screenshot({ path: `shots/whole/moor-${walked.size + 1}-${part}.png` });
+        walked.add(part);
+      },
+    });
+    assert.ok(['gift', 'results'].includes(last.phase));
+    assert.deepEqual([...walked], parts.map((p) => p.id));
+    assert.deepEqual(last.state.stage.cleared, encounters.map((e) => e.id));
+    assert.deepEqual(last.state.stage.lit, beacons.map((b) => b.id));
+    for (const def of ['bowman', 'pikeman', 'varn']) assert.ok(met.has(def), `never met a ${def}`);
+    pass(`the Barrow Moor, two playing on Knight, in ${Math.round(last.state.step / 60)} s of the game's own time`);
+    await finish(game);
+  },
+
   /** Every scene there is a picture of comes up and draws something. */
   async scenes(open) {
     const { scenes } = await loadModule('src/testing/scenes/index.ts');
@@ -694,7 +719,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn'].includes(name));
+  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

@@ -15,6 +15,8 @@ export const pikeman: MindEntry = {
     const quarry = quarryOf(view);
     if (!quarry) return { target: null };
     const { target, far, off, side } = quarry;
+    // Asked all through an attack too: how it goes on is settled as it begins.
+    if (me.action.kind === 'attack') return { target: target.id, remember: { sees: 0 } };
     const { lowers, stands, shoves, aim, turns } = PIKEMAN;
 
     // Counted only once it is free to turn, so that there is always time to strike it from behind.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fighters } from '../../data/fighters';
+import { missiles } from '../../data/missiles';
 import type { AttackDef } from '../../data/types';
 import { weapons } from '../../data/weapons';
 import { defaultOptions } from '../../core/options';
@@ -210,17 +211,37 @@ it('draws an attack it has no poses for as the nearest it has', () => {
 });
 
 describe('Blackbones’ blades', () => {
-  const cases = fighters.all.filter((f) => f.leavesPile).flatMap((f) => f.attacks.map((a) => [a.id, f.id, a] as const));
+  // A bow strikes nobody, and a shove is done with the other end.
+  const cases = fighters.all.filter((f) => f.leavesPile).flatMap((f) => f.attacks.filter((a) => a.spans.length && a.id !== 'pikeman.shove').map((a) => [a.id, f.id, a] as const));
+  const holds: Record<string, string> = { knifer: 'knife', blade: 'longsword', pikeman: 'pike' };
   it.each(cases)('%s is in its box when it hits', (_, def, a) => {
     blowsOf(a).forEach(({ from }, i) => {
       const { box } = a.spans.find((s) => s.from === from)!;
-      const [x, y] = pointOf(def, rigs.get(def).pose(lookAt(def, inAttack(a, from))), def === 'knifer' ? 'knife' : 'longsword', i % 2 === 1);
+      const [x, y] = pointOf(def, rigs.get(def).pose(lookAt(def, inAttack(a, from))), holds[def], def === 'knifer' && i % 2 === 1);
       expect(x).toBeGreaterThan(box.x1 - 4);
       expect(x).toBeLessThan(box.x1 + 20);
       expect(y).toBeGreaterThan(box.y0 - 3);
       expect(y).toBeLessThan(box.y1 + 6);
     });
   });
+});
+
+it('a Pikeman shoves with the butt of his pike, and a Bowman has the arrow where it flies from', () => {
+  const at = (id: string, step: number) => {
+    const def = id.split('.')[0];
+    const a = fighters.get(def).attacks.find((each) => each.id === id)!;
+    return { a, b: solve(rigs.get(def).build, rigs.get(def).pose(lookAt(def, inAttack(a, step)))) };
+  };
+  const { a: shove, b: pushing } = at('pikeman.shove', 34);
+  const [x, y] = onWeapon(pushing.weapon, -28, 0);
+  const { box } = shove.spans[0];
+  expect(x > box.x1 - 6 && x < box.x1 + 12 && y > box.y0 && y < box.y1).toBe(true);
+  const { a: loose, b: drawn } = at('bowman.loose', 62);
+  const make = loose.makes![0];
+  const tip = onWeapon(drawn.weapon, weaponArt.arrow.tip, 0);
+  // A place is the middle of an arrow, and this one is as long as the box that hits.
+  expect(Math.abs(tip[0] - make.x - missiles.get('arrow').size.width / 2)).toBeLessThan(8);
+  expect('y' in make && Math.abs(tip[1] - make.y)).toBeLessThan(4);
 });
 
 describe('Grusk’s axe', () => {
