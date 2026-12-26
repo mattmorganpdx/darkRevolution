@@ -8,7 +8,8 @@
 import { attacks } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
 import { DAWNBURST } from '../../data/classes/cleric';
-import { LENGTHS, ROLL } from '../../data/tuning';
+import { ARRIVE } from '../../data/crowd';
+import { LENGTHS, PUSH, ROLL } from '../../data/tuning';
 import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { PALETTE } from '../../render/palette';
@@ -22,8 +23,10 @@ import { makeWorld } from '../../sim/test-kit';
 import type { Action, Fighter } from '../../sim/types';
 import type { Scene } from './types';
 
-/** About as long as coming out of the ground takes. */
-const ENTER = 50;
+/** About as long as coming out of the ground takes, or down from a wall. */
+const ENTER = 51;
+/** How high somebody is who drops from a wall. */
+const fallen = (step: number) => Math.max(0, ARRIVE.wall - (PUSH.gravity * step * step) / 2);
 
 interface Shown {
   def: string;
@@ -35,18 +38,20 @@ interface Shown {
   drawn?: number;
   colour?: number;
   risen?: boolean;
+  /** Above the ground. */
+  up?: number;
 }
 
-function fighterOf({ def, weapon, action, facing = 1, vx = 0, risen = false }: Shown): Fighter {
+function fighterOf({ def, weapon, action, facing = 1, vx = 0, risen = false, up = 0 }: Shown): Fighter {
   const f = makeWorld().put(def, { mind: null });
-  return Object.assign(f, { x: 0, y: 0, z: 0, id: 3, facing, vx, action, hasRisen: risen, weapon: weapon ?? fighters.get(def).weapons[0] ?? null });
+  return Object.assign(f, { x: 0, y: up, z: 0, id: 3, facing, vx, action, hasRisen: risen, weapon: weapon ?? fighters.get(def).weapons[0] ?? null });
 }
 
 function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0, flat, boxes = false }: { zoom?: number; time?: number; flat?: string; boxes?: boolean } = {}): void {
   const f = fighterOf(shown);
   const def = fighters.get(f.def);
   const finish = flat ? { flat } : undefined;
-  drawFigure(ctx, { fighter: f, def, time, colour: def.weapons.length ? (shown.colour ?? 0) : null, lessFlashing: false, memory: { drawn: shown.drawn ?? null } }, x, y, f.facing, { zoom, finish });
+  drawFigure(ctx, { fighter: f, def, time, colour: def.weapons.length ? (shown.colour ?? 0) : null, lessFlashing: false, memory: { drawn: shown.drawn ?? null } }, x, y - Math.round(f.y * zoom), f.facing, { zoom, finish });
   if (!boxes) return;
   const show = (b: WorldBox, colour: string) => outline(ctx, Math.round(x + b.x0 * zoom), Math.round(y - b.y1 * zoom), Math.round((b.x1 - b.x0) * zoom), Math.round((b.y1 - b.y0) * zoom), colour);
   show(hurtBox(f), '#4cff6a');
@@ -102,7 +107,7 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
           { name: 'guard', length: 60, at: (step: number) => ({ action: { kind: 'guard' as const, step } }) },
           { name: 'pile', length: 240, at: (step: number) => ({ action: { kind: 'pile' as const, step, length: 240, rises: true } }) },
           { name: 'rise from a pile', length: LENGTHS.rise * 2, at: (step: number) => ({ action: { kind: 'rise' as const, step, length: LENGTHS.rise * 2 }, risen: true }) },
-          ...(['ground', 'wall'] as const).map((from) => ({ name: `enter: ${from}`, length: ENTER, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: ENTER, from } }) })),
+          ...(['ground', 'wall'] as const).map((from) => ({ name: `enter: ${from}`, length: ENTER, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: ENTER, from }, up: from === 'wall' ? fallen(step) : 0 }) })),
         ]
       : []),
   ];
@@ -299,6 +304,18 @@ const moves = [
   ]),
 ];
 
+const landing = page('landing', (ctx) => {
+  ground(ctx, [140, 250]);
+  for (let k = 0; k < 8; k++) {
+    const step = [8, 20, 28, 34, 36, 40, 45, 50][k];
+    draw(ctx, { def: 'knifer', action: { kind: 'enter', step, length: ENTER, from: 'wall' }, up: fallen(step) }, 34 + k * 58, 140);
+    const f = fighterOf({ def: k % 2 ? 'knifer' : 'blade', action: { kind: 'pile', step: 80, length: 240, rises: true } });
+    drawFigure(ctx, { fighter: f, def: fighters.get(f.def), time: 0, colour: null, lessFlashing: false }, 34 + k * 58, 250, 1, { finish: { gone: k / 8 } });
+  }
+  drawText(ctx, 'DROPPING IN', 4, 4, { colour: PALETTE.mist });
+  drawText(ctx, 'TO DUST', 4, 200, { colour: PALETTE.mist });
+});
+
 /** Twelve on the road, all in the middle of something: what drawing costs is measured on this one. */
 const crowd: Scene = {
   id: 'crowd',
@@ -314,4 +331,4 @@ const crowd: Scene = {
   },
 };
 
-export const gallery: Scene[] = [playable(), figures, outlines, large, ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, crowd];
+export const gallery: Scene[] = [playable(), figures, outlines, large, ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];

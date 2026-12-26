@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { fighters } from '../../data/fighters';
 import type { AttackDef } from '../../data/types';
 import { weapons } from '../../data/weapons';
-import { makeWorld } from '../../sim/test-kit';
+import { defaultOptions } from '../../core/options';
+import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Action, Fighter } from '../../sim/types';
+import { createFighterPainter } from '../fighters';
+import type { RoadFrame } from '../types';
 import { rigs } from '.';
 import { ANKLE, bendTo, distance, onWeapon, solve, turned, type Build } from './body';
 import { STANCES } from './moves/elf';
@@ -217,5 +220,22 @@ describe('Blackbones’ blades', () => {
       expect(y).toBeGreaterThan(box.y0 - 3);
       expect(y).toBeLessThan(box.y1 + 6);
     });
+  });
+});
+
+describe('what the picture remembers', () => {
+  const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
+  const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions() });
+
+  it('leaves dust where a pile was taken away, for a while', () => {
+    const w = makeWorld();
+    const pile = w.put('knifer', { mind: null, action: { kind: 'pile', step: 60, length: 240, rises: true } });
+    const painter = createFighterPainter();
+    painter.draw(frameOf(w), pile);
+    expect(painter.remains(frameOf(w))).toHaveLength(0);
+    w.state.fighters = w.state.fighters.filter((f) => f !== pile);
+    expect(painter.remains(frameOf(w))).toHaveLength(1);
+    w.run(60);
+    expect(painter.remains(frameOf(w))).toHaveLength(0);
   });
 });
