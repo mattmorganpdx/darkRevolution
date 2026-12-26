@@ -24,7 +24,7 @@ const after = (id: string, runs: number, make: () => TestWorld): Scene => ({
 });
 
 /** Before the seat, so many steps after the screen has locked. */
-function atSeat(steps: number, players = 1): TestWorld {
+export function atSeat(steps: number, players = 1): TestWorld {
   const w = makeWorld({ stage: 'throne', beacon: 'heart', players });
   Object.assign(w.state.stage, { scroll: seat.at });
   w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { x: seat.at + 200 - i * 70, z: 26 + i * 22 }));
@@ -32,7 +32,7 @@ function atSeat(steps: number, players = 1): TestWorld {
 }
 
 /** On his seat and awake, about to do nothing by himself. */
-function seated(change: (king: Fighter, w: TestWorld) => void, players = 1): TestWorld {
+export function seated(change: (king: Fighter, w: TestWorld) => void, players = 1): TestWorld {
   const w = atSeat(THRONE.enters + 4, players);
   const king = w.state.fighters.find((f) => f.def === 'marrow-king')!;
   Object.assign(king, { mind: null, action: { kind: 'idle', step: 0 } });
@@ -43,7 +43,7 @@ function seated(change: (king: Fighter, w: TestWorld) => void, players = 1): Tes
   return w;
 }
 /** Down on the floor, `ahead` of the elf. */
-const floored = (ahead: number, change: (king: Fighter, w: TestWorld) => void, phase = 2): TestWorld =>
+export const floored = (ahead: number, change: (king: Fighter, w: TestWorld) => void, phase = 2): TestWorld =>
   seated((king, w) => {
     for (const p of king.parts) Object.assign(p, { there: false, health: 0 });
     Object.assign(king, { x: w.elf().x + ahead, y: 0, vy: 0, z: 28, facing: -1, warded: false, phase, health: king.maxHealth * (phase > 2 ? 0.3 : 0.8) });

@@ -12,6 +12,7 @@ import { worldOf } from '../../sim/create';
 import type { SimEvent } from '../../sim/types';
 import type { TestWorld } from '../../sim/test-kit';
 import { at } from './cinder';
+import { atSeat, floored, seated } from './king';
 import type { Scene } from './types';
 
 interface Strip {
@@ -93,6 +94,14 @@ const STRIPS: Strip[] = [
     w.state.things.push({ id: 990, thing: 'barrel', x: w.elf().x + 34, z: w.elf().z, health: 10, holds: null });
     return w;
   }, play: press('heavy', 8), from: is('thingBroken'), frames: [0, 3, 7, 12, 18, 26, 36, 44, 52], grid: [3, 3] },
+  // The Marrow King: awake, a rein cut, down from his seat, and gone.
+  { id: 'strip-king-wakes', make: () => atSeat(0), play: () => ({}), from: is('enemyEntered'), frames: [40, 60, 84, 126, 162, 184], grid: [2, 3] },
+  { id: 'strip-king-rein', make: () => seated((f, w) => {
+    f.parts.find((p) => p.id === 'rein-bones')!.health = 12;
+    Object.assign(w.elf(), { x: f.x - 34 });
+  }), play: (_, now) => ({ light: now % 20 === 4 }), from: is('partBroken'), after: 3, frames: [0, 3, 6, 14, 26, 44], grid: [2, 3] },
+  { id: 'strip-king-drops', make: () => seated((f) => f.parts.forEach((p) => Object.assign(p, { there: false, health: 0 }))), play: () => ({}), from: is('bossPhase'), after: 74, frames: [4, 30, 50, 66, 75, 110], grid: [2, 3] },
+  { id: 'strip-king-falls', make: () => floored(46, (f) => (f.health = 1), 3), play: press('light'), from: is('died'), frames: [4, 40, 64, 110, 150, 230], grid: [2, 3] },
 ];
 
 function film({ make, play, from, after = 0, frames, grid: [across, down], shift = [0, 0], lessFlashing = false }: Strip, ctx: Ctx): void {

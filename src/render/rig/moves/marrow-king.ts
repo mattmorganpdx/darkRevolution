@@ -72,7 +72,7 @@ export const STRIKES: Record<string, Strike> = {
     blows: [
       [[0, { ...ACROSS, aim: -4 }], [1, { ...ACROSS, lean: 18, turn: 0.9, arm: 40, aim: 58 }]],
       [[0, { ...ACROSS, arm: -14, aim: 6, x: 1 }], [1, { ...ACROSS, lean: 22, arm: -84, aim: -46, x: 1 }]],
-      [[0, { ...DOWN, aim: 6, arm: -10 }], [1, DOWN]],
+      [[0, { ...DOWN, aim: 6, arm: -10, reach: 0.72 }], [1, DOWN]],
     ],
     between: [null, [[0.45, HIGH], [0.84, { ...HIGH, lean: -17, arm: 104, aim: 134 }]]],
     rest: [[0.5, DOWN], [0.72, { ...DOWN, lean: 20, arm: -50, aim: -10 }]],
@@ -84,8 +84,8 @@ export const STRIKES: Record<string, Strike> = {
       [0.9, { ...TWO, lean: -8, y: -5, turn: -1, arm: 26, reach: -0.7, aim: 0, hold: -6, x: -5, nearX: -13, farX: 6 }],
     ],
     blows: [[
-      [0, { ...TWO, lean: 24, bend: 4, nod: -16, y: -6.4, turn: 1, arm: 2, reach: 0.92, aim: 0, x: 1, nearX: -19, farX: 12 }],
-      [1, { ...TWO, lean: 29, bend: 4, nod: -20, y: -7, turn: 1, arm: 1, reach: 1, aim: 0, x: 3, nearX: -20, farX: 12 }],
+      [0, { ...TWO, lean: 24, bend: 4, nod: -16, y: -6.4, turn: 1, arm: -5, reach: 0.92, aim: 0, x: 1, nearX: -19, farX: 12 }],
+      [1, { ...TWO, lean: 29, bend: 4, nod: -20, y: -7, turn: 1, arm: -5, reach: 1, aim: 0, x: 3, nearX: -20, farX: 12 }],
     ]],
     rest: [[0.4, { ...TWO, lean: 28, bend: 4, nod: -18, y: -7, turn: 1, arm: -4, reach: 0.96, aim: -3, x: 2, nearX: -20, farX: 12 }]],
   },

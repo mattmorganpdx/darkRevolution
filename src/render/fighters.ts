@@ -110,7 +110,8 @@ export function createFighterPainter(): FighterPainter {
       seen.set(f.id, { action: f.action, at: f.action.step, pose, from, since, weapon: f.weapon, swapped, look: { ...look, fighter: { ...f } } });
       const mark = markOf(marks, f.id);
       const { x, y } = project(camera, f.x + mark.aside, f.y + mark.up, f.z);
-      const flat = mark.flash ? { flat: FLASH } : {};
+      // A hit on one of his parts is not on him.
+      const flat = mark.flash && (mark.part ?? null) === null ? { flat: FLASH } : {};
       const [ahead, up] = glintOf(look, pose);
       mark.tip = { x: Math.round(x + f.facing * ahead), y: Math.round(y - up) };
       // Out of the dark of a gate, or awake on his seat.
