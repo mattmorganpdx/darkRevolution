@@ -1,11 +1,11 @@
 import { BUTTONS, NO_INPUT, type InputFrame } from '../core/types';
-import { PUSH, ROAD, VIEW } from '../data/tuning';
+import { PUSH, ROAD } from '../data/tuning';
 import { ruleFor } from './actions';
 import { minds } from './ai';
 import { tendBeacon } from './beacons';
+import { roadFor } from './bounds';
 import { command, listen } from './commands';
 import { worldOf } from './create';
-import { playerOf } from './fighter';
 import { dealHits } from './hits';
 import { systems } from './systems';
 import { upkeep } from './upkeep';
@@ -68,14 +68,13 @@ function act(world: World, f: Fighter, intent: Intent): void {
   ruleFor(f.action).step(world, f, f.action, intent);
 }
 
-function travel({ state, stage }: World, f: Fighter): void {
+function travel(world: World, f: Fighter): void {
   f.x += f.vx;
   f.z = Math.max(0, Math.min(ROAD.depth, f.z + f.vz));
   if (f.y > 0 || f.vy > 0) {
     f.y = Math.max(0, f.y + f.vy);
     f.vy = f.y > 0 ? f.vy - PUSH.gravity : 0;
   }
-  const { scroll } = state.stage;
-  const spare = playerOf(state, f.id) >= 0 ? -ROAD.margin : ROAD.beyond;
-  f.x = Math.max(scroll - spare, Math.min(Math.min(scroll + VIEW.width, stage.length) + spare, f.x));
+  const [from, to] = roadFor(world, f);
+  f.x = Math.max(from, Math.min(to, f.x));
 }

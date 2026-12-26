@@ -203,14 +203,15 @@ describe('poise', () => {
 
   it('comes back, but not until a while after the last hit', () => {
     const w = armed('sword', false);
-    const foe = w.put('grusk', { ahead: 40, mind: null });
+    const foe = w.put('blade', { ahead: 30, mind: null });
+    const whole = foe.poise;
     w.press({ light: true }).until('hit');
     const { poise } = foe;
-    expect(poise).toBe(60 - 6);
+    expect(poise).toBe(whole - 6);
     w.run(POISE.rest);
     expect(foe.poise).toBe(poise);
-    w.run(20);
-    expect(foe.poise).toBe(60);
+    w.run(40);
+    expect(foe.poise).toBe(whole);
   });
 
   it('a steady one staggers where another would fall', () => {

@@ -1,7 +1,8 @@
 import { TURNS } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
 import { VIEW } from '../../data/tuning';
-import { elfOf } from '../fighter';
+import { attackOf } from '../attack-clock';
+import { elfOf, paceOf } from '../fighter';
 import type { Fighter, SimState } from '../types';
 import type { System } from '.';
 
@@ -10,18 +11,30 @@ export const isLeftAlone = (f: Fighter): boolean => ['down', 'rise', 'dead'].inc
 
 const inSight = (state: SimState, f: Fighter): boolean => f.x >= state.stage.scroll + TURNS.inside && f.x <= state.stage.scroll + VIEW.width - TURNS.inside;
 
+/** Winding up or striking: there is something of it still to be read, and to get out of the way of. */
+export function threatens(f: Fighter): boolean {
+  const now = attackOf(f);
+  return f.action.kind === 'roar' || (!!now && now.at < Math.max(...now.def.spans.map((s) => s.to)));
+}
+
 /**
  * Hands out the right to attack: to so many at once for each player, the nearest that is rested first. `commands.ts`
  * lets no enemy attack without it. A turn lasts until its attack is over, or until it has waited too long to begin.
+ *
+ * A boss is no part of that count. It has a clock of its own, and from the moment it is due until its blow is over
+ * nobody else begins, so that a player never has to read two attacks at once.
  */
 export const turns: System = ({ state, difficulty, rng }) => {
-  const enemies = state.fighters.filter((f) => f.team === 'crown' && f.mind);
+  const minded = state.fighters.filter((f) => f.team === 'crown' && f.mind);
+  const isBoss = (f: Fighter) => !!fighters.get(f.def).boss;
+  const [bosses, enemies] = [minded.filter(isBoss), minded.filter((f) => !isBoss(f))];
+  const targetOf = (f: Fighter) => state.fighters.find((t) => t.id === f.target);
   const rest = (f: Fighter) => {
-    const { rest: steps } = fighters.get(f.def).waits ?? { rest: 0 };
+    const steps = Math.round((fighters.get(f.def).waits?.rest ?? 0) * paceOf(f).rest * (isBoss(f) ? difficulty.bossRest : 1));
     f.turn = { mine: false, left: steps + rng.int(steps / 2 + 1) };
   };
 
-  for (const f of enemies) {
+  for (const f of minded) {
     if (!f.turn.mine) {
       f.turn.left = Math.max(0, f.turn.left - 1);
       continue;
@@ -30,10 +43,18 @@ export const turns: System = ({ state, difficulty, rng }) => {
       f.turn.left = 0;
       continue;
     }
-    const target = state.fighters.find((t) => t.id === f.target);
+    const target = targetOf(f);
     const over = f.turn.left <= 0 || --f.turn.left <= 0;
     if (over || !['idle', 'move'].includes(f.action.kind) || !inSight(state, f) || !target || isLeftAlone(target)) rest(f);
   }
+
+  const isDue = (f: Fighter) => {
+    const target = targetOf(f);
+    return !f.turn.mine && f.turn.left === 0 && ['idle', 'move'].includes(f.action.kind) && inSight(state, f) && !!target && !isLeftAlone(target);
+  };
+  const due = bosses.filter(isDue);
+  const heldBack = due.length > 0 || bosses.some((f) => threatens(f) || (f.turn.mine && f.action.kind !== 'attack'));
+  if (heldBack) for (const f of enemies) if (f.turn.mine && f.action.kind !== 'attack') f.turn = { mine: false, left: 0 };
 
   state.players.forEach((_, player) => {
     const elf = elfOf(state, player);
@@ -42,12 +63,18 @@ export const turns: System = ({ state, difficulty, rng }) => {
     pace.quiet++;
     if (!elf) return;
     const after = enemies.filter((f) => f.target === elf.id);
-    if (after.some((f) => f.action.kind === 'attack')) pace.quiet = 0;
+    if (minded.some((f) => f.target === elf.id && f.action.kind === 'attack')) pace.quiet = 0;
     if (isLeftAlone(elf)) {
       pace.gap = TURNS.mercy;
       return;
     }
-    if (pace.gap > 0 || after.filter((f) => f.turn.mine).length >= difficulty.attackers) return;
+    if (pace.gap > 0) return;
+    const boss = due.find((f) => f.target === elf.id);
+    if (boss && !minded.some((f) => f !== boss && threatens(f))) {
+      boss.turn = { mine: true, left: TURNS.patience };
+      pace.gap = TURNS.gap;
+    }
+    if (heldBack || after.filter((f) => f.turn.mine).length >= difficulty.attackers) return;
     const next = after
       .filter((f) => !f.turn.mine && (f.turn.left === 0 || pace.quiet > TURNS.quiet) && ['idle', 'move', 'guard'].includes(f.action.kind) && inSight(state, f))
       .sort((a, b) => Math.abs(a.x - elf.x) - Math.abs(b.x - elf.x))[0];

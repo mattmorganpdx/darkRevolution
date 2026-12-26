@@ -1,6 +1,7 @@
 // Bots play a stage in Node.
 //   pnpm balance [--bot masher] [--stage cinder-road] [--difficulty squire|knight] [--players 2] [--games 20] [--seed 1] [--tries 5]
 //   pnpm balance --foes knifer,knifer,blade [--bot masher] ...   one fight on an empty screen instead of a stage
+//   pnpm balance --beacon gate --tries 0 ...   from a Beacon on: this one is the boss alone, at full health and flasks
 // `--tries` is how many times they go back to a Beacon before they give up. Without `--difficulty`, both.
 import { parseArgs } from 'node:util';
 import { loadModule } from './lib/modules.mjs';
@@ -14,6 +15,7 @@ const { values } = parseArgs({
     players: { type: 'string', default: '1' },
     games: { type: 'string', default: '20' },
     seed: { type: 'string', default: '1' },
+    beacon: { type: 'string' },
     tries: { type: 'string', default: '5' },
   },
 });
@@ -36,11 +38,11 @@ if (values.foes) {
 
 console.log(`${values.bot} on ${stage}, ${games} games, ${players.length} playing, ${tries} tries after the first`);
 for (const { id } of wanted) {
-  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, difficulty: id, seed: seed + i, players }, values.bot, { tries }));
+  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, beacon: values.beacon, difficulty: id, seed: seed + i, players }, values.bot, { tries }));
   const ended = (end) => runs.filter((r) => r.end === end);
   console.log(
     `${id.padEnd(8)} cleared ${ended('cleared').length}, gave up ${ended('fallen').length}, stuck ${ended('stuck').length}` +
-      `   falls ${mean(runs.map((r) => r.falls)).toFixed(1)}   reached ${mean(runs.map((r) => r.reached)).toFixed(0)}` +
+      `   falls ${mean(runs.map((r) => r.falls)).toFixed(1)}   get-ups left ${mean(runs.map((r) => r.state.getUps)).toFixed(1)}   boss left ${Math.round(100 * mean(runs.map((r) => Math.max(0, ...r.state.fighters.map((f) => (f.def === 'grusk' ? f.health / f.maxHealth : 0))))))}%   reached ${mean(runs.map((r) => r.reached)).toFixed(0)}` +
       `   seconds to clear ${ended('cleared').length ? mean(ended('cleared').map((r) => r.steps / 60)).toFixed(0) : '-'}`,
   );
   const parts = Object.keys(runs[0].parts).map((part) => `${part} ${mean(runs.map((r) => r.parts[part] / 60)).toFixed(0)}`);

@@ -56,6 +56,8 @@ export interface AttackDef {
   moves: AttackMove[];
   /** Its moves carry it through whoever is in the way. Otherwise they stop at the first enemy's body. */
   passes?: boolean;
+  /** A charge: when there is no more road in front of it, it goes straight on to what follows its moves. */
+  charges?: boolean;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
   /** The pose to draw: an id for `src/render/rig`. */
@@ -84,7 +86,11 @@ export interface FighterDef {
   poise: number;
   /** Steps it staggers when its poise breaks. `LENGTHS.stagger` if left out. With 0 it only flinches (`hurt`), as the elf does. */
   staggers?: number;
-  /** Cannot be knocked down. What would do so staggers it. */
+  /** Harm is multiplied by this while it staggers. 1 if left out. */
+  staggerTakes?: number;
+  /** Steps for the whole of its poise to come back, once it does. `POISE.refill` if left out. */
+  poiseReturns?: number;
+  /** Cannot be knocked down, nor pushed. What would knock it down staggers it. */
   steady?: boolean;
   /** For being hit. Width and depth are whole, centred on its feet. */
   size: { width: number; height: number; depth: number };
@@ -106,6 +112,12 @@ export interface FighterDef {
   leavesPile?: boolean;
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
+  /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. */
+  roar?: { steps: number; at: number; radius: number; push: number };
+  /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
+  phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
+  /** Steps it takes to fall. `LENGTHS.dead` if left out. */
+  falls?: number;
   /** Sparks it leaves. */
   sparks: number;
 }
@@ -135,18 +147,20 @@ export interface DifficultyDef {
   enemyHealth: number;
   /** Multiplies enemies' wind-ups. */
   enemyWindup: number;
+  /** Multiplies a boss's rest between attacks. */
+  bossRest: number;
   /** Enemies that may be attacking one player at once. */
   attackers: number;
 }
 
-/** Up out of the ground, down from a wall, or in from a side of the screen. */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall';
+/** Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a boss, and takes a while. */
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate';
 
 export interface Spawn {
   /** Fighter id. */
   fighter: string;
   from: EntryWay;
-  /** From the left of the screen. For `ground` and `wall` only. */
+  /** From the left of the screen. Not for `left` and `right`. */
   x?: number;
   z: number;
   /** Steps after its wave begins. */

@@ -42,12 +42,13 @@ export function placeOf({ whom, box }: Blow): Point {
 /** The way a blow pushes. */
 export const dirOf = ({ by, whom }: Blow): Side => (whom.x === by.x ? by.facing : whom.x > by.x ? 1 : -1);
 
-/** What a blow takes from its target, by its kind and by a Dawnburst's glow. */
+/** What a blow takes from its target, by its kind, by a Dawnburst's glow, and by how open the target is. */
 export function harmOf({ by, whom, def }: Blow): { harm: number; fit: Fit } {
   const target = fighters.get(whom.def);
   const times = target.takes[def.kind] ?? 1;
   const glow = by.glow > 0 && target.leavesPile ? DAWNBURST.glow.harm : 1;
-  return { harm: Math.round(def.harm * times * glow), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
+  const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
+  return { harm: Math.round(def.harm * times * glow * open), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
@@ -56,13 +57,14 @@ export function takeHarm({ emit }: World, blow: Blow, harm: number): boolean {
   whom.health = Math.max(0, whom.health - harm);
   if (whom.health > 0) return false;
   push(whom, blow);
-  begin(whom, { kind: 'dead', step: 0, length: LENGTHS.dead });
+  begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls ?? LENGTHS.dead });
   emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by.id, kind: def.kind, at: at(whom), dir: dirOf(blow) });
   return true;
 }
 
 /** `slide` slows it before each move, so in all it comes to `knockback`. */
 function push(whom: Fighter, blow: Blow): void {
+  if (fighters.get(whom.def).steady) return;
   whom.vx = (dirOf(blow) * blow.def.knockback * (1 - PUSH.friction)) / PUSH.friction;
 }
 

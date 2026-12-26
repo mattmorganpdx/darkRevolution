@@ -28,6 +28,29 @@ export const ARRIVE = {
   clear: 56,
 };
 
+/** How a boss comes out of a gate (GDD §4.4). In steps, one after another. */
+export const ENTRANCE = {
+  /** The gate goes up. He waits in the dark behind it. */
+  opens: 70,
+  /** He walks out, this far towards the viewer. */
+  walks: 70,
+  depth: 24,
+  /** He plants himself, and shouts so many steps into it. */
+  stands: 60,
+  shouts: 26,
+  /** How many times as fast it all goes once a player has rolled. */
+  hurry: 6,
+};
+
+export const BOSS = {
+  /** Health for each player after the first, as a share of its own. */
+  perPlayer: 0.5,
+  /** How far inside the screen it stays. */
+  inside: 30,
+  /** Steps the game holds when it falls. */
+  hold: 24,
+};
+
 export const PILES = {
   /** Steps until a pile stands up again. */
   knits: 240,

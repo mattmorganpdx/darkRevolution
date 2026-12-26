@@ -16,6 +16,8 @@ export interface Habits {
   heavies?: boolean;
   /** Ends every light chain with a swap strike. */
   swaps?: boolean;
+  /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
+  misses?: number;
 }
 
 /** A roll begun this many steps before a blow is safe while it lands. */
@@ -37,10 +39,17 @@ function blowIn(foe: Fighter, me: Fighter): number | null {
   return null;
 }
 
+/** Whether a bot that `misses` some takes no notice of this attack. By when it began: a bot has no memory to keep a roll of the dice in. */
+function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
+  if (!misses || foe.action.kind !== 'attack') return false;
+  const began = Math.floor((state.step - foe.action.step) / 64);
+  return ((((began * 73 + foe.id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
+}
+
 /** Whether there is time for all of this player's next light before the first blow lands. */
 const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
 
-export const fighting = ({ rolls, heavies, swaps }: Habits): Bot => (state: SimState, player: number): InputFrame => {
+export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
@@ -54,7 +63,7 @@ export const fighting = ({ rolls, heavies, swaps }: Habits): Bot => (state: SimS
   const foe = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
   const [dx, dz] = [foe.x - me.x, foe.z - me.z];
   const towards: Axis = dx < 0 ? -1 : 1;
-  const soonest = Math.min(...foes.map((f) => blowIn(f, me) ?? Infinity));
+  const soonest = Math.min(...foes.map((f) => (goesUnseen(state, f, misses) ? null : blowIn(f, me)) ?? Infinity));
 
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
   if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');

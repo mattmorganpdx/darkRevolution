@@ -1,6 +1,6 @@
 import { PILES } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
-import { at, begin } from '../fighter';
+import { at, begin, isAlive } from '../fighter';
 import type { Action, Fighter, World } from '../types';
 import type { System } from '.';
 
@@ -29,7 +29,7 @@ export const piles: System = (world, events) => {
 
 /** A boss may call any of them up again, so while there is one they all stay. */
 function bossIsHere({ state, stage }: World): boolean {
-  return !!stage.encounters.find((e) => e.id === state.stage.encounter?.id)?.boss;
+  return state.fighters.some((f) => fighters.get(f.def).boss && isAlive(f)) || !!stage.encounters.find((e) => e.id === state.stage.encounter?.id)?.boss;
 }
 
 function raise({ emit }: World, f: Pile): void {

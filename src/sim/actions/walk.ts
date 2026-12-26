@@ -1,12 +1,13 @@
 import { fighters } from '../../data/fighters';
-import { begin, idle as stand } from '../fighter';
+import { begin, idle as stand, paceOf } from '../fighter';
 import type { Fighter, Intent, World } from '../types';
 import type { ActionRule } from './types';
 
 function walk(_: World, f: Fighter, __: unknown, intent: Intent): void {
   const { along, across } = fighters.get(f.def).speed;
-  f.vx = intent.moveX * along;
-  f.vz = intent.moveZ * across;
+  const { speed } = paceOf(f);
+  f.vx = intent.moveX * along * speed;
+  f.vz = intent.moveZ * across * speed;
   if (intent.face ?? intent.moveX) f.facing = (intent.face ?? intent.moveX) as 1 | -1;
   const moving = intent.moveX !== 0 || intent.moveZ !== 0;
   if (moving && f.action.kind !== 'move') begin(f, { kind: 'move', step: 0 });
