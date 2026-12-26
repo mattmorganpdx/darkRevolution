@@ -2,3 +2,4 @@
 export { FIRST_STAGE } from '../data/stages';
 export { difficulties } from '../data/difficulties';
 export { runStage } from './run';
+export { attackTimes, chainTimes, harmTable } from './harm';

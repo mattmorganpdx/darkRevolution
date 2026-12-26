@@ -7,6 +7,7 @@ import { worldOf } from './create';
 import { playerOf } from './fighter';
 import { dealHits } from './hits';
 import { systems } from './systems';
+import { upkeep } from './upkeep';
 import type { Fighter, Intent, PlayerSlot, SimEvent, SimState, World } from './types';
 
 /**
@@ -56,6 +57,7 @@ function askMind(world: World, f: Fighter): Intent {
 }
 
 function act(world: World, f: Fighter, intent: Intent): void {
+  upkeep(f);
   const before = f.action;
   command(world, f, intent);
   if (f.action === before) before.step++;

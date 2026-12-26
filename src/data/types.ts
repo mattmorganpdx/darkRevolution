@@ -21,8 +21,10 @@ export interface StrikeSpan {
   from: number;
   to: number;
   box: StrikeBox;
-  /** Spans with the same number are one blow, and hit a target once between them. Give a second cut its own number. 0 if left out. */
+  /** Spans with the same number are one blow, and hit a target once between them: the first listed counts. Give a second cut its own number. 0 if left out. */
   blow?: number;
+  /** Where this span differs from the rest of the attack: the shaken ground around a hammer blow. */
+  gives?: Partial<Pick<AttackDef, 'harm' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
 }
 
 /** Steps during which the attack carries the fighter forward, as in `StrikeSpan`. Backward if the speed is negative. */
@@ -46,11 +48,14 @@ export interface AttackDef {
   poiseHarm: number;
   /** How far it pushes somebody whose poise it breaks, in pixels. */
   knockback: number;
+  /** Knocks down somebody whose poise it breaks, or who staggers already. */
   knocksDown: boolean;
   /** Hits everything in the box. Otherwise each blow hits only the nearest. */
   through: boolean;
   stamina: number;
   moves: AttackMove[];
+  /** Its moves carry it through whoever is in the way. Otherwise they stop at the first enemy's body. */
+  passes?: boolean;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
   /** The pose to draw: an id for `src/render/rig`. */
@@ -77,6 +82,10 @@ export interface FighterDef {
   speed: { along: number; across: number };
   /** Harm to poise it takes before a hit interrupts it. */
   poise: number;
+  /** Steps it staggers when its poise breaks. `LENGTHS.stagger` if left out. With 0 it only flinches (`hurt`), as the elf does. */
+  staggers?: number;
+  /** Cannot be knocked down. What would do so staggers it. */
+  steady?: boolean;
   /** For being hit. Width and depth are whole, centred on its feet. */
   size: { width: number; height: number; depth: number };
   /** Harm is multiplied by this. 1 if left out; more than 1 is a weakness, less is a resistance. */

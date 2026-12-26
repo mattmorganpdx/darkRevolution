@@ -2,7 +2,6 @@ import { NO_INPUT, type Axis } from '../core/types';
 import { elfOf, isAlive } from '../sim';
 import type { BotEntry } from './types';
 
-// PLACEHOLDER: the stub. The playtest pass (M1) brings the careful one and the one who never swaps.
 export const masher: BotEntry = {
   id: 'masher',
   about: 'Walks right, turns to whoever is nearest, and mashes light',

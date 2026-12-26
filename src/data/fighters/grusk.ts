@@ -7,6 +7,7 @@ export const grusk: FighterDef = {
   health: 400,
   speed: { along: 0.9, across: 0.6 },
   poise: 60,
+  steady: true,
   size: { width: 44, height: 90, depth: 16 },
   takes: { cut: 1.4 },
   attacks: [

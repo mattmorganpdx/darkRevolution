@@ -6,6 +6,7 @@ export const elf: FighterDef = {
   health: 100,
   speed: { along: 1.7, across: 1.1 },
   poise: 1,
+  staggers: 0,
   size: { width: 16, height: 44, depth: 8 },
   takes: {},
   attacks: [],

@@ -1,6 +1,6 @@
 import { attacks } from '../data/attacks';
 import { fighters } from '../data/fighters';
-import { PLAYERS } from '../data/tuning';
+import { LENGTHS, PLAYERS } from '../data/tuning';
 import type { Action, Fighter, Point, Side, SimState, Team, World } from './types';
 
 /** Puts a new fighter on the road. It is in `state.fighters` when this returns. */
@@ -18,9 +18,13 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     health,
     maxHealth: health,
     stamina: PLAYERS.stamina,
+    rest: 0,
     poise: from.poise,
+    shaken: 0,
     action: { kind: 'idle', step: 0 },
     weapon: from.weapons[0] ?? null,
+    chain: null,
+    glow: 0,
     waiting: null,
     mind: from.mind,
     target: null,
@@ -44,6 +48,18 @@ export function beginAttack(world: World, f: Fighter, id: string, by: Extract<Ac
   begin(f, { kind: 'attack', step: 0, attack: id, by, link, windup, struck: [] });
   world.emit({ type: 'attackStarted', who: f.id, def: f.def, attack: id, weapon: f.weapon, windup, at: at(f) });
 }
+
+/** Its poise is broken: it is open for a while, and then has all its poise again. Those that never stagger flinch. */
+export function stagger(world: World, f: Fighter): void {
+  const def = fighters.get(f.def);
+  const length = def.staggers ?? LENGTHS.stagger;
+  f.poise = def.poise;
+  if (length === 0) return begin(f, { kind: 'hurt', step: 0, length: LENGTHS.hurt });
+  begin(f, { kind: 'stagger', step: 0, length });
+  world.emit({ type: 'staggered', who: f.id, at: at(f) });
+}
+
+export const heal = (f: Fighter, share: number): void => void (f.health = Math.min(f.maxHealth, f.health + Math.round(f.maxHealth * share)));
 
 /** A copy of where a fighter is, for events. */
 export const at = ({ x, y, z }: Point): Point => ({ x, y, z });

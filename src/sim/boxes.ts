@@ -1,5 +1,5 @@
 import { fighters } from '../data/fighters';
-import type { StrikeBox } from '../data/types';
+import type { StrikeBox, StrikeSpan } from '../data/types';
 import { attackOf } from './attack-clock';
 import type { Fighter } from './types';
 
@@ -25,10 +25,10 @@ export function placeBox(f: Pick<Fighter, 'x' | 'y' | 'z' | 'facing'>, box: Stri
 }
 
 /** Where a fighter's attack hits right now, and with which blow. */
-export function strikeBoxes(f: Fighter): Array<{ blow: number; box: WorldBox }> {
+export function strikeBoxes(f: Fighter): Array<{ blow: number; box: WorldBox; gives?: StrikeSpan['gives'] }> {
   const now = attackOf(f);
   if (!now) return [];
-  return now.def.spans.filter((s) => now.at >= s.from && now.at < s.to).map((s) => ({ blow: s.blow ?? 0, box: placeBox(f, s.box) }));
+  return now.def.spans.filter((s) => now.at >= s.from && now.at < s.to).map((s) => ({ blow: s.blow ?? 0, box: placeBox(f, s.box), gives: s.gives }));
 }
 
 export const overlap = (a: WorldBox, b: WorldBox): boolean =>

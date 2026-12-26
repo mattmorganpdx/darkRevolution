@@ -1,0 +1,79 @@
+// How the bots that know the game fight. Each of them is a few choices put into `fighting`.
+import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
+import { classes } from '../data/classes';
+import { fighters } from '../data/fighters';
+import { weapons } from '../data/weapons';
+import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
+import { overlap, placeBox } from '../sim/boxes';
+import type { Fighter, SimState } from '../sim/types';
+import type { Bot } from './types';
+
+export interface Habits {
+  /** Rolls when a blow is about to land. */
+  rolls?: boolean;
+  /** Uses the heavy on somebody who staggers. */
+  heavies?: boolean;
+  /** Ends every light chain with a swap strike. */
+  swaps?: boolean;
+}
+
+/** A roll begun this many steps before a blow is safe while it lands. */
+const LATE = 6;
+const HURRY = 0.4;
+
+/** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
+function blowIn(foe: Fighter, me: Fighter): number | null {
+  const now = attackOf(foe);
+  if (!now) return null;
+  for (const { from, to, box } of now.def.spans) {
+    if (now.at >= to) continue;
+    // It may still move forward before then.
+    const ahead = now.def.moves.reduce((sum, m) => sum + Math.max(0, Math.min(m.to, to) - Math.max(m.from, now.at)) * m.speed, 0);
+    if (!overlap(placeBox(foe, { ...box, x1: box.x1 + Math.max(0, ahead) + 6, z: box.z + 3 }), hurtBox(me))) continue;
+    const { step, windup } = foe.action as Extract<Fighter['action'], { kind: 'attack' }>;
+    return Math.max(0, windup + (from - now.def.windup) - step);
+  }
+  return null;
+}
+
+/** Whether there is time for all of this player's next light before the first blow lands. */
+const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
+
+export const fighting = ({ rolls, heavies, swaps }: Habits): Bot => (state: SimState, player: number): InputFrame => {
+  const slot = state.players[player];
+  const me = elfOf(state, player);
+  const out: InputFrame = { ...NO_INPUT };
+  if (!me || !isAlive(me)) return out;
+  // Only a press does anything, so let go in between.
+  const press = (button: 'light' | 'heavy' | 'roll' | 'swap' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
+
+  const foes = state.fighters.filter((f) => f.team !== me.team && isAlive(f));
+  if (!foes.length) return { ...out, moveX: 1 };
+  const far = (f: Fighter) => Math.abs(f.x - me.x) + 2 * Math.abs(f.z - me.z);
+  const foe = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
+  const [dx, dz] = [foe.x - me.x, foe.z - me.z];
+  const towards: Axis = dx < 0 ? -1 : 1;
+  const soonest = Math.min(...foes.map((f) => blowIn(f, me) ?? Infinity));
+
+  if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
+  if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
+  if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
+
+  const weapon = weapons.get(me.weapon!);
+  const { action } = me;
+  if (action.kind === 'attack') {
+    const now = attackOf(me)!;
+    const last = action.by === 'light' && action.link === weapon.light.length - 1;
+    if (swaps && last && action.struck.length) return now.at >= now.def.windup ? press('swap') : out;
+    if (swaps && last) return out;
+  }
+  const { width } = fighters.get(foe.def).size;
+  const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
+  const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
+  if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
+  if (rolls && !hasTime(soonest, me)) return out;
+  const turn = me.facing === towards ? 0 : towards;
+  const { action: theirs } = foe;
+  const open = theirs.kind === 'stagger' && theirs.length - theirs.step > weapon.heavy.windup;
+  return { ...press(heavies && open && me.stamina > weapon.heavy.stamina + 25 ? 'heavy' : 'light'), moveX: turn };
+};
