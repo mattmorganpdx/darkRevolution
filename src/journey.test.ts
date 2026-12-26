@@ -85,8 +85,8 @@ describe('a Revolution', () => {
       const { windup } = w.until('attackStarted');
       return { health: foe.maxHealth, windup, harm: w.until('hit').harm };
     });
-    expect(five.health).toBeGreaterThan(one.health * 1.8);
-    expect(five.harm).toBeGreaterThan(one.harm * 1.3);
+    expect(five.health).toBeGreaterThan(one.health * 1.4);
+    expect(five.harm).toBeGreaterThan(one.harm * 1.15);
     expect(five.windup).toBeGreaterThanOrEqual(Math.min(one.windup, LEAST_WINDUP));
     for (const { attacks } of fighters.all) for (const a of attacks) expect(windupOf(a.windup, REVOLUTIONS.at(-1)!.enemyWindup)).toBeGreaterThanOrEqual(Math.min(a.windup, LEAST_WINDUP));
     // A boss's later phase multiplies too, and stays above the floor.

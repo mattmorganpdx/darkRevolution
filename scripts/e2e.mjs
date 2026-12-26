@@ -442,9 +442,11 @@ async function finish({ page, errors }) {
 }
 
 const [only] = process.argv.slice(2);
-if (only && !runs[only]) throw new Error(`No run "${only}". There are: ${Object.keys(runs).join(', ')}`);
+// The whole road, boss and all, all four ways.
+const isWanted = (name) => !only || name === only || (only === 'stage' && name.startsWith('whole'));
+if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}". There are: ${Object.keys(runs).join(', ')}`);
 await withGame(async (open) => {
-  const wanted = Object.entries(runs).filter(([name]) => !only || name === only);
+  const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
   const long = wanted.filter(([name]) => name.startsWith('whole') || name === 'journey');
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {

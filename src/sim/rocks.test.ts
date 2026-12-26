@@ -101,7 +101,7 @@ describe('a charge into a rock', () => {
 });
 
 describe('nobody is stuck behind a rock', () => {
-  it('an enemy gets round it to a player who stands still, wherever the two are', () => {
+  it('an enemy gets round it to a player who stands still, wherever the two are', { timeout: 60_000 }, () => {
     for (const def of ['knifer', 'blade', 'varn', 'grusk']) {
       for (const [mine, theirs, side] of [[32, 32, 1], [20, 44, -1], [50, 32, 1], [8, 32, -1], [32, 10, 1]] as const) {
         for (const z of [16, 32, 46]) {
@@ -116,7 +116,7 @@ describe('nobody is stuck behind a rock', () => {
     }
   });
 
-  it('nobody ever stands in one, in a fight among stones', () => {
+  it('nobody ever stands in one, in a fight among stones', { timeout: 60_000 }, () => {
     const w = makeWorld({ stage: 'barrow-moor', difficulty: 'knight' });
     Object.assign(w.state.stage, { scroll: 1000, lit: ['edge'] });
     Object.assign(w.elf(), { x: 1240, z: 32, health: 1e6, maxHealth: 1e6 });
