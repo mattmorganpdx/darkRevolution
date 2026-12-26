@@ -65,7 +65,16 @@ export const overlays: Scene[] = [
     elf.action = { kind: 'dead', step: 60, length: 60 };
     return { phase: 'stage', state };
   }),
-  scene('go', () => ({ phase: 'stage', state: busy({ combo: 0 }), events: [{ type: 'screenUnlocked' }], waits: 20 })),
+  scene('go', () => {
+    const state = busy({ combo: 0 });
+    const [first] = stages.get(FIRST_STAGE).encounters;
+    state.stage.cleared = [first.id];
+    const by = first.at - state.stage.scroll;
+    state.stage.scroll = first.at;
+    state.fighters = state.fighters.filter((f) => f.team === 'elves');
+    for (const f of state.fighters) f.x += by;
+    return { phase: 'stage', state, waits: 20 };
+  }),
   scene('banner-beacon', banner({ type: 'beaconLit', beacon: 'b', player: 0, at })),
   scene('banner-sparks', banner({ type: 'sparksReclaimed', amount: 40, at })),
   scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, kind: null, at, dir: 1 })),

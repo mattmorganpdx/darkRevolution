@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { KEYS, keyName } from '../core/bindings';
+import { KEYS, keyName, labelFor } from '../core/bindings';
+import { stages } from '../data/stages';
 import { canDraw, measureText, wrapText } from './font';
 import { fillPolygon } from './pixels';
+import { spellSign } from './props/signs';
 import type { Ctx } from './types';
 import { fitScreen } from './view';
 
@@ -36,6 +38,14 @@ describe('the font', () => {
     expect(lines.join(' ')).toBe('the road goes on and on');
     for (const line of lines) expect(measureText(line).width).toBeLessThanOrEqual(60);
   });
+});
+
+it('spells every sign with the key of whoever reads it, in letters there are', () => {
+  for (const { text } of stages.all.flatMap((s) => s.signs)) {
+    const words = spellSign(text, (action) => labelFor(action, 'right'));
+    expect(words.some((w) => w.key)).toBe(true);
+    for (const word of words) expect(word.text !== '' && canDraw(word.text) && !word.text.includes('{')).toBe(true);
+  }
 });
 
 it('fills a polygon with whole pixels', () => {

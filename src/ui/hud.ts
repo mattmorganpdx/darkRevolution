@@ -7,7 +7,7 @@ import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
-import { playerOf } from '../sim';
+import { playerOf, pointsOn } from '../sim';
 import type { SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
@@ -18,7 +18,6 @@ import type { Game } from './types';
 const EDGE = 6;
 const BARS = { health: 108, stamina: 84, faith: 84 };
 /** Steps the arrow shows for, unless the road scrolls on first. */
-const GO_STEPS = 260;
 const JOIN_STEPS = 900;
 const WINDED_STEPS = 28;
 
@@ -36,7 +35,8 @@ export function createHud() {
   let grew: number[] = [];
   /** Steps since each player last wanted stamina they did not have. */
   let winded: number[] = [];
-  let go: { step: number; from: number } | null = null;
+  /** Steps the go arrow has been up. */
+  let go: number | null = null;
 
   const lagOf = (key: string, now: number) => {
     let lag = lags.get(key);
@@ -70,12 +70,6 @@ export function createHud() {
           if (player >= 0) winded[player] = 0;
           break;
         }
-        case 'screenUnlocked':
-          go = { step: 0, from: state.stage.scroll };
-          break;
-        case 'encounterBegan':
-          go = null;
-          break;
         case 'beaconLit':
           banners.show('BEACON LIT');
           break;
@@ -100,7 +94,7 @@ export function createHud() {
       banners.step();
       grew = state.players.map((_, player) => (grew[player] ?? 99) + 1);
       winded = state.players.map((_, player) => (winded[player] ?? 99) + 1);
-      if (go && (++go.step > GO_STEPS || state.stage.locked || state.stage.scroll > go.from + 80)) go = null;
+      go = pointsOn(state) ? (go ?? -1) + 1 : null;
       state.players.forEach((_, player) => {
         const read = readPlayer(state, player);
         if (read) follow(`health${player}`, read.health);
@@ -117,7 +111,7 @@ export function createHud() {
       const boss = bossOf(state);
       if (boss) drawBoss(ctx, boss, lagOf(`boss${boss.id}`, boss.health).at);
       if (game.phase !== 'stage') return;
-      if (go) drawGo(ctx, go.step, options);
+      if (go !== null) drawGo(ctx, go, options);
       banners.draw(ctx);
     },
   };

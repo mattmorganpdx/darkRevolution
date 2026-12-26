@@ -18,7 +18,7 @@ async function until(game, what, test, seconds = 30) {
 }
 const inPhase = (game, phase) => until(game, `phase ${phase}`, (g) => g.phase === phase);
 const elf = ({ state }, player = 0) => state.fighters.find((f) => f.id === state.players[player].fighter);
-const foes = ({ state }) => state.fighters.filter((f) => f.team === 'crown');
+const foes = ({ state }) => state.fighters.filter((f) => f.team === 'crown' && f.def !== 'dummy');
 
 const runs = {
   /** The title to the road, a fight, a pause, and a second player. */
@@ -139,6 +139,25 @@ const runs = {
     assert.ok(harmed);
     assert.equal((await game.look()).state.stage.locked, false);
     pass('two players win the first fight, and the screen unlocks');
+    await finish(game);
+  },
+
+  /** A cold Beacon is lit with Light, and Continue goes back to it. */
+  async beacon(open) {
+    const game = await open('scene=road-4-cold&live');
+    await game.page.keyboard.press('KeyF', { delay: 60 });
+    const lit = await until(game, 'the Beacon to burn', (g) => g.state.stage.lit.length > 0);
+    assert.equal(lit.state.stage.beacon, 'square');
+    pass('lights a Beacon');
+    const { origin, pathname } = new URL(game.page.url());
+    await game.page.goto(`${origin}${pathname}?probe`);
+    await inPhase(game, 'title');
+    // Continue comes first when there is something to go on from.
+    await game.page.keyboard.press('Enter');
+    const back = await inPhase(game, 'stage');
+    assert.equal(back.state.stage.beacon, 'square');
+    assert.ok(Math.abs(elf(back).x - 3640) < 20, 'not at the Beacon');
+    pass('comes back to it with Continue');
     await finish(game);
   },
 

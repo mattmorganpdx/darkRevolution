@@ -55,8 +55,8 @@ export function holdPlace({ state, me }: MindView, { target, side, off }: Quarry
   const other = -sideOf(me) as Side;
   const goes = roomOn(other) && (crowded || !roomOn(sideOf(me))) ? other : sideOf(me);
 
-  if (goes !== sideOf(me) && off < 18) {
-    // Round its target, not through it.
+  if (goes !== sideOf(me) && off < 18 && me.x >= least && me.x <= most) {
+    // Round its target, not through it. But one that was pushed off the screen comes back first, or a player at the edge could keep it there.
     return { ...walkTo(me, { z: target.z < ROAD.depth / 2 ? target.z + 24 : target.z - 24 }, side), moveX: 0 };
   }
   const lane = Math.max(0, here.findIndex((f) => f.id === me.id));

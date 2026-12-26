@@ -1,4 +1,4 @@
-import type { Options } from '../core/types';
+import type { Options, PromptAction } from '../core/types';
 import type { SimEvent, SimState } from '../sim/types';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -23,6 +23,8 @@ export interface RoadFrame {
   /** Frames drawn so far. It goes on while the sim holds or is paused. */
   time: number;
   options: Options;
+  /** The name of a player's key for an action, for signs and prompts. */
+  label(action: PromptAction, player: number): string;
 }
 
 /** Part of the picture that keeps something from frame to frame: sparks, dust, a shake. */

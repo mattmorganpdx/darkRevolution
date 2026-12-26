@@ -3,7 +3,7 @@ import { PALETTE } from '../palette';
 import { NEAR_Y } from '../view';
 import type { Backdrop } from './types';
 
-/** PLACEHOLDER: a sky, a road, and posts to see it scroll by. The Cinder Road (M1) paints the real one. */
+/** A sky, a road, and posts to see it scroll by. For the yard. */
 export const flat = (id: string): Backdrop => ({
   id,
   behind({ ctx, camera }) {

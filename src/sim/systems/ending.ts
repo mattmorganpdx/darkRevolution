@@ -1,15 +1,16 @@
-import { ROAD } from '../../data/tuning';
+import { ENDING, ROAD } from '../../data/tuning';
 import { elfOf, isAlive } from '../fighter';
 import type { System } from '.';
 
-/** The stage is done when a player reaches the end of the road with nothing left to fight. */
+/**
+ * The stage is done when every encounter is, and then: a moment after the last, if there was a boss in it; otherwise when
+ * a player reaches the end of the road.
+ */
 export const ending: System = ({ state, stage, emit }) => {
   if (state.outcome !== 'playing' || state.stage.cleared.length < stage.encounters.length) return;
-  const there = state.players.some((_, player) => {
-    const elf = elfOf(state, player);
-    return !!elf && isAlive(elf) && elf.x >= stage.length - ROAD.exit;
-  });
-  if (!there) return;
+  const elves = state.players.flatMap((_, player) => elfOf(state, player) ?? []).filter(isAlive);
+  const done = stage.encounters.at(-1)?.boss ? state.stage.quiet >= ENDING && elves.length > 0 : elves.some((elf) => elf.x >= stage.length - ROAD.exit);
+  if (!done) return;
   state.outcome = 'cleared';
   emit({ type: 'stageCleared', stage: stage.id });
 };

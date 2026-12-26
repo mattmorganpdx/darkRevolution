@@ -30,7 +30,7 @@ export function createSim(setup: SimSetup): SimState {
     hold: 0,
     fighters: [],
     players: Array.from({ length: PLAYERS.most }, (_, player) => emptySlot(player)),
-    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null },
+    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null, heeded: stage.signs.map(() => null), quiet: 0 },
     things: [],
     pickups: [],
     sparks: setup.sparks ?? 0,
@@ -39,13 +39,14 @@ export function createSim(setup: SimSetup): SimState {
     getUps: difficulties.get(setup.difficulty).getUps,
     outcome: 'playing',
   };
-  for (const { thing, x, z, holds } of stage.things) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
   if (setup.beacon) {
     const x = stage.beacons.find((b) => b.id === setup.beacon)?.x;
     if (x === undefined) throw new Error(`No Beacon "${setup.beacon}" in ${stage.id}`);
     state.stage.beacon = setup.beacon;
     state.stage.lit = stage.beacons.filter((b) => b.x <= x).map((b) => b.id);
   }
+  // Only here: what is broken stays broken, so that its Sparks are earned once.
+  for (const { thing, x, z, holds } of ahead(state, stage.things)) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
   resetRoad(state);
   setup.players.forEach((who, player) => who && joinPlayer(state, player, who));
   return state;
@@ -56,7 +57,10 @@ const restartX = (state: SimState): number => {
   return stage.beacons.find((b) => b.id === state.stage.beacon)?.x ?? stage.start;
 };
 
-/** The road as it is when the players set out from the last Beacon: nobody on it but them, and what comes after it still to come. */
+/** Those that come after the last Beacon. */
+const ahead = <T extends { x: number }>(state: SimState, all: readonly T[]): T[] => all.filter((each) => !state.stage.beacon || each.x > restartX(state));
+
+/** The road as it is when the players set out from the last Beacon: nobody on it but them, and the enemies after it still to come. */
 function resetRoad(state: SimState): void {
   const stage = stages.get(state.stage.id);
   const x = restartX(state);
@@ -64,6 +68,9 @@ function resetRoad(state: SimState): void {
   state.stage.scroll = Math.max(0, Math.min(x - ROAD.lead, stage.length - VIEW.width));
   state.stage.locked = false;
   state.stage.encounter = null;
+  state.stage.quiet = 0;
+  const world = worldOf(state, []);
+  for (const { fighter, x, z } of ahead(state, stage.standing)) addFighter(world, fighter, 'crown', { x, z, facing: -1 });
   // Those that lock the screen before the players could be here are behind them.
   state.stage.cleared = state.stage.beacon ? stage.encounters.filter((e) => e.at < state.stage.scroll).map((e) => e.id) : [];
 }

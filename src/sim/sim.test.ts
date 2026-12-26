@@ -193,7 +193,7 @@ describe('the road', () => {
   it('locks for an encounter and unlocks when it is dealt with', () => {
     const w = makeWorld({ stage: 'cinder-road' });
     const [first] = stages.get('cinder-road').encounters;
-    w.until('encounterBegan', 600, { moveX: 1 });
+    w.until('encounterBegan', 1200, { moveX: 1 });
     expect(w.state.stage).toMatchObject({ locked: true, scroll: first.at });
     w.hold({ moveX: 1 }, 200);
     expect(w.state.stage.scroll).toBe(first.at);
@@ -216,9 +216,9 @@ describe('the road', () => {
     expect(w.run(5).state.step).toBe(when);
     returnToBeacon(w.state);
     expect(w.state).toMatchObject({ outcome: 'playing', stage: { scroll: 0, locked: false, cleared: [] } });
-    expect(w.state.fighters).toHaveLength(1);
+    expect(w.state.fighters.map((f) => f.def)).toEqual(['elf', 'dummy']);
     expect(w.elf().health).toBe(w.elf().maxHealth);
-    w.until('encounterBegan', 600, { moveX: 1 });
+    w.until('encounterBegan', 1200, { moveX: 1 });
   });
 });
 

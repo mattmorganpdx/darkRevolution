@@ -168,6 +168,10 @@ export interface StageState {
   lit: string[];
   /** The last one lit: where a fall goes back to. */
   beacon: string | null;
+  /** For each sign of the stage, the step at which somebody did what it says, or null. It fades from then. */
+  heeded: Array<number | null>;
+  /** Steps since the last encounter was dealt with. 0 during one. */
+  quiet: number;
 }
 
 export interface Thing {
@@ -275,7 +279,10 @@ export type SimEvent =
   | { type: 'flaskDrunk'; player: number; at: Point }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }
+  | { type: 'thingHit'; who: number; thing: string; weapon: string | null; at: Point; dir: Side }
   | { type: 'thingBroken'; thing: string; at: Point }
+  /** From somebody who fell. `player` is who felled them, or -1. Those in a pickup come as `pickedUp`. */
+  | { type: 'sparksGained'; player: number; amount: number; at: Point }
   | { type: 'enemyEntered'; who: number; def: string; from: EntryWay; at: Point }
   | { type: 'encounterBegan'; encounter: string; boss: string | null }
   | { type: 'encounterCleared'; encounter: string }
@@ -286,9 +293,12 @@ export type SimEvent =
   // Falling
   | { type: 'playerFell'; player: number; at: Point }
   | { type: 'gotUp'; player: number; left: number; at: Point }
+  /** `by` is a player too. */
   | { type: 'raised'; player: number; by: number; at: Point }
   | { type: 'sparksDropped'; amount: number; at: Point }
   | { type: 'sparksReclaimed'; amount: number; at: Point }
+  /** Fallen again before they were reclaimed. */
+  | { type: 'sparksLost'; amount: number }
   | { type: 'allFell' }
   | { type: 'returnedToBeacon'; beacon: string | null }
   // Coming and going

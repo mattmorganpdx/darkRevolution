@@ -76,7 +76,7 @@ it('goes from the title to the road, pauses, and leaves', () => {
 it('gets up after a fall, and shows the results at the end of the road', () => {
   const { game, press, run } = play();
   game.startStage();
-  game.state!.players[0].fallen = false;
+  game.state!.getUps = 0;
   game.state!.fighters[0].action = { kind: 'dead', step: 0, length: 1 };
   run(3);
   expect(game.phase).toBe('fallen');

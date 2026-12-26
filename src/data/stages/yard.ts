@@ -9,6 +9,7 @@ export const yard: StageDef = {
   parts: [],
   encounters: [],
   things: [],
+  standing: [],
   beacons: [],
   signs: [],
   backdrop: 'flat',

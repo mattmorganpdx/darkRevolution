@@ -2,6 +2,7 @@ import { BUTTONS, NO_INPUT, type InputFrame } from '../core/types';
 import { PUSH, ROAD, VIEW } from '../data/tuning';
 import { ruleFor } from './actions';
 import { minds } from './ai';
+import { tendBeacon } from './beacons';
 import { command, listen } from './commands';
 import { worldOf } from './create';
 import { playerOf } from './fighter';
@@ -22,7 +23,10 @@ export function step(state: SimState, inputs: readonly InputFrame[]): SimEvent[]
 
   const wants = new Map<number, Intent>();
   state.players.forEach((slot, player) => {
-    if (slot.fighter !== null) wants.set(slot.fighter, readPlayer(slot, inputs[player] ?? NO_INPUT));
+    if (slot.fighter === null) return;
+    const intent = readPlayer(slot, inputs[player] ?? NO_INPUT);
+    tendBeacon(world, player, intent);
+    wants.set(slot.fighter, intent);
   });
   // A press made while the game holds still counts when it goes on.
   for (const f of state.fighters) if (wants.has(f.id)) listen(f, wants.get(f.id)!);

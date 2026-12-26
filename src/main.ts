@@ -21,7 +21,7 @@ const input = createInput(window, {
 });
 const game = createGame({
   ctx,
-  renderer: createRenderer(ctx, { debug: flags.debug }),
+  renderer: createRenderer(ctx, { debug: flags.debug, label: input.label }),
   input,
   audio,
   bus,

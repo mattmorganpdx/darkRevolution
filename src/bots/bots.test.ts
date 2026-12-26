@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { difficulties } from '../data/difficulties';
+import { stages } from '../data/stages';
 import { bots } from '.';
 import { PLAYERS } from '../data/tuning';
 import { makeWorld } from '../sim/test-kit';
@@ -63,4 +64,14 @@ it('the careful one rolls when a blow is about to land, and is hit less for it',
   expect(masher.rolls).toBe(0);
   expect(careful.rolls).toBeGreaterThan(0);
   expect(careful.hits).toBeLessThan(masher.hits / 2);
+});
+
+it.each([1, 2])('a bot plays the whole Cinder Road, with %i playing', (many) => {
+  const setup = { stage: 'cinder-road', difficulty: 'squire', seed: 3, players: Array.from({ length: many }, () => players[0]) };
+  const { end, met, parts, state } = runStage(setup, 'masher', { tries: 10 });
+  expect(end).toBe('cleared');
+  expect(met! / 60).toBeLessThan(40);
+  expect(Object.values(parts).every((steps) => steps > 0)).toBe(true);
+  expect(state.stage.lit).toEqual(stages.get('cinder-road').beacons.map((b) => b.id));
+  expect(state.sparks).toBeGreaterThan(0);
 });

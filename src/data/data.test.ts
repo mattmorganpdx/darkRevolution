@@ -45,6 +45,6 @@ it('every stage names what there is, in places on its road', () => {
       if (e.boss) expect(fighters.get(e.boss).boss).toBe(true);
     }
     for (const t of s.things) expect(things.has(t.thing)).toBe(true);
-    for (const { x, z } of [...s.things, ...s.beacons]) expect(x > 0 && x < s.length && z >= 0 && z <= ROAD.depth).toBe(true);
+    for (const { x, z } of [...s.things, ...s.beacons, ...s.standing]) expect(x > 0 && x < s.length && z >= 0 && z <= ROAD.depth).toBe(true);
   }
 });

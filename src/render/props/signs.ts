@@ -1,0 +1,94 @@
+import type { Button, PromptAction } from '../../core/types';
+import type { SignPlace } from '../../data/types';
+import { ROAD, SIGNS, VIEW } from '../../data/tuning';
+import { elfOf, isAlive } from '../../sim';
+import type { SimState } from '../../sim/types';
+import { drawText, GLYPH_HEIGHT, measureText } from '../font';
+import type { RoadFrame } from '../types';
+import { project } from '../view';
+
+const WOOD = { board: '#6a4a38', light: '#8f6a4c', dark: '#33221d', post: '#2a1c1a', ink: '#f3e6c8', key: '#f0d596', keyInk: '#1a1013' };
+const WIDEST = 104;
+const LINE = 13;
+
+interface Word {
+  text: string;
+  /** Drawn as a key. */
+  key: boolean;
+  width: number;
+}
+
+/** Puts the reader's keys into a sign's words. Punctuation after a key is dropped: the key's own box is enough. */
+export function spellSign(text: string, label: (action: PromptAction) => string): Array<{ text: string; key: boolean }> {
+  return text.split(' ').map((word) => {
+    const found = word.match(/^\{(\w+)\}/);
+    return found ? { text: label(found[1] as Button | 'move'), key: true } : { text: word, key: false };
+  });
+}
+
+function layOut(words: ReadonlyArray<{ text: string; key: boolean }>): Word[][] {
+  const lines: Word[][] = [];
+  let width = Infinity;
+  for (const { text, key } of words) {
+    const word = { text, key, width: measureText(text).width + (key ? 8 : 0) };
+    if (width + 5 + word.width > WIDEST) {
+      lines.push([]);
+      width = -5;
+    }
+    lines.at(-1)!.push(word);
+    width += 5 + word.width;
+  }
+  return lines;
+}
+
+const widthOf = (line: readonly Word[]) => line.reduce((sum, w) => sum + w.width + 5, -5);
+
+/** Whoever is nearest is reading it. */
+export function readerOf(state: SimState, x: number): number {
+  const far = state.players.map((_, player) => {
+    const elf = elfOf(state, player);
+    return elf && isAlive(elf) ? Math.abs(elf.x - x) : Infinity;
+  });
+  return Math.max(0, far.indexOf(Math.min(...far)));
+}
+
+/** A board on two posts at the far side of the road. It fades once it has been heeded. */
+export function drawSign({ ctx, state, camera, label }: RoadFrame, sign: SignPlace, heeded: number | null): void {
+  const { x, y } = project(camera, sign.x, 0, ROAD.depth);
+  const gone = heeded === null ? 0 : (state.step - heeded) / SIGNS.fade;
+  if (gone >= 1 || x < -80 || x > VIEW.width + 80) return;
+  const reader = readerOf(state, sign.x);
+  const lines = layOut(spellSign(sign.text, (action) => label(action, reader)));
+  const wide = Math.max(...lines.map(widthOf)) + 14;
+  const high = lines.length * LINE + 7;
+  const [left, top] = [Math.round(x - wide / 2), y - 58 - high];
+  ctx.globalAlpha = 1 - gone;
+  const rect = (rx: number, ry: number, w: number, h: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(rx, ry, w, h);
+  };
+  for (const post of [left + 9, left + wide - 14]) {
+    rect(post, top + 4, 5, y - top - 4, WOOD.post);
+    rect(post, top + 4, 1, y - top - 4, WOOD.dark);
+  }
+  rect(left - 1, top - 1, wide + 2, high + 2, WOOD.post);
+  rect(left, top, wide, high, WOOD.board);
+  rect(left, top, wide, 1, WOOD.light);
+  // Two planks, with a nail at each corner.
+  rect(left, top + Math.round(high / 2), wide, 1, WOOD.dark);
+  for (const nx of [left + 2, left + wide - 4]) for (const ny of [top + 2, top + high - 4]) rect(nx, ny, 2, 2, WOOD.post);
+  lines.forEach((line, i) => {
+    let at = Math.round(x - widthOf(line) / 2);
+    const ty = top + 7 + i * LINE;
+    for (const word of line) {
+      if (word.key) {
+        rect(at, ty - 3, word.width, GLYPH_HEIGHT + 6, WOOD.keyInk);
+        rect(at + 1, ty - 2, word.width - 2, GLYPH_HEIGHT + 3, WOOD.key);
+        rect(at + 1, ty + GLYPH_HEIGHT + 1, word.width - 2, 1, '#a98a52');
+        drawText(ctx, word.text, at + 4, ty, { colour: WOOD.keyInk });
+      } else drawText(ctx, word.text, at, ty, { colour: WOOD.ink, shadow: WOOD.dark });
+      at += word.width + 5;
+    }
+  });
+  ctx.globalAlpha = 1;
+}

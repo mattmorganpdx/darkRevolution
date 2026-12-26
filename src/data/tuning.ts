@@ -14,6 +14,10 @@ export const ROAD = {
   beyond: 40,
   /** How close to the end of the road is the end. */
   exit: 60,
+  /** The most it scrolls in a step, so that it glides after a player who has gone ahead. */
+  glide: 3,
+  /** Once it has scrolled this far past an encounter, nobody needs telling to go on. */
+  goneOn: 48,
 };
 
 export const PLAYERS = {
@@ -39,6 +43,8 @@ export const LENGTHS = {
   rise: 22,
   drink: 44,
   dead: 50,
+  /** Getting up from a fall, which nothing can interrupt. Longer than from a knockdown: whoever felled the elf is still there. */
+  getUp: 48,
 };
 
 export const PUSH = {
@@ -87,11 +93,42 @@ export const FLASK = {
 export const COMBO = {
   /** Steps without a hit before it ends. */
   lasts: 120,
-  /** What each hit gives, from so many hits on. */
+  /** What each hit gives, from so many hits on. `felled` multiplies the Sparks an enemy leaves. */
   ranks: [
-    { from: 1, faith: 2, sparks: 0 },
-    { from: 8, faith: 3, sparks: 1 },
-    { from: 20, faith: 4, sparks: 2 },
-    { from: 40, faith: 5, sparks: 3 },
+    { from: 1, faith: 2, sparks: 0, felled: 1 },
+    { from: 8, faith: 3, sparks: 1, felled: 1.5 },
+    { from: 20, faith: 4, sparks: 2, felled: 2 },
+    { from: 40, faith: 5, sparks: 3, felled: 3 },
   ],
 };
+
+export const FALLS = {
+  /** Of full health, for one who gets up or is raised. */
+  health: 0.5,
+  /** Steps of holding Power beside a fallen player to raise them. */
+  raise: 100,
+  /** How near, along the road and across it. */
+  near: { x: 30, z: 24 },
+};
+
+export const BEACONS = {
+  /** How near a player must stand to light one, along the road and across it. */
+  near: { x: 34, z: 36 },
+};
+
+export const PICKUPS = {
+  /** How near is walking over one, along the road and across it. */
+  near: { x: 14, z: 10 },
+  /** How far apart they fall when there is more than one. */
+  apart: 16,
+};
+
+export const SIGNS = {
+  /** Steps of walking before the sign about walking has done its work. */
+  walked: 45,
+  /** Steps a sign takes to fade once it has. */
+  fade: 60,
+};
+
+/** Steps between the boss's encounter being over and the end of the stage. */
+export const ENDING = 150;
