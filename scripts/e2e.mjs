@@ -60,6 +60,8 @@ const runs = {
     await inPhase(game, 'stage');
     pass('pauses, and goes on');
 
+    // Enter is not heard for the first half second.
+    await game.page.waitForTimeout(700);
     await keyboard.press('Enter');
     const two = await until(game, 'a second player', (g) => g.state.players[1].joined);
     const [first, second] = [elf(two), elf(two, 1)];
@@ -161,48 +163,10 @@ const runs = {
     await finish(game);
   },
 
-  /** The whole Cinder Road to the results, Grusk and all. A bot looks at the game and holds the keys; the page's clock runs as fast as it can. */
-  async stage(open) {
-    const { bots } = await loadModule('src/bots/index.ts');
-    const { KEYS } = await loadModule('src/core/bindings.ts');
-    const game = await open('start&seed=4&difficulty=squire', undefined, { fast: true });
-    const { keyboard, clock } = game.page;
-    const wants = { left: (i) => i.moveX < 0, right: (i) => i.moveX > 0, up: (i) => i.moveZ > 0, down: (i) => i.moveZ < 0 };
-    for (const button of ['light', 'heavy', 'roll', 'swap', 'power', 'flask']) wants[button] = (i) => i[button];
-    const held = new Set();
-    const met = { gate: false, grusk: false, phase: 1 };
-    for (let looks = 0; ; looks++) {
-      const { phase, state } = await game.look();
-      if (phase === 'results') break;
-      assert.ok(looks < 24_000, `never got to the end: ${JSON.stringify(state?.stage)}`);
-      if (phase === 'fallen') {
-        for (const key of held) await keyboard.up(key);
-        held.clear();
-        await clock.runFor(1500);
-        await keyboard.press('Enter');
-        await clock.runFor(50);
-        continue;
-      }
-      const grusk = state.fighters.find((f) => f.def === 'grusk');
-      met.gate ||= grusk?.action.kind === 'enter';
-      met.grusk ||= grusk?.action.kind === 'dead';
-      met.phase = Math.max(met.phase, grusk?.phase ?? 1);
-      const input = bots.get('learner').play(state, 0);
-      for (const [what, is] of Object.entries(wants)) {
-        const key = KEYS.alone[what][0];
-        if (!!is(input) === held.has(key)) continue;
-        await keyboard[is(input) ? 'down' : 'up'](key);
-        if (is(input)) held.add(key);
-        else held.delete(key);
-      }
-      await clock.runFor(34);
-    }
-    assert.deepEqual(met, { gate: true, grusk: true, phase: 2 });
-    const { state } = await game.look();
-    assert.deepEqual(state.stage.cleared.at(-1), 'tollgate');
-    pass(`plays the whole road to the results, in ${Math.round(state.step / 60)} s of the game's own time`);
-    await finish(game);
-  },
+  'whole-squire': (open) => whole(open, 'squire', 1),
+  'whole-knight': (open) => whole(open, 'knight', 1),
+  'whole-squire-two': (open) => whole(open, 'squire', 2),
+  'whole-knight-two': (open) => whole(open, 'knight', 2),
 
   /** Every scene there is a picture of comes up and draws something. */
   async scenes(open) {
@@ -236,6 +200,133 @@ const runs = {
   },
 };
 
+/**
+ * The whole game by keyboard, from the title to the results and round again: every menu, the Cinder Road, Grusk and all.
+ * A bot looks at the game and holds the keys of each player; the page's clock runs as fast as it can. A picture of every
+ * screen goes into `shots/whole/`.
+ */
+async function whole(open, difficulty, many) {
+  const { bots } = await loadModule('src/bots/index.ts');
+  const { KEYS } = await loadModule('src/core/bindings.ts');
+  const { stages } = await loadModule('src/data/stages/index.ts');
+  const { parts, encounters } = stages.get('cinder-road');
+  const seed = 4;
+  const game = await open(`seed=${seed}`, undefined, { fast: true });
+  const { page } = game;
+  const { keyboard, clock } = page;
+  const taken = new Set();
+  /** Once for each name. */
+  const picture = async (name) => {
+    if (taken.has(name)) return;
+    taken.add(name);
+    await page.screenshot({ path: `shots/whole/${difficulty}-${many}/${String(taken.size).padStart(2, '0')}-${name}.png` });
+  };
+  const press = async (key) => {
+    await keyboard.press(key);
+    await clock.runFor(120);
+  };
+  const on = async (phase) => {
+    await clock.runFor(200);
+    assert.equal((await game.look()).phase, phase);
+    await picture(phase);
+  };
+
+  await on('title');
+  if (many === 2) {
+    await press('ArrowDown');
+    await press('Enter');
+    await on('seats');
+    await press('KeyF');
+    await press('KeyK');
+    await picture('seats-ready');
+    await press('Enter');
+  } else await press('Enter');
+  for (const name of ['Ash', 'Oak'].slice(0, many)) {
+    await on('name');
+    await keyboard.type(name);
+    await clock.runFor(200);
+    await picture(`name-${name}`);
+    await press('Enter');
+  }
+  await on('class');
+  await press('Enter');
+  await on('difficulty');
+  if (difficulty === 'knight') await press('ArrowRight');
+  await picture('difficulty-picked');
+  await press('Enter');
+  const began = await game.look();
+  assert.equal(began.phase, 'stage');
+  assert.equal(began.state.difficulty, difficulty);
+  assert.deepEqual(began.state.players.filter((p) => p.joined).map((p) => p.name), ['ASH', 'OAK'].slice(0, many));
+  await press('Escape');
+  await on('paused');
+  await press('ArrowDown');
+  await press('Enter');
+  await on('options');
+  await press('Escape');
+  await press('Escape');
+  await on('stage');
+
+  const wants = { left: (i) => i.moveX < 0, right: (i) => i.moveX > 0, up: (i) => i.moveZ > 0, down: (i) => i.moveZ < 0 };
+  for (const button of ['light', 'heavy', 'roll', 'swap', 'power', 'flask']) wants[button] = (i) => i[button];
+  const tables = many === 2 ? [KEYS.left, KEYS.right] : [KEYS.alone];
+  const { play } = bots.get('learner');
+  const held = new Set();
+  const letGo = async () => {
+    for (const key of held) await keyboard.up(key);
+    held.clear();
+  };
+  const met = { gate: false, grusk: false, phase: 1 };
+  let falls = 0;
+  for (let looks = 0; ; looks++) {
+    const { phase, state } = await game.look();
+    if (phase === 'results') break;
+    assert.ok(looks < 60_000, `never got to the end: ${JSON.stringify(state?.stage)}`);
+    if (phase === 'fallen') {
+      falls++;
+      await letGo();
+      await clock.runFor(1500);
+      await picture('fallen');
+      await press('Enter');
+      continue;
+    }
+    const grusk = state.fighters.find((f) => f.def === 'grusk');
+    met.gate ||= grusk?.action.kind === 'enter';
+    met.grusk ||= grusk?.action.kind === 'dead';
+    met.phase = Math.max(met.phase, grusk?.phase ?? 1);
+    // Each part, and each fight once it is well under way.
+    await picture(`part-${parts.findLast((p) => p.from <= elf({ state }).x).id}`);
+    const now = state.stage.encounter;
+    if (now && now.step > 150) await picture(`fight-${now.id}`);
+    if (grusk) await picture(`grusk-${grusk.action.kind}-${grusk.phase}`);
+    for (const [player, table] of tables.entries()) {
+      const input = play(state, player, seed);
+      for (const [what, is] of Object.entries(wants)) {
+        const key = table[what][0];
+        if (!!is(input) === held.has(key)) continue;
+        await keyboard[is(input) ? 'down' : 'up'](key);
+        if (is(input)) held.add(key);
+        else held.delete(key);
+      }
+    }
+    await clock.runFor(34);
+  }
+  await letGo();
+  assert.deepEqual(met, { gate: true, grusk: true, phase: 2 });
+  const { state } = await game.look();
+  assert.deepEqual(state.stage.cleared, encounters.map((e) => e.id));
+  pass(`${difficulty}, ${many} playing: from the title to the results in ${Math.round(state.step / 60)} s of the game's own time, back to a Beacon ${falls} times`);
+  await clock.runFor(1200);
+  await picture('results');
+  await press('Enter');
+  const again = await game.look();
+  assert.equal(again.phase, 'stage');
+  assert.ok(again.state.step < 60 && !again.state.stage.cleared.length, 'did not begin again');
+  assert.equal(again.state.difficulty, difficulty);
+  pass('and begins again without a reload');
+  await finish(game);
+}
+
 /** One tap towards an enemy, or at it. */
 async function steer({ page }, seen, foe, player, keys) {
   const me = elf(seen, player);
@@ -253,9 +344,13 @@ async function finish({ page, errors }) {
 const [only] = process.argv.slice(2);
 if (only && !runs[only]) throw new Error(`No run "${only}". There are: ${Object.keys(runs).join(', ')}`);
 await withGame(async (open) => {
-  for (const [name, run] of Object.entries(runs)) {
-    if (only && name !== only) continue;
+  const wanted = Object.entries(runs).filter(([name]) => !only || name === only);
+  // The whole games go by a clock of their own, so they can go on side by side.
+  const long = wanted.filter(([name]) => name.startsWith('whole'));
+  for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);
   }
+  if (long.length) console.log('the whole game');
+  await Promise.all(long.map(([, run]) => run(open)));
 });

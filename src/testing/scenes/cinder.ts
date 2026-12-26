@@ -21,6 +21,15 @@ export function at(scroll: number, players = 1): TestWorld {
 
 const scene = (id: string, make: () => TestWorld): Scene => ({ id, make: () => ({ phase: 'stage', state: make().state }) });
 
+/** For `pnpm speed`: two elves that cannot be felled, in the largest crowd there is, and its encounter still to come. */
+const crush = (scroll: number, foes: string[]): TestWorld => {
+  const w = at(scroll, 2);
+  foes.forEach((def, i) => w.put(def, { ahead: (i % 2 ? 1 : -1) * (40 + i * 18), beside: (i % 3) * 14 - 14, health: 400 }));
+  for (const i of [0, 1]) Object.assign(w.elf(i), { health: 1e6, maxHealth: 1e6 });
+  for (const slot of w.state.players) slot.faith = 100;
+  return w;
+};
+
 const meet = (w: TestWorld, foes: Array<[def: string, ahead: number, beside: number]>): TestWorld => {
   for (const [def, ahead, beside] of foes) w.put(def, { ahead, beside, mind: null });
   return w;
@@ -53,6 +62,8 @@ export const cinder: Scene[] = [
     return w;
   }),
   scene('road-5-mill', () => meet(at(4520), [['blade', 70, -10], ['knifer', 120, 20], ['knifer', -70, 6], ['blade', -120, -18]])),
+  scene('speed-mill', () => crush(road.encounters.find((e) => e.id === 'mill')!.at, ['blade', 'knifer', 'blade', 'knifer'])),
+  scene('speed-gate', () => crush(road.length - 480, ['blade', 'knifer'])),
   scene('road-6-far', () => at(5200)),
   scene('road-6-near', () => at(5900)),
   scene('road-7-gate', () => meet(at(road.length - 480), [['grusk', 110, 0], ['blade', 60, 24], ['blade', 170, -20], ['knifer', -70, 0]])),

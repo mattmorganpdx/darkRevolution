@@ -58,3 +58,29 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
     expect(seconds).toBeLessThan(180);
   });
 });
+
+describe('the whole road, for whom it was made (GDD §10)', () => {
+  const road = (bot: string, difficulty: string, games: number) =>
+    Array.from({ length: games }, (_, i) => runStage({ stage: 'cinder-road', difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot, { tries: 5 }));
+  const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
+  it('a child on Squire gets to the end, with a few get-ups used', { timeout: 60_000 }, () => {
+    const runs = road('child', 'squire', 24);
+    expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(22);
+    expect(mean(runs.map((r) => r.falls))).toBeLessThan(1);
+    expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.5);
+    expect(mean(runs.map((r) => r.steps / 60))).toBeGreaterThan(270);
+  });
+
+  it('a child who picks Knight gets to the first Beacon, and not to the end', { timeout: 60_000 }, () => {
+    const runs = road('child', 'knight', 24);
+    expect(runs.filter((r) => r.state.stage.lit.length > 0).length).toBeGreaterThanOrEqual(18);
+    expect(runs.filter((r) => r.end === 'cleared').length).toBeLessThan(4);
+  });
+
+  it('with all three weapons one falls less than with any one of them', { timeout: 60_000 }, () => {
+    const falls = (bot: string) => mean(road(bot, 'knight', 24).map((r) => r.falls));
+    const all = falls('learner');
+    for (const one of ['only-sword', 'only-twinhead', 'only-spear']) expect(falls(one), one).toBeGreaterThan(all * 1.3);
+  });
+});

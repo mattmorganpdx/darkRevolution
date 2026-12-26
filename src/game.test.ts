@@ -97,8 +97,12 @@ it('gets up after a fall, and shows the results at the end of the road', () => {
 });
 
 it('lets a second player in on the road and out again', () => {
-  const { game, press, input } = play();
+  const { game, press, input, run } = play();
   game.startStage();
+  // The Enter that began it, pressed twice, brings nobody.
+  press({ join: 'keys' });
+  expect(game.state!.players[1].joined).toBe(false);
+  run(40);
   press({ join: 'keys' });
   expect(game.state!.players[1].joined).toBe(true);
   expect(input.seated).toEqual(['left', 'right']);
@@ -135,8 +139,9 @@ it('seats two players from the title, and each names their own elf', () => {
 });
 
 it('keeps the first player on the gamepad when a second joins on the keys, and lets them change', () => {
-  const { game, press, input } = play();
+  const { game, press, input, run } = play();
   game.startStage();
+  run(40);
   game.seat([{ pad: 0 }, null]);
   press({ join: 'keys' });
   expect(input.seated).toEqual([{ pad: 0 }, 'right']);

@@ -10,7 +10,7 @@ import type { Screen } from '../types';
 const CARD = { width: 196, height: 150, y: 62 };
 
 /** What a difficulty means for whoever picks it, after its own line. */
-const foes = (d: DifficultyDef) => (d.enemyWindup > 1 ? 'Foes are slower, and wait their turn.' : 'Foes are quick, and come two at a time.');
+const foes = (d: DifficultyDef) => (d.enemyWindup > 1 ? 'More foes, but they are slow and wait their turn.' : 'Foes are strong and quick, and come two at a time.');
 const sparks = (d: DifficultyDef) => (d.dropsSparks ? 'You drop your Sparks when you fall.' : 'You keep your Sparks.');
 
 export const difficulty = (): Screen => {

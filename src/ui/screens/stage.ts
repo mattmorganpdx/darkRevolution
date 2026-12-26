@@ -1,7 +1,7 @@
 import type { Screen } from '../types';
 
 /** Steps before anybody can join: Enter has just been pressed to get here, and by some more than once. */
-const LISTENS = 60;
+const LISTENS = 30;
 
 /** The road itself. `src/game.ts` draws the HUD over it. */
 export const stage = (): Screen => {
