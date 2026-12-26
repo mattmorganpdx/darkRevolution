@@ -14,7 +14,7 @@ const inSight = (state: SimState, f: Fighter): boolean => f.x >= state.stage.scr
  * Hands out the right to attack: to so many at once for each player, the nearest that is rested first. `commands.ts`
  * lets no enemy attack without it. A turn lasts until its attack is over, or until it has waited too long to begin.
  */
-export const turns: System = ({ state, difficulty, rng }, events) => {
+export const turns: System = ({ state, difficulty, rng }) => {
   const enemies = state.fighters.filter((f) => f.team === 'crown' && f.mind);
   const rest = (f: Fighter) => {
     const { rest: steps } = fighters.get(f.def).waits ?? { rest: 0 };
@@ -41,12 +41,12 @@ export const turns: System = ({ state, difficulty, rng }, events) => {
     pace.gap = Math.max(0, pace.gap - 1);
     pace.quiet++;
     if (!elf) return;
-    if (events.some((e) => e.type === 'attackStarted' && enemies.some((f) => f.id === e.who && f.target === elf.id))) pace.quiet = 0;
+    const after = enemies.filter((f) => f.target === elf.id);
+    if (after.some((f) => f.action.kind === 'attack')) pace.quiet = 0;
     if (isLeftAlone(elf)) {
       pace.gap = TURNS.mercy;
       return;
     }
-    const after = enemies.filter((f) => f.target === elf.id);
     if (pace.gap > 0 || after.filter((f) => f.turn.mine).length >= difficulty.attackers) return;
     const next = after
       .filter((f) => !f.turn.mine && (f.turn.left === 0 || pace.quiet > TURNS.quiet) && ['idle', 'move', 'guard'].includes(f.action.kind) && inSight(state, f))

@@ -208,7 +208,7 @@ export interface SimState {
   sparks: number;
   /** Sparks left where the players fell, to be reclaimed. */
   flame: { x: number; z: number; amount: number } | null;
-  /** By player, for `systems/turns.ts`: steps until another enemy may have its turn, and steps since one last attacked. */
+  /** By player, for `systems/turns.ts`: steps until another enemy may have its turn, and steps since one was last attacking. */
   pace: Array<{ gap: number; quiet: number }>;
   /** Get-ups left until the next Beacon, shared. */
   getUps: number;

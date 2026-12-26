@@ -5,8 +5,8 @@ export const TURNS = {
   gap: 24,
   /** Steps an enemy has to begin its attack before the turn goes to another. */
   patience: 150,
-  /** Steps without an attack on a player after which rest is over for everybody. */
-  quiet: 80,
+  /** Steps with nobody attacking a player after which rest is over for everybody. */
+  quiet: 110,
   /** Steps a player who gets up is left alone. */
   mercy: 40,
   /** How far inside the screen an enemy has to be to attack. */
