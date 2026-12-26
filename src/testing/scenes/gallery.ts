@@ -223,14 +223,14 @@ const impact = (weapon: string) =>
   });
 
 /** Moments of an attack side by side. */
-function film(ctx: Ctx, def: string, id: string, y: number, count = 7, extra: Partial<Shown> = {}): void {
+function film(ctx: Ctx, def: string, id: string, y: number, gap = 88): void {
   const a = attacks.get(id);
   const steps = [0, a.windup * 0.5, a.windup - 1, a.spans[0].from, a.spans.at(-1)!.to - 1, a.spans.at(-1)!.to + (a.steps - a.spans.at(-1)!.to) * 0.4, a.steps - 2].map(Math.floor);
-  steps.slice(0, count).forEach((step, i) => {
-    draw(ctx, { def, weapon: fighters.get(def).weapons.length ? id.split('.')[0] : undefined, action: attackAt(id, step), ...extra }, 34 + i * 66, y, { boxes: true });
+  steps.forEach((step, i) => {
+    draw(ctx, { def, weapon: fighters.get(def).weapons.length ? id.split('.')[0] : undefined, action: attackAt(id, step) }, 34 + i * 66, y, { boxes: true });
     drawText(ctx, `${step}`, 34 + i * 66, y + 3, { align: 'center', colour: PALETTE.ash });
   });
-  drawText(ctx, id.toUpperCase(), 4, y - 76, { colour: PALETTE.mist });
+  drawText(ctx, id.toUpperCase(), 4, y - (gap > 70 ? 76 : 62), { colour: PALETTE.mist });
 }
 const films = weapons.all.flatMap((w) => {
   const ids = ofElf.filter(([of]) => of === w.id).map(([, id]) => id);
@@ -246,7 +246,7 @@ const bones = page('film-blackbones', (ctx) => {
   const ids = ['knifer', 'blade'].flatMap((def) => fighters.get(def).attacks.map((a) => [def, a.id] as const)).slice(0, 4);
   const gap = ids.length > 3 ? 64 : 84;
   ground(ctx, ids.map((_, i) => 66 + i * gap));
-  ids.forEach(([def, id], i) => film(ctx, def, id, 66 + i * gap));
+  ids.forEach(([def, id], i) => film(ctx, def, id, 66 + i * gap, gap));
 });
 
 /** Animations that are not attacks, a row for each. */

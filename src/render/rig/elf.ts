@@ -106,7 +106,7 @@ function drawing(base: Pose, weapon: string, drawn: number | null): Pose {
 function stowed(id: string, b: Body): Held {
   if (id === 'sword') return { at: beside(b.hips, b.hipTurn, 6, 3), turn: b.hipTurn + 214, long: 0.72, wide: 0.8 };
   if (id === 'twinhead') return { at: beside(b.neck, b.chestTurn, 6, -20), turn: b.chestTurn + 152, long: 0.68, wide: 0.62 };
-  return { at: beside(b.neck, b.chestTurn, -6, -9), turn: b.chestTurn + 84, long: 0.7, wide: 0.75 };
+  return { at: beside(b.neck, b.chestTurn, -6, -9), turn: b.chestTurn + 87, long: 0.65, wide: 0.75 };
 }
 
 function paint(plate: Plate, p: Pose, look: Look): void {
