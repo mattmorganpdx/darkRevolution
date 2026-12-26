@@ -2,6 +2,7 @@ import { difficulties } from '../../data/difficulties';
 import { METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
 import { drawBand } from '../banner';
+import { isTouched } from '../spots';
 import { choices, clamp01, dim, footer, line, moved } from '../kit';
 import { sparksLost } from '../readout';
 import type { Game, Screen } from '../types';
@@ -47,7 +48,7 @@ export const fallen = (): Screen => {
       if (strength < 1) return;
       line(ctx, cost(game), 134);
       line(ctx, game.state?.stage.beacon ? 'The Beacon still burns. You go back to it.' : 'You go back to the start of the road.', 148, PALETTE.mist);
-      choices(ctx, ITEMS, picked, 176);
+      choices(ctx, ITEMS, picked, 176, { step: isTouched(ctx) ? 32 : 22 });
       footer(game, ctx, { choose: 'up and down' });
     },
   };

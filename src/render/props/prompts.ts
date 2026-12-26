@@ -1,6 +1,7 @@
 import type { Fighter } from '../../sim/types';
 import { drawText, measureText } from '../font';
 import { PALETTE } from '../palette';
+import { drawTouchKey } from '../touch-key';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 
@@ -15,7 +16,7 @@ export function drawPrompt({ ctx }: RoadFrame, parts: ReadonlyArray<string | { k
   ctx.fillRect(at - 5, y - 4, width + 10, 1);
   parts.forEach((part, i) => {
     if (typeof part === 'string') drawText(ctx, part, at, y, { colour: PALETTE.gold });
-    else {
+    else if (!drawTouchKey(ctx, part.key, at, y, widths[i])) {
       ctx.fillStyle = PALETTE.gold;
       ctx.fillRect(at, y - 2, widths[i], 11);
       drawText(ctx, part.key, at + 3, y, { colour: PALETTE.soot });

@@ -21,6 +21,7 @@ import type { PlayerSetup, SimEvent, SimState } from './sim/types';
 import { createHud } from './ui/hud';
 import { addTallies, bestKey, resultsOf, tallyOf } from './ui/readout';
 import { createScreens } from './ui/screens';
+import { clearSpots, pressAt } from './ui/spots';
 import type { Draft, Game } from './ui/types';
 
 export interface Parts {
@@ -273,7 +274,12 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       else if (bound) game.startStage();
       else phases.go('stages');
     },
-    held: () => input.frames(),
+    held() {
+      const frames = input.frames();
+      // A finger that stays on something to hold is that button held.
+      const holds = input.pointing().map((finger) => pressAt(ctx, finger)?.hold).find(Boolean);
+      return frames.map((frame, player) => (holds && player === input.toucher ? { ...frame, [holds]: true } : frame));
+    },
     startStage() {
       save.names = draft.players.map((p, player) => p?.name ?? save.names[player] ?? '');
       save.cls = draft.players[0]?.cls ?? save.cls;
@@ -317,7 +323,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       const known = journey?.players[1];
       const who = (draft.players[1] = known?.name ? { name: known.name, cls: known.cls } : somebody(1));
       const [first] = input.seated;
-      input.seat(how === 'keys' ? [isPad(first) ? first : 'left', 'right'] : [first, how]);
+      input.seat(how === 'keys' ? [isPad(first) || first === 'touch' ? first : 'left', 'right'] : [first, how]);
       if (state) happened(joinPlayer(state, 1, setupOf(who, 1)!));
     },
     leave(player) {
@@ -338,14 +344,22 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     },
     keepSave: () => storeSave(store, save),
     label: (action, player = 0) => input.label(action, player),
+    get touching() {
+      return input.touching;
+    },
+    get toucher() {
+      return input.toucher;
+    },
     emit: bus.emit,
 
     update() {
       const screen = screens[phases.current];
-      screen.input(game, input.menu(screen.typing));
+      const menu = input.menu(screen.typing);
+      screen.input(game, menu.tap ? { ...menu, ...pressAt(ctx, menu.tap) } : menu);
       screen.update?.(game);
     },
     draw() {
+      clearSpots(ctx, input.touching, input.pointing());
       // The ending has a picture of its own.
       if (state && ON_THE_ROAD.includes(phases.current) && phases.current !== 'ending') renderer.draw(state, unseen, options);
       else {
@@ -364,7 +378,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       records = [...fresh];
       if (shown) shown.players.forEach((slot, player) => (draft.players[player] = slot.joined ? { name: slot.name, cls: slot.cls } : player === 0 ? somebody(0) : null));
       else game.draftNew(players);
-      if (draft.players[1]) input.seat(['left', 'right']);
+      if (draft.players[1]) input.seat([input.touching ? 'touch' : 'left', 'right']);
       if (travels && !shown) draft.players = travellers();
       unseen = [...events];
       renderer.reset();

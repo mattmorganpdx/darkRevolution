@@ -3,6 +3,7 @@ import { hasCome } from '../../journey';
 import { drawForged, METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
 import { drawDusk } from '../dusk';
+import { isTouched } from '../spots';
 import { choices, dim, drawPrompt, footer, line, MIDDLE, moved, plate } from '../kit';
 import { drawLogo } from '../logo';
 import type { Game, Screen } from '../types';
@@ -67,15 +68,22 @@ export const title = (): Screen => {
       if (revolution > 1) drawForged(ctx, revolutionName(revolution).toUpperCase(), MIDDLE, 115, { align: 'center', height: 10, metal: METALS.ember });
       const all = items(game);
       const many = all.length > 4 || revolution > 1;
-      choices(ctx, all, picked, many ? 132 : all.length > 3 ? 126 : 136, { step: many ? 18 : 21, height: many ? 13 : 14 });
-      drawPrompt(ctx, ['A friend can join on the road with', { key: game.label('join', 1) }], MIDDLE, 232, { align: 'center', colour: PALETTE.bone });
+      const touch = isTouched(ctx);
+      if (touch) {
+        // Five at the most have to fit between the name and the foot.
+        const from = revolution > 1 ? 133 : 124;
+        const step = Math.min(29, Math.floor((262 - from) / all.length));
+        if (!asks) choices(ctx, all, picked, from + 4, { step, height: 13 });
+        if (all.length < 5 && !asks) line(ctx, 'A friend can join with a gamepad or a keyboard.', 258);
+      } else choices(ctx, all, picked, many ? 132 : all.length > 3 ? 126 : 136, { step: many ? 18 : 21, height: many ? 13 : 14 });
+      if (!touch) drawPrompt(ctx, ['A friend can join on the road with', { key: game.label('join', 1) }], MIDDLE, 232, { align: 'center', colour: PALETTE.bone });
       if (asks) {
         dim(ctx, 0.6);
         plate(ctx, 90, 82, 300, 124, PALETTE.ember);
         drawForged(ctx, 'START AGAIN?', MIDDLE, 94, { align: 'center', height: 18, metal: METALS.ember });
         line(ctx, 'A new game begins at the first stage.', 122);
         line(ctx, 'The gifts on your weapons will be gone.', 135);
-        choices(ctx, SURE, asks.picked, 156, { step: 21, height: 13 });
+        choices(ctx, SURE, asks.picked, touch ? 152 : 156, { step: touch ? 27 : 21, height: 13 });
       }
       footer(game, ctx, { choose: 'up and down', ...(asks ? { back: 'back' } : {}) });
     },

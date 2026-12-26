@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameEvent } from './audio/types';
 import { createBus } from './core/bus';
 import type { Input } from './core/input';
+import type { Point } from './core/touch';
 import { newSave } from './core/save';
 import { openStore } from './core/storage';
 import { NO_INPUT, NOTHING_PRESSED, type Device, type InputFrame, type MenuInput } from './core/types';
@@ -15,6 +16,8 @@ function play(kept = new Map<string, string>(), trial: Parts['trial'] = {}) {
   let next: Partial<MenuInput> = {};
   let held: Partial<InputFrame> = {};
   let held2: Partial<InputFrame> = {};
+  /** Those that are down, if it is played by touch. */
+  let fingers: Point[] | null = null;
   let seated: readonly [Device, Device | null] = ['left', null];
   const input: Input = {
     frames: () => [{ ...NO_INPUT, ...held }, { ...NO_INPUT, ...held2 }],
@@ -26,6 +29,13 @@ function play(kept = new Map<string, string>(), trial: Parts['trial'] = {}) {
     },
     last: 'left',
     label: () => 'X',
+    get touching() {
+      return fingers !== null;
+    },
+    get toucher() {
+      return fingers && 0;
+    },
+    pointing: () => fingers ?? [],
   };
   const bus = createBus<GameEvent>();
   const heard: string[] = [];
@@ -50,7 +60,7 @@ function play(kept = new Map<string, string>(), trial: Parts['trial'] = {}) {
     }
     [held, held2] = [{}, {}];
   };
-  return { game, press, run, heard, input, kept };
+  return { game, press, run, heard, input, kept, ctx, touch: (down: Point[] | null) => void (fingers = down) };
 }
 
 it('goes from the title to the road, pauses, and leaves', () => {
@@ -367,4 +377,22 @@ it.each(scenes.all.map((s) => [s.id, s] as const))('the scene %s can be shown', 
   game.show(moment);
   game.draw();
   expect(game.phase).toBe(moment.phase);
+});
+
+it('gives a gift to the weapon that is touched, for as long as a finger holds', () => {
+  const { game, press, run, touch } = play();
+  touch([]);
+  game.show(scenes.get('gift').make());
+  run(60);
+  // The Twinhead, then the button under it.
+  press({ tap: { x: 240, y: 200 } });
+  touch([{ x: 240, y: 235 }]);
+  run(20);
+  touch([]);
+  run(60);
+  expect(game.phase).toBe('gift');
+  expect(game.giftsOf(0)).toEqual({});
+  touch([{ x: 240, y: 235 }]);
+  run(50);
+  expect(game.giftsOf(0)).toEqual({ twinhead: ['toll'] });
 });

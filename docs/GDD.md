@@ -195,6 +195,12 @@ Keyboard first. A gamepad also works for either player.
 
 The game is also played on a phone or tablet, by one player, in landscape. A stick appears under the left thumb. Under the right thumb are Light and Heavy, with Roll, Swap, Power and Flask around them. Touch is one more device: the same input frames, the same rules. A second player can still join by keyboard or gamepad.
 
+- **The stick** comes to wherever the left thumb lands, and follows a thumb that goes far. Walking straight is easier than walking aslant.
+- **The buttons** are HIT (the largest), BIG, SWAP, ROLL, POWER and DRINK. A thumb that slides from one to another presses it, so a swap strike is one movement, up and left from HIT. POWER and DRINK shine when they can be used. There is no button for the weapon before.
+- They lie at the lower corners, clear of the notch, the home bar and the HUD, and in the dark beside the picture where there is any.
+- **The picture** is in whole steps if they fill seven eighths of the room there is. If not, it fills the room, still with hard pixels, some a dot wider than others. On a tablet the room left over is under it, for the thumbs.
+- Held upright, the game stops and asks to be turned.
+
 ## 7. The whole game
 
 Stage one was played and liked. The first player then asked for four things, and they shape the rest: a boss on a horse who must be led into a rock, a colossal fire-lizard seen only as legs with blue fire falling from the sky, a monster whose mouth you walk into, and a gift from every boss for one weapon. All four are in. Every name and shape below is our own (see the rule on original content): the colossus is not any monster from a film.

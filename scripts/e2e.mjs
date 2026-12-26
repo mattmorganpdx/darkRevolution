@@ -1,7 +1,7 @@
 // Plays the built game by keyboard in headless Chrome, as a player would. Software rendering only.
 // Usage: pnpm e2e [name of a run]
 import assert from 'node:assert/strict';
-import { withGame } from './lib/game.mjs';
+import { fingersOn, PHONES, withGame } from './lib/game.mjs';
 import { loadModule } from './lib/modules.mjs';
 
 const pass = (message) => console.log(`  ok  ${message}`);
@@ -292,6 +292,94 @@ const runs = {
     pass('every scene draws');
   },
 
+  /** On a phone, with nothing but fingers: every menu on the way, the first fight, a swap strike, the pause, and upright. */
+  async touch(open) {
+    const game = await open('seed=1', undefined, { fast: true, phone: 'notch' });
+    const { page } = game;
+    const { clock } = page;
+    const fingers = await fingersOn(page);
+    /** Taps a place on the picture. */
+    const tap = async (x, y) => {
+      const { picture } = (await game.look()).controls.shape;
+      const scale = picture.width / 480;
+      await fingers.down(1, { x: picture.left + x * scale, y: picture.top + y * scale });
+      await clock.runFor(60);
+      await fingers.up(1);
+      await clock.runFor(120);
+    };
+    const on = async (phase) => assert.equal((await game.look()).phase, phase);
+    await clock.runFor(200);
+    await tap(240, 192);
+    await on('options');
+    const music = () => page.evaluate(() => JSON.parse(localStorage.getItem('dark-revolution:options'))?.data.volume.music);
+    await tap(250, 88);
+    assert.equal(await music(), 0.6);
+    await tap(50, 253);
+    await on('title');
+    pass('changes an option with a finger');
+    await tap(240, 135);
+    await on('name');
+    // M, O, a slip, S, S.
+    for (const at of [[194, 164], [290, 164], [50, 118], [434, 210], [50, 210], [50, 210]]) await tap(...at);
+    await tap(430, 253);
+    await on('class');
+    await tap(430, 253);
+    await on('difficulty');
+    await tap(350, 120);
+    await on('difficulty');
+    await tap(130, 120);
+    await tap(430, 253);
+    await on('stage');
+    const began = await game.look();
+    assert.deepEqual([began.state.players[0].name, began.state.difficulty], ['MOSS', 'squire']);
+    pass('from the title to the road, and spells a name');
+
+    const { buttons } = began.controls;
+    const hands = touchHands(fingers, began.controls);
+    let swaps = 0;
+    const fought = await drive(game, { many: 1, seed: 1, hands, until: (state) => state.stage.cleared.includes('first') });
+    assert.equal(fought.phase, 'stage');
+    pass('wins the first fight with a stick and buttons');
+
+    // Light, and in the same movement Swap: once the blow has begun to land.
+    await clock.runFor(1000);
+    for (let i = 0; i < 3 && !swaps; i++) {
+      const before = (await game.look()).state.fighters[0].weapon;
+      await fingers.down(5, buttons.light);
+      // Long enough for the slowest of the three to be nearly there.
+      await clock.runFor(250);
+      await fingers.move(5, buttons.swap);
+      for (let step = 0; step < 12; step++) {
+        await clock.runFor(17);
+        const { action, weapon } = elf(await game.look());
+        if (action.kind === 'attack' && action.by === 'swap' && weapon !== before) swaps++;
+      }
+      await fingers.up(5);
+      await clock.runFor(800);
+    }
+    assert.ok(swaps, 'no swap strike');
+    pass('slides from Light to Swap for a swap strike');
+
+    await fingers.down(6, buttons.pause);
+    await fingers.up(6);
+    await clock.runFor(100);
+    await on('paused');
+    await tap(104, 104);
+    await on('stage');
+    const held = PHONES.notch;
+    await page.setViewportSize({ width: held.height, height: held.width });
+    await clock.runFor(600);
+    await on('paused');
+    await tap(104, 104);
+    await on('paused');
+    await page.setViewportSize({ width: held.width, height: held.height });
+    await clock.runFor(600);
+    await tap(104, 104);
+    await on('stage');
+    pass('pauses by its button and when it is held upright, and goes on');
+    await finish(game);
+  },
+
   /** The game goes on where the browser keeps nothing. */
   async blocked(open) {
     const game = await open('');
@@ -315,8 +403,32 @@ async function take({ page }, keys) {
   for (const key of keys) await page.keyboard.up(key);
 }
 
-/** Plays the road with a bot at the keys until it leads somewhere else. Gets up after a fall. `each` is told of every look. */
-async function drive(game, { many, seed, bot = 'learner', each = async () => {}, fell = async () => {} }) {
+/** A thumb on the stick, and a finger for each button. */
+function touchHands(fingers, { rest, buttons, size }) {
+  const ways = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  const leans = new Set();
+  const lean = async () => {
+    const at = { x: rest.x, y: rest.y };
+    for (const way of leans) [at.x, at.y] = [at.x + ways[way][0] * 30 * size, at.y + ways[way][1] * 30 * size];
+    await fingers.move(0, at);
+  };
+  const set = async (what, down) => {
+    const button = Object.keys(buttons).indexOf(what);
+    if (button >= 0) return down ? fingers.down(10 + button, buttons[what]) : fingers.up(10 + button);
+    if (down && !leans.size) await fingers.down(0, rest);
+    if (down) leans.add(what);
+    else leans.delete(what);
+    if (leans.size) await lean();
+    else await fingers.up(0);
+  };
+  return { down: (what) => set(what, true), up: (what) => set(what, false) };
+}
+
+/**
+ * Plays the road with a bot at the keys until it leads somewhere else, or `until` says that it has seen enough. Gets up after
+ * a fall. `each` is told of every look. `hands` hold buttons and directions by name, if it is not played by keyboard.
+ */
+async function drive(game, { many, seed, hands, until: enough = () => false, bot = 'learner', each = async () => {}, fell = async () => {} }) {
   const { bots } = await loadModule('src/bots/index.ts');
   const { KEYS } = await loadModule('src/core/bindings.ts');
   const { keyboard, clock } = game.page;
@@ -325,8 +437,9 @@ async function drive(game, { many, seed, bot = 'learner', each = async () => {},
   for (const button of ['light', 'heavy', 'roll', 'swap', 'power', 'flask']) wants[button] = (i) => i[button];
   const tables = many === 2 ? [KEYS.left, KEYS.right] : [KEYS.alone];
   const held = new Set();
+  const { down, up } = hands ?? { down: (key) => keyboard.down(key), up: (key) => keyboard.up(key) };
   const letGo = async () => {
-    for (const key of held) await keyboard.up(key);
+    for (const key of held) await up(key);
     held.clear();
   };
   for (let looks = 0; ; looks++) {
@@ -341,7 +454,7 @@ async function drive(game, { many, seed, bot = 'learner', each = async () => {},
       await clock.runFor(120);
       continue;
     }
-    if (phase !== 'stage') {
+    if (phase !== 'stage' || enough(state)) {
       await letGo();
       return seen;
     }
@@ -349,9 +462,9 @@ async function drive(game, { many, seed, bot = 'learner', each = async () => {},
     for (const [player, table] of tables.entries()) {
       const input = play(state, player, seed);
       for (const [what, is] of Object.entries(wants)) {
-        const key = table[what][0];
+        const key = hands ? what : table[what][0];
         if (!!is(input) === held.has(key)) continue;
-        await keyboard[is(input) ? 'down' : 'up'](key);
+        await (is(input) ? down : up)(key);
         if (is(input)) held.add(key);
         else held.delete(key);
       }

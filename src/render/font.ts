@@ -125,10 +125,17 @@ const glyphs = new Map<string, Glyph>(
 );
 
 /** Accents are dropped, and what there is no glyph for is a question mark. */
-const spell = (text: string): Glyph[] => {
+const spelled = new Map<string, Glyph[]>();
+function spell(text: string): Glyph[] {
+  const known = spelled.get(text);
+  if (known) return known;
+  // Numbers that climb would fill it for ever.
+  if (spelled.size > 500) spelled.clear();
   const plain = text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...');
-  return [...plain.normalize('NFD').replace(/\p{M}/gu, '')].map((letter) => glyphs.get(letter) ?? glyphs.get('?')!);
-};
+  const letters = [...plain.normalize('NFD').replace(/\p{M}/gu, '')].map((letter) => glyphs.get(letter) ?? glyphs.get('?')!);
+  spelled.set(text, letters);
+  return letters;
+}
 
 export const canDraw = (text: string): boolean => [...text].every((letter) => glyphs.has(letter));
 

@@ -6,7 +6,8 @@ import { dithered, drawLine, fillPolygon, type Vec } from '../../render/pixels';
 import { drawBeacon } from '../../render/props/beacon';
 import type { Ctx } from '../../render/types';
 import { drawElf } from '../elf';
-import { clamp01, drawPrompt, line, MIDDLE } from '../kit';
+import { clamp01, drawButton, drawPrompt, line, MIDDLE } from '../kit';
+import { isTouched, spot } from '../spots';
 import type { Game, Screen } from '../types';
 
 /** Steps before anything is heard: somebody is still hitting. */
@@ -80,13 +81,18 @@ export const ending = (): Screen => {
       drawBeacon({ ctx, camera: { x: 0, shakeX: 0, shakeY: 0 }, time }, BEACON, burning !== null);
       [0, 1].filter((player) => game.hasPlayer(player)).forEach((player) =>
         drawElf(ctx, player ? BEACON.x + 46 : BEACON.x - 46, 246 - player * 4, { colour: game.state?.players[player]?.colour ?? player, time, scale: 1, facing: player ? -1 : 1, weapon: 'sword', gifts: game.giftsOf(player) }));
+      // By touch, anywhere will do, and a button says what for.
+      spot(ctx, { x: 0, y: 0, width: VIEW.width, height: VIEW.height }, { confirm: true });
+      const touch = isTouched(ctx);
       if (burning === null) {
         if (time > SAYS) line(ctx, 'The beast lies still.', 24);
-        if (time > ASKS) drawPrompt(ctx, [{ key: game.label('light') }, 'LIGHT THE LAST BEACON'], MIDDLE, 42, { align: 'center', colour: PALETTE.gold, lit: Math.floor(time / 20) % 2 === 0 });
+        if (time > ASKS && touch) drawButton(ctx, 'LIGHT THE LAST BEACON', MIDDLE - 115, 38, 230, 27, { confirm: true }, { picked: true });
+        else if (time > ASKS) drawPrompt(ctx, [{ key: game.label('light') }, 'LIGHT THE LAST BEACON'], MIDDLE, 42, { align: 'center', colour: PALETTE.gold, lit: Math.floor(time / 20) % 2 === 0 });
       } else {
         if (burning > LIT.says) line(ctx, 'The last Beacon burns. Nobody pays the Crown now.', 24, PALETTE.gold);
         if (burning > LIT.wheel) line(ctx, 'But the road is a wheel, and the wheel turns.', 38);
-        if (burning > LIT.asks) drawPrompt(ctx, [{ key: game.label('confirm') }, 'go on'], MIDDLE, 254, { align: 'center', colour: PALETTE.mist });
+        if (burning > LIT.asks && touch) drawButton(ctx, 'GO ON', VIEW.width - 102, 240, 96, 27, { confirm: true }, { picked: true });
+        else if (burning > LIT.asks) drawPrompt(ctx, [{ key: game.label('confirm') }, 'go on'], MIDDLE, 254, { align: 'center', colour: PALETTE.mist });
       }
       // Out of the dark of the mountain.
       const dark = 1 - clamp01(time / 60);

@@ -4,6 +4,7 @@ import { ROAD, SIGNS, VIEW } from '../../data/tuning';
 import { elfOf, isAlive } from '../../sim';
 import type { SimState } from '../../sim/types';
 import { drawText, GLYPH_HEIGHT, measureText } from '../font';
+import { drawTouchKey } from '../touch-key';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 
@@ -85,13 +86,13 @@ export function drawSign({ ctx, state, camera, label }: RoadFrame, sign: SignPla
     let at = Math.round(x - widthOf(line) / 2);
     const ty = top + 7 + i * LINE;
     for (const word of line) {
-      if (word.key !== null) {
+      if (word.key !== null && !drawTouchKey(ctx, word.text, at, ty, word.width)) {
         const [face, foot] = readers.length > 1 ? KEYS.two[state.players[readers[word.key]].colour] : KEYS.alone;
         rect(at, ty - 3, word.width, GLYPH_HEIGHT + 6, WOOD.keyInk);
         rect(at + 1, ty - 2, word.width - 2, GLYPH_HEIGHT + 3, face);
         rect(at + 1, ty + GLYPH_HEIGHT + 1, word.width - 2, 1, foot);
         drawText(ctx, word.text, at + 4, ty, { colour: WOOD.keyInk });
-      } else drawText(ctx, word.text, at, ty, { colour: WOOD.ink, shadow: WOOD.dark });
+      } else if (word.key === null) drawText(ctx, word.text, at, ty, { colour: WOOD.ink, shadow: WOOD.dark });
       at += word.width + 5;
     }
   });

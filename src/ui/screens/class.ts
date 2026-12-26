@@ -5,6 +5,7 @@ import { PALETTE } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import { drawElf } from '../elf';
 import { backing, footer, heading, plate } from '../kit';
+import { isTouched } from '../spots';
 import type { Screen } from '../types';
 
 /** Places covered with a cloth, for classes to come. */
@@ -32,7 +33,7 @@ export const chooseClass = (): Screen => {
       const two = !!game.draft.players[1];
       backing(game, ctx, time);
       heading(ctx, 'CHOOSE A CLASS', 14);
-      plate(ctx, 20, 50, 254, 188, PALETTE.gold);
+      plate(ctx, 20, 50, 254, isTouched(ctx) ? 184 : 188, PALETTE.gold);
       // The words stand clear of his weapons.
       drawDawn(ctx, two ? 82 : 70, 130, time, game.options.lessFlashing);
       drawElf(ctx, two ? 65 : 70, 178, { colour: 0, time });
@@ -43,11 +44,12 @@ export const chooseClass = (): Screen => {
       const y = drawParagraph(ctx, cls.about, left, 86, wide, { colour: PALETTE.bone });
       drawText(ctx, cls.power.name, left, y + 6, { colour: PALETTE.gold });
       drawParagraph(ctx, cls.power.about, left, y + 18, wide, { colour: PALETTE.bone });
-      drawText(ctx, 'Good friend', 34, 192, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.knack.about, 34, 204, 226, { colour: PALETTE.bone });
+      const friend = isTouched(ctx) ? 188 : 192;
+      drawText(ctx, 'Good friend', 34, friend, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.knack.about, 34, friend + 12, 226, { colour: PALETTE.bone });
       for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 170, i);
       drawText(ctx, 'More will come.', 374, 229, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
-      footer(game, ctx, { back: 'back' });
+      footer(game, ctx, { confirm: isTouched(ctx) ? 'go on' : 'choose', back: 'back' });
     },
   };
 };

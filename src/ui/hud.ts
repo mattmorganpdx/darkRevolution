@@ -113,12 +113,12 @@ export function createHud() {
       const { state, options } = game;
       if (!state) return;
       state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS, idle: idle[player] ?? 0 }));
-      if (!game.hasPlayer(1) && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
+      if (!game.hasPlayer(1) && !game.touching && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
       drawMiddle(ctx, state);
       const boss = bossOf(state);
       if (boss) drawBoss(ctx, boss, lagOf(`boss${boss.id}`, boss.health).at);
       if (game.phase !== 'stage') return;
-      if (go !== null) drawGo(ctx, go, options);
+      if (go !== null) drawGo(ctx, go, options, game.toucher === null ? 122 : 76);
       banners.draw(ctx);
     },
   };
@@ -267,10 +267,10 @@ function drawBoss(ctx: Ctx, boss: { name: string; health: number; poise: number 
   bar(ctx, x, 264, width, boss.poise, { rows: ['#e6edf2', '#8f9aa8'], flip: false });
 }
 
-function drawGo(ctx: Ctx, step: number, options: Readonly<Options>): void {
+/** `y` is higher where the controls on the screen have its place. */
+function drawGo(ctx: Ctx, step: number, options: Readonly<Options>, y: number): void {
   if (!options.lessFlashing && Math.floor(step / 16) % 3 === 2) return;
   const x = VIEW.width - 46 + Math.round(Math.sin(step / 9) * 3);
-  const y = 122;
   drawForged(ctx, 'GO', x - 6, y, { height: 22, align: 'right', metal: METALS.gold });
   for (const [colour, grow] of [[PALETTE.soot, 2], [PALETTE.ember, 0], [PALETTE.gold, -2]] as const) {
     ctx.fillStyle = colour;

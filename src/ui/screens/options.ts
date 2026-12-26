@@ -3,6 +3,7 @@ import { drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
 import { backing, clamp01, footer, heading, moved, plate } from '../kit';
+import { isTouched, spot } from '../spots';
 import type { Screen } from '../types';
 
 interface Row {
@@ -73,7 +74,10 @@ export const options = (): Screen => {
             ctx.fillRect(262 + n * 9, y + 14 - tall, 6, tall);
           }
         } else drawText(ctx, shown, 306, y, { align: 'center', scale: 2, colour });
-        if (on) for (const [x, arrow] of [[240, '<'], [364, '>']] as const) drawText(ctx, arrow, x, y, { scale: 2, colour: PALETTE.ember });
+        for (const [x, arrow, press] of [[249, '<', { left: true }], [364, '>', { right: true }]] as const) {
+          const down = spot(ctx, { x: x < 300 ? 200 : 306, y: y - 9, width: 100, height: 32 }, { pick: i, ...press });
+          if (on || isTouched(ctx)) drawText(ctx, arrow, x, y, { scale: 2, colour: down ? PALETTE.gold : PALETTE.ember });
+        }
       });
       footer(game, ctx, { choose: 'up and down', change: true, confirm: null, back: 'done' });
     },

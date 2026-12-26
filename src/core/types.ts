@@ -21,8 +21,8 @@ export const NO_INPUT: Readonly<InputFrame> = Object.freeze({
 /** Anything a prompt can name the key for. */
 export type PromptAction = Button | 'move' | 'pause' | 'join' | 'confirm' | 'back';
 
-/** What somebody plays with: a half of the keyboard, or a gamepad by its index. */
-export type Device = 'left' | 'right' | { pad: number };
+/** What somebody plays with: a half of the keyboard, the touch controls, or a gamepad by its index. */
+export type Device = 'left' | 'right' | 'touch' | { pad: number };
 
 /** What was pressed in a menu since it was last asked. Anybody's keys count. */
 export interface MenuInput {
@@ -41,10 +41,14 @@ export interface MenuInput {
   typed: string;
   /** Backspaces, while typing. */
   erased: number;
+  /** Where on the picture it was tapped. `src/game.ts` finds what was there (`src/ui/spots.ts`). */
+  tap: { x: number; y: number } | null;
+  /** The choice that was touched, by its place in the list. */
+  pick: number | null;
 }
 
 export const NOTHING_PRESSED: Readonly<MenuInput> = Object.freeze({
-  up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0,
+  up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0, tap: null, pick: null,
 });
 
 export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'gift', 'ending', 'results'] as const;
