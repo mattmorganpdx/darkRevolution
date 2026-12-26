@@ -16,6 +16,7 @@ function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty 
   state.difficulty = difficulty;
   state.getUps = difficulty === 'squire' ? 2 : 0;
   state.sparks = 145;
+  state.step = 21_840;
   state.players.forEach((slot, player) => {
     if (!slot.joined) return;
     slot.name = ['BRAMBLE', 'DAD'][player];
@@ -50,6 +51,11 @@ export const overlays: Scene[] = [
   over('hud', 'stage', 1),
   over('hud-low', 'stage', 1, {}, { hurt: true, combo: 3, difficulty: 'knight' }),
   over('hud-two', 'stage', 2, {}, { full: true, combo: 24 }),
+  scene('hud-winded', () => {
+    const state = busy();
+    state.fighters[0].stamina = 0;
+    return { phase: 'stage', state, events: [{ type: 'winded', who: state.fighters[0].id, at }], waits: 1 };
+  }),
   scene('hud-boss', () => ({ phase: 'stage', state: boss() })),
   scene('hud-friend-down', () => {
     const state = busy({ players: 2 });
@@ -62,7 +68,7 @@ export const overlays: Scene[] = [
   scene('go', () => ({ phase: 'stage', state: busy({ combo: 0 }), events: [{ type: 'screenUnlocked' }], waits: 20 })),
   scene('banner-beacon', banner({ type: 'beaconLit', beacon: 'b', player: 0, at })),
   scene('banner-sparks', banner({ type: 'sparksReclaimed', amount: 40, at })),
-  scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, at, dir: 1 })),
+  scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, kind: null, at, dir: 1 })),
   over('paused', 'paused', 1),
   over('paused-two', 'paused', 2),
   over('paused-sure', 'paused', 1, { presses: [{ up: true }, { confirm: true }] }),

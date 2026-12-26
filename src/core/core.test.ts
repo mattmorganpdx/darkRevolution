@@ -117,6 +117,12 @@ describe('who plays with what', () => {
     expect([input.label('light', 0), input.label('light', 1)]).toEqual([labelFor('light', 'left'), labelFor('light', 'right')]);
   });
 
+  it('keeps presses that came together in order', () => {
+    const { input, tap } = desk();
+    for (const code of [KEYS.left.light[0], KEYS.right.light[0], 'Enter']) tap(code);
+    expect([input.menu().device, input.menu().device, input.menu().confirm, input.menu().confirm]).toEqual(['left', 'right', true, false]);
+  });
+
   it('types letters only where they are asked for', () => {
     const { input, tap } = desk();
     tap('KeyW', 'w');

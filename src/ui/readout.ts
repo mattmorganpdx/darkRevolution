@@ -1,5 +1,5 @@
 // The numbers the screens show, each read from the sim's state in one place. When a rule comes to keep one somewhere else,
-// this is the only file to change. DEFAULT marks what the sim does not keep yet.
+// this is the only file to change.
 import type { Tally } from '../core/types';
 import { classes } from '../data/classes';
 import { difficulties } from '../data/difficulties';
@@ -10,9 +10,7 @@ import type { Fighter, PlayerSlot, SimState } from '../sim/types';
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0);
 
-type Combo = SimState['combo'];
-/** DEFAULT: the combo is one for all until the elf's fight (#2) gives each slot its own. */
-export const comboOf = (state: SimState, player: number): Combo => (state.players[player] as { combo?: Combo }).combo ?? state.combo;
+export const comboOf = (state: SimState, player: number): PlayerSlot['combo'] => state.players[player].combo;
 
 export const healthOf = (elf: Fighter): number => share(elf.health, elf.maxHealth);
 export const staminaOf = (elf: Fighter): number => share(elf.stamina, PLAYERS.stamina);

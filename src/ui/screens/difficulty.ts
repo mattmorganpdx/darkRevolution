@@ -49,7 +49,7 @@ export const difficulty = (): Screen => {
         let at = drawParagraph(ctx, d.about, x + 14, y + 50, wide, { colour }) + 5;
         at = drawParagraph(ctx, foes(d), x + 14, at, wide, { colour }) + 5;
         drawSpark(ctx, x + 14, at);
-        drawText(ctx, sparks(d), x + 25, at, { colour });
+        drawParagraph(ctx, sparks(d), x + 25, at, wide - 11, { colour });
         for (let up = 0; up < d.getUps; up++) drawGetUp(ctx, x + CARD.width / 2 - d.getUps * 6 + up * 12 + 3, y + CARD.height - 16, on);
         const best = game.save.best[`${game.draft.stage}:${d.id}`];
         if (best) drawText(ctx, `Best time ${clock(best.time)}`, x + CARD.width / 2, CARD.y + CARD.height + 8, { align: 'center', colour: on ? PALETTE.gold : PALETTE.ash, shadow: PALETTE.soot });

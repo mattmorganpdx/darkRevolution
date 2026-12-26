@@ -1,5 +1,5 @@
 // DARK REVOLUTION, as a smith would make it: uneven letters of dark iron, still hot at the foot.
-import { drawRuns, Mask, measureForged, shade, strike, type Metal } from '../render/forge';
+import { Mask, measureForged, shade, stampOf, strike, type Metal, type Runs } from '../render/forge';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
 import { drawWeapon } from './icons';
@@ -22,9 +22,9 @@ const REVOLUTION: Word = { text: 'REVOLUTION', height: 36, uneven: [[-1, 5], [1,
 
 interface Made {
   width: number;
-  metal: ReturnType<typeof shade>;
-  /** Runs around the letters, by how far out they are. */
-  glow: Array<ReturnType<typeof shade>>;
+  metal: ReturnType<typeof stampOf>;
+  /** Rings around the letters, by how far out they are. */
+  glow: Array<ReturnType<typeof stampOf>>;
 }
 
 function make({ text, height, uneven }: Word): Made {
@@ -40,11 +40,11 @@ function make({ text, height, uneven }: Word): Made {
   const metal = shade(mask, IRON, ROOM, height + 3);
   dent(metal);
   const far = mask.distances(GLOW);
-  const glow = Array.from({ length: GLOW - 1 }, (_, i) => runsWhere(mask, (at) => far[at] === i + 2));
-  return { width, metal, glow };
+  const glow = Array.from({ length: GLOW - 1 }, (_, i) => stampOf(runsWhere(mask, (at) => far[at] === i + 2), mask.width, mask.height));
+  return { width, metal: stampOf(metal, mask.width, mask.height), glow };
 }
 
-function runsWhere(mask: Mask, test: (at: number) => boolean): ReturnType<typeof shade> {
+function runsWhere(mask: Mask, test: (at: number) => boolean): Runs {
   const list: Array<[number, number, number]> = [];
   for (let y = 0; y < mask.height; y++) {
     for (let x = 0; x < mask.width; x++) {
@@ -58,7 +58,7 @@ function runsWhere(mask: Mask, test: (at: number) => boolean): ReturnType<typeof
 }
 
 /** Hammer marks: a few short darker strokes in the cold part of the metal. */
-function dent(runs: ReturnType<typeof shade>): void {
+function dent(runs: Runs): void {
   const marks: Array<[number, number, number]> = [];
   for (const colour of IRON.face.slice(1, 5)) {
     for (const [x, y, length] of runs.get(colour) ?? []) if (length > 4 && (x * 7 + y * 13) % 11 === 0) marks.push([x + 1 + ((x + y) % 3), y, Math.min(3, length - 3)]);
@@ -73,17 +73,17 @@ export function drawLogo(ctx: Ctx, x: number, y: number, heat: number): void {
   made ??= [make(DARK), make(REVOLUTION)];
   const [dark, revolution] = made;
   const place = (word: Made, top: number) => [Math.round(x - word.width / 2) - ROOM, top - ROOM] as const;
-  const at = [place(dark, y), place(revolution, y + 55)] as const;
+  const at = [place(dark, y), place(revolution, y + 56)] as const;
   made.forEach((word, i) => {
     word.glow.forEach((ring, far) => {
       ctx.globalAlpha = (0.5 + 0.3 * heat) * (1 - far / word.glow.length) ** 1.5;
-      drawRuns(ctx, ring, ...at[i]);
+      ring(ctx, ...at[i]);
     });
   });
   ctx.globalAlpha = 1;
-  made.forEach((word, i) => drawRuns(ctx, word.metal, ...at[i]));
+  made.forEach((word, i) => word.metal(ctx, ...at[i]));
   // The sword on one side of DARK and the spear on the other.
   const half = dark.width / 2;
-  drawWeapon(ctx, 'sword', Math.round(x - half - 62), y + 18, 'large');
-  drawWeapon(ctx, 'spear', Math.round(x + half + 10), y + 18, 'large');
+  drawWeapon(ctx, 'sword', Math.round(x - half - 104), y + 2, 'large', { flip: true, scale: 2 });
+  drawWeapon(ctx, 'spear', Math.round(x + half + 8), y + 2, 'large', { scale: 2 });
 }

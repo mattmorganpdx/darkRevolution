@@ -14,7 +14,7 @@ type Pad = Pick<Gamepad, 'index' | 'axes'> & { buttons: ReadonlyArray<{ pressed:
 export interface Input {
   /** One frame for each player. Call once a step. */
   frames(): InputFrame[];
-  /** What was pressed since the last call. `typing` sends letters to `typed`. */
+  /** What was pressed next on the keys, and on the gamepads since the last call. Call once a step. `typing` sends letters to `typed`. */
   menu(typing?: boolean): MenuInput;
   /** Forgets presses nobody has asked for yet. Keys still held stay held. */
   forget(): void;
@@ -164,11 +164,11 @@ export function createInput(target: Window, { inStage, lostFocus, firstPress }: 
     },
     menu(typing = false) {
       const out: MenuInput = { ...NOTHING_PRESSED };
-      for (const { code, key } of pressed) {
-        if (typing && /^[\p{L}\p{N} '-]$/u.test(key)) {
-          out.typed += key;
-          continue;
-        }
+      // One key a call, so that presses that came together are still one after the other.
+      const next = pressed.shift();
+      if (next && typing && /^[\p{L}\p{N} '-]$/u.test(next.key)) out.typed = next.key;
+      else if (next) {
+        const { code } = next;
         if (code === 'Backspace') out.erased++;
         out.device = placeOf(code)?.half ?? out.device;
         for (const what of MOVES) if ((MENU_KEYS[what] as readonly string[]).includes(code)) out[what] = true;
@@ -176,7 +176,6 @@ export function createInput(target: Window, { inStage, lostFocus, firstPress }: 
         if (code === 'NumpadEnter') out.confirm = true;
         if (inStage() && (code === 'Enter' || code === 'NumpadEnter')) out.join = 'keys';
       }
-      pressed = [];
       const before = padsBefore;
       const list = pads();
       padsBefore = new Map(list.map((p) => [p.index, buttonsOf(p)]));

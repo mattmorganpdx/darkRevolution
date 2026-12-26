@@ -75,7 +75,7 @@ export const options = (): Screen => {
         } else drawText(ctx, shown, 306, y, { align: 'center', scale: 2, colour });
         if (on) for (const [x, arrow] of [[240, '<'], [364, '>']] as const) drawText(ctx, arrow, x, y, { scale: 2, colour: PALETTE.ember });
       });
-      footer(game, ctx, { choose: 'up and down', confirm: null, back: 'done' });
+      footer(game, ctx, { choose: 'up and down', change: true, confirm: null, back: 'done' });
     },
   };
 };

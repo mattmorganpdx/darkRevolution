@@ -9,8 +9,8 @@ const HORIZON = 206;
 const SKY = ['#0f0a18', '#171023', '#20162f', '#2a1c3d', '#3d2343', '#522944', '#6b2f45', '#8a3b44', '#b0503f', '#d4683c', '#e8843f', '#f2a552'];
 /** One colour runs into the next by rows taking turns. */
 const TURNS = [0.1, 0.6, 0.35, 0.85];
-const SUN = { x: 352, y: 178, r: 33 };
-const TOWER = 352;
+const SUN = { x: 390, y: 182, r: 38 };
+const TOWER = 390;
 
 /** The same every time: the picture has no luck in it. */
 const noise = (n: number): number => {
@@ -72,20 +72,20 @@ function hills(ctx: Ctx, colour: string, base: number, tall: number, seed: numbe
 function tower(ctx: Ctx, time: number): void {
   const at = (points: Vec[]): Vec[] => points.map(([x, y]) => [TOWER + x, y]);
   const dark = '#160d1c';
-  fillPolygon(ctx, at([[-9, 112], [9, 112], [12, 160], [20, 210], [-20, 210], [-12, 160]]), dark);
-  fillPolygon(ctx, at([[-15, 104], [15, 104], [10, 116], [-10, 116]]), dark);
-  for (const [x, top, lean] of [[-14, 82, -5], [-7, 90, -2], [0, 74, 0], [7, 90, 2], [14, 82, 5]]) fillPolygon(ctx, at([[x - 3, 106], [x + 3, 106], [x + lean + 0.8, top], [x + lean - 0.4, top]]), dark);
-  for (const [x, y] of [[-26, 176], [24, 182]]) fillPolygon(ctx, at([[x - 4, 210], [x + 4, 210], [x + 3, y], [x, y - 12], [x - 3, y]]), dark);
+  fillPolygon(ctx, at([[-8, 150], [8, 150], [10, 176], [17, 212], [-17, 212], [-10, 176]]), dark);
+  fillPolygon(ctx, at([[-15, 141], [15, 141], [9, 154], [-9, 154]]), dark);
+  for (const [x, top, lean] of [[-13, 120, -6], [-6, 129, -2], [0, 114, 0], [6, 129, 2], [13, 120, 6]]) fillPolygon(ctx, at([[x - 3, 143], [x + 3, 143], [x + lean + 0.8, top], [x + lean - 0.4, top]]), dark);
+  for (const [x, y] of [[-28, 186], [26, 190]]) fillPolygon(ctx, at([[x - 4, 210], [x + 4, 210], [x + 3, y], [x, y - 12], [x - 3, y]]), dark);
   ctx.fillStyle = Math.sin(time / 40) > -0.6 ? PALETTE.deadlight : '#6fa98a';
-  ctx.fillRect(TOWER - 1, 121, 2, 5);
-  ctx.fillRect(TOWER - 6, 144, 1, 3);
-  ctx.fillRect(TOWER + 5, 158, 1, 3);
+  ctx.fillRect(TOWER - 1, 158, 2, 5);
+  ctx.fillRect(TOWER - 5, 176, 1, 3);
+  ctx.fillRect(TOWER + 5, 188, 1, 3);
 }
 
 /** Burned houses: gables with their rafters bare. */
 function village(ctx: Ctx, time: number): void {
   const dark = '#120c17';
-  for (const [x, wide, tall, seed] of [[150, 34, 22, 1], [196, 26, 15, 2], [234, 38, 20, 3], [412, 40, 24, 4], [456, 30, 17, 5]]) {
+  for (const [x, wide, tall, seed] of [[150, 34, 22, 1], [196, 26, 15, 2], [234, 38, 20, 3], [430, 34, 21, 4], [468, 30, 17, 5]]) {
     const foot = 220;
     const top = foot - tall;
     ctx.fillStyle = dark;
@@ -116,41 +116,50 @@ function lit(ctx: Ctx, shapes: ReadonlyArray<{ points: readonly Vec[]; colour: s
 
 /** The elf from behind, looking down the road at the tower, with all three weapons. */
 function elf(ctx: Ctx, x: number, y: number, time: number): void {
-  const wind = Math.sin(time / 34) * 2;
+  const wind = Math.sin(time / 34) * 2.5;
+  const flap = Math.sin(time / 21) * 1.5;
   const dark = '#0e0a12';
-  const cloak = '#18231c';
-  ctx.fillStyle = dark;
-  const metal = '#5d6470';
+  const cloak = '#1d3426';
+  const shade = '#14241b';
+  const metal = '#8b95a3';
+  const wood = '#5b3a28';
+  const skin = '#b07a5a';
   lit(ctx, [
     // The spear, planted.
-    { points: [[27, 0], [29, 0], [29, -106], [27, -106]], colour: '#2b1c18' },
-    { points: [[28, -126], [32, -114], [30, -104], [26, -104], [24, -114]], colour: metal },
+    { points: [[31, 0], [34, 0], [34, -92], [31, -92]], colour: wood },
+    { points: [[30, -88], [35, -88], [35, -93], [30, -93]], colour: PALETTE.gold },
+    { points: [[32.5, -116], [38, -101], [35.5, -93], [29.5, -93], [27, -101]], colour: metal },
     // Legs and boots.
-    { points: [[-11, 0], [-2, 0], [-2, -26], [-11, -28]], colour: dark },
-    { points: [[3, 0], [13, 0], [11, -28], [2, -26]], colour: dark },
-    // The arm to the spear.
-    { points: [[8, -62], [16, -60], [30, -50], [29, -44], [22, -45], [8, -52]], colour: dark },
-    // The sword at the hip, out behind the cloak.
-    { points: [[-12, -40], [-9, -36], [-34, -9], [-37, -8], [-36, -12]], colour: metal },
-    // The cloak, moving a little.
-    { points: [[-13, -66], [13, -66], [17, -44], [18 + wind, -16], [10 + wind, -20], [4 + wind, -13], [-4 + wind, -19], [-11 + wind, -12], [-19 + wind, -17], [-17, -44]], colour: cloak },
-    // The Twinhead across the back: haft, axe, hammer.
-    { points: [[-24, -26], [-22, -24], [19, -83], [16, -85]], colour: '#2b1c18' },
-    { points: [[10, -80], [15, -75], [11, -70], [6, -75]], colour: metal },
-    { points: [[13, -80], [6, -88], [-6, -91], [-7, -84], [-2, -76], [7, -72]], colour: metal },
-    { points: [[19, -76], [27, -70], [22, -62], [13, -69]], colour: metal },
-    // Ears, then the hood over them.
-    { points: [[-6, -76], [-22, -84], [-8, -70]], colour: '#8a5a45' },
-    { points: [[6, -76], [22, -84], [8, -70]], colour: '#a8745a' },
-    { points: [[-12, -62], [-10, -78], [-5, -87], [1, -90], [6, -86], [10, -78], [12, -62], [0, -56]], colour: cloak },
+    { points: [[-13, 0], [-3, 0], [-3, -28], [-11, -30]], colour: dark },
+    { points: [[3, 0], [14, 0], [11, -30], [2, -28]], colour: dark },
+    // The arm that holds the spear.
+    { points: [[9, -66], [17, -62], [35, -52], [34, -45], [27, -46], [9, -54]], colour: shade },
+    { points: [[29, -53], [36, -53], [36, -46], [29, -46]], colour: skin },
+    // The sword, held low.
+    { points: [[-20, -42], [-16, -38], [-44, -7], [-48, -4], [-47, -10]], colour: metal },
+    { points: [[-26, -43], [-24, -45], [-14, -35], [-16, -33]], colour: PALETTE.gold },
+    { points: [[-12, -64], [-18, -60], [-22, -42], [-16, -38], [-8, -50]], colour: shade },
+    // The cloak, blown away from the sun.
+    { points: [[-10, -68], [10, -68], [17, -60], [15, -40], [14 + wind * 0.4, -22], [6 + wind * 0.6, -24], [0 + wind, -14], [-8 + wind, -20], [-16 + wind + flap, -10], [-24 + wind + flap * 2, -17], [-17, -42], [-17, -60]], colour: cloak },
+    { points: [[-8, -52], [-4, -52], [-8 + wind, -20], [-13 + wind, -14]], colour: shade },
+    { points: [[4, -50], [7, -50], [7 + wind * 0.6, -24], [2 + wind, -17]], colour: shade },
+    // The Twinhead across the back: the haft, then the hammer, then the axe.
+    { points: [[13, -26], [16, -29], [-20, -88], [-23, -86]], colour: wood },
+    { points: [[-19, -86], [-12, -91], [-15, -96], [-9, -100], [-2, -89], [-8, -84], [-11, -88], [-16, -82]], colour: metal },
+    { points: [[-19, -86], [-25, -90], [-29, -101], [-39, -93], [-44, -81], [-43, -68], [-32, -73], [-22, -79], [-16, -80]], colour: metal },
+    // Long ears, then the hood.
+    { points: [[-6, -78], [-23, -88], [-20, -80], [-7, -70]], colour: skin },
+    { points: [[6, -78], [24, -89], [20, -80], [7, -70]], colour: skin },
+    { points: [[-13, -64], [-9, -70], [-9, -80], [-5, -88], [2, -92], [7, -87], [10, -79], [9, -70], [13, -64], [0, -58]], colour: cloak },
+    { points: [[-2, -88], [2, -90], [2, -66], [-1, -62]], colour: shade },
   ], x, y, PALETTE.ember);
 }
 
 function ground(ctx: Ctx): void {
   // The road, winding to the tower.
   hills(ctx, '#120c17', 224, 9, 9);
-  fillPolygon(ctx, [[347, 214], [353, 214], [330, 226], [370, 240], [330, 270], [150, 270], [296, 240], [312, 226]], '#2b1a26');
-  fillPolygon(ctx, [[349, 214], [351, 214], [324, 226], [352, 240], [286, 270], [240, 270], [322, 240], [317, 226]], '#3a2029');
+  fillPolygon(ctx, [[387, 214], [393, 214], [352, 226], [384, 240], [330, 270], [170, 270], [310, 240], [330, 226]], '#2b1a26');
+  fillPolygon(ctx, [[389, 214], [391, 214], [343, 226], [362, 240], [290, 270], [240, 270], [336, 240], [336, 226]], '#3a2029');
   // The rise in front.
   fillPolygon(ctx, [[0, 226], [40, 219], [92, 220], [130, 232], [190, 252], [230, 270], [0, 270]], PALETTE.soot);
   ctx.fillStyle = '#3a2029';
@@ -184,6 +193,6 @@ export function drawDusk(ctx: Ctx, { time, hero = false }: { time: number; hero?
   hills(ctx, '#2b1730', 212, 20, 5, '#4a2340');
   village(ctx, time);
   ground(ctx);
-  if (hero) elf(ctx, 66, 221, time);
+  if (hero) elf(ctx, 74, 222, time);
   embers(ctx, time);
 }

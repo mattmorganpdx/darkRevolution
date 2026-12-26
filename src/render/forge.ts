@@ -92,11 +92,8 @@ export interface ForgeOptions {
   spacing?: number;
 }
 
-/** Ready to draw: runs of pixels, by colour. */
-interface Forged {
-  width: number;
-  runs: Map<string, Array<[x: number, y: number, length: number]>>;
-}
+/** Runs of pixels, by colour. */
+export type Runs = Map<string, Array<[x: number, y: number, length: number]>>;
 
 /** Room around the letters for the edge and for what hangs below the line. */
 const ROOM = 4;
@@ -160,8 +157,8 @@ export function strike(mask: Mask, text: string, height: number, spacing: number
 }
 
 /** Colours a mask, as runs. `top` and `tall` say where the face's colours begin and over how many rows they go. */
-export function shade(mask: Mask, metal: Metal, top: number, tall: number): Forged['runs'] {
-  const runs: Forged['runs'] = new Map();
+export function shade(mask: Mask, metal: Metal, top: number, tall: number): Runs {
+  const runs: Runs = new Map();
   const near = mask.distances(1);
   const colourAt = (x: number, y: number): string | null => {
     if (x >= mask.width) return null;
@@ -190,11 +187,20 @@ export function shade(mask: Mask, metal: Metal, top: number, tall: number): Forg
   return runs;
 }
 
-export function drawRuns(ctx: Ctx, runs: Forged['runs'], x: number, y: number): void {
+function drawRuns(ctx: Pick<Ctx, 'fillStyle' | 'fillRect'>, runs: Runs, x: number, y: number): void {
   for (const [colour, list] of runs) {
     ctx.fillStyle = colour;
     for (const [rx, ry, length] of list) ctx.fillRect(x + rx, y + ry, length, 1);
   }
+}
+
+/** Something to draw many times. It is kept as a picture where the browser can, which is far quicker than run by run. */
+export function stampOf(runs: Runs, width: number, height: number): (ctx: Ctx, x: number, y: number) => void {
+  const picture = typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(width, height);
+  const on = picture?.getContext('2d');
+  if (!picture || !on) return (ctx, x, y) => drawRuns(ctx, runs, x, y);
+  drawRuns(on, runs, 0, 0);
+  return (ctx, x, y) => ctx.drawImage(picture, x, y);
 }
 
 export const METALS = {
@@ -206,7 +212,7 @@ export const METALS = {
   dull: { face: ['#6d6673', '#5d5763', '#4a4450', '#3a3541'], lit: '#7d7684', deep: '#262129', edge: '#0b090d' },
 } as const satisfies Record<string, Metal>;
 
-const kept = new Map<string, Forged>();
+const kept = new Map<string, { width: number; draw: ReturnType<typeof stampOf> }>();
 
 /** Draws one line. `y` is the top of the capitals. Everything is made a capital. */
 export function drawForged(ctx: Ctx, text: string, x: number, y: number, { height = 14, align = 'left', metal = METALS.bone, spacing = 1.4 }: ForgeOptions = {}): void {
@@ -216,11 +222,11 @@ export function drawForged(ctx: Ctx, text: string, x: number, y: number, { heigh
     const width = widthOf(text, height, spacing);
     const mask = new Mask(width + ROOM * 2, height + ROOM * 2);
     strike(mask, text, height, spacing, ROOM, ROOM);
-    made = { width, runs: shade(mask, metal, ROOM, height) };
+    made = { width, draw: stampOf(shade(mask, metal, ROOM, height), mask.width, mask.height) };
     // Numbers that climb would fill it for ever.
     if (kept.size > 200) kept.clear();
     kept.set(key, made);
   }
   const left = Math.round(align === 'left' ? x : align === 'center' ? x - made.width / 2 : x - made.width);
-  drawRuns(ctx, made.runs, left - ROOM, Math.round(y) - ROOM);
+  made.draw(ctx, left - ROOM, Math.round(y) - ROOM);
 }

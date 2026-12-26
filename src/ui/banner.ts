@@ -1,6 +1,6 @@
 // The large words across the middle, one after another.
 import { VIEW } from '../data/tuning';
-import { drawForged, METALS, type Metal } from '../render/forge';
+import { drawForged, measureForged, METALS, type Metal } from '../render/forge';
 import type { Ctx } from '../render/types';
 import { clamp01, MIDDLE } from './kit';
 
@@ -12,6 +12,7 @@ export interface Banner {
 const COMES = 20;
 const STAYS = 80;
 const GOES = 60;
+const WIDEST = 330;
 
 /** A dark band with words on it. `strength` is 0 to 1. */
 export function drawBand(ctx: Ctx, { text, metal }: Banner, y: number, strength: number, height = 30): void {
@@ -22,8 +23,11 @@ export function drawBand(ctx: Ctx, { text, metal }: Banner, y: number, strength:
     const half = height / 2 + 14 - i * 2;
     ctx.fillRect(0, Math.round(middle - half), VIEW.width, Math.round(half * 2));
   }
+  // Long words are smaller, so that they stay clear of the sides.
+  const spacing = 2.4;
+  const fits = Math.min(height, Math.floor((height * WIDEST) / measureForged(text, { height, spacing })));
   ctx.globalAlpha = strength;
-  drawForged(ctx, text, MIDDLE, y, { align: 'center', height, metal, spacing: 2.4 });
+  drawForged(ctx, text, MIDDLE, Math.round(middle - fits / 2), { align: 'center', height: fits, metal, spacing });
   ctx.globalAlpha = 1;
 }
 

@@ -103,11 +103,17 @@ function drawHalf(ctx: Ctx, half: 'left' | 'right', x: number, y: number): void 
 function drawPad(ctx: Ctx, x: number, y: number): void {
   const body = '#6d6673';
   const dark = '#262129';
-  for (let dy = -14; dy < 20; dy++) {
-    const half = dy < 8 ? Math.round(34 + 6 * Math.sin(((dy + 14) / 22) * 1.6)) : 40 - (dy - 8);
-    ctx.fillStyle = dy < -12 ? PALETTE.mist : body;
-    if (dy < 8) ctx.fillRect(x - half, y + dy, half * 2, 1);
-    else for (const side of [-1, 1]) ctx.fillRect(side < 0 ? x - half : x + half - 16, y + dy, 16, 1);
+  // Two grips and what joins them, once a pixel up for the light on top.
+  for (const [colour, up] of [[PALETTE.mist, 1], [body, 0]] as const) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x - 24, y - 15 - up, 48, 20);
+    for (const side of [-1, 1]) {
+      for (let dy = -15; dy < 22; dy++) {
+        const half = dy < 2 ? Math.round(Math.sqrt(17 ** 2 - (dy - 2) ** 2)) : Math.round(17 - (dy - 2) * 0.55);
+        const middle = x + side * (24 + Math.max(0, dy - 2) * 0.45);
+        ctx.fillRect(Math.round(middle - half), y + dy - up, half * 2, 1);
+      }
+    }
   }
   ctx.fillStyle = dark;
   ctx.fillRect(x - 26, y - 5, 12, 4);

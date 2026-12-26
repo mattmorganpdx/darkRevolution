@@ -7,6 +7,7 @@ import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
+import { playerOf } from '../sim';
 import type { SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
@@ -19,6 +20,7 @@ const BARS = { health: 108, stamina: 84, faith: 84 };
 /** Steps the arrow shows for, unless the road scrolls on first. */
 const GO_STEPS = 260;
 const JOIN_STEPS = 900;
+const WINDED_STEPS = 28;
 
 /** What a bar showed a moment ago, so that a loss is seen going. */
 interface Lag {
@@ -32,6 +34,8 @@ export function createHud() {
   let lags = new Map<string, Lag>();
   /** Steps since each player's combo last grew. */
   let grew: number[] = [];
+  /** Steps since each player last wanted stamina they did not have. */
+  let winded: number[] = [];
   let go: { step: number; from: number } | null = null;
 
   const lagOf = (key: string, now: number) => {
@@ -52,6 +56,7 @@ export function createHud() {
       banners.clear();
       lags = new Map();
       grew = [];
+      winded = [];
       go = null;
       time = 0;
     },
@@ -60,6 +65,11 @@ export function createHud() {
         case 'comboChanged':
           grew[event.player] = 0;
           break;
+        case 'winded': {
+          const player = playerOf(state, event.who);
+          if (player >= 0) winded[player] = 0;
+          break;
+        }
         case 'screenUnlocked':
           go = { step: 0, from: state.stage.scroll };
           break;
@@ -89,6 +99,7 @@ export function createHud() {
       time++;
       banners.step();
       grew = state.players.map((_, player) => (grew[player] ?? 99) + 1);
+      winded = state.players.map((_, player) => (winded[player] ?? 99) + 1);
       if (go && (++go.step > GO_STEPS || state.stage.locked || state.stage.scroll > go.from + 80)) go = null;
       state.players.forEach((_, player) => {
         const read = readPlayer(state, player);
@@ -100,11 +111,12 @@ export function createHud() {
     draw(game: Game, ctx: Ctx) {
       const { state, options } = game;
       if (!state) return;
-      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99 }));
+      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS }));
       if (!game.hasPlayer(1) && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
       drawMiddle(ctx, state);
       const boss = bossOf(state);
       if (boss) drawBoss(ctx, boss, lagOf(`boss${boss.id}`, boss.health).at);
+      if (game.phase !== 'stage') return;
       if (go) drawGo(ctx, go.step, options);
       banners.draw(ctx);
     },
@@ -138,7 +150,7 @@ const LOW = ['#ff9a86', '#e05548', '#c03c3e', '#a8323a', '#a8323a', '#7c2030'];
 const STAMINA = ['#e8e0a0', '#b9a94e', '#8d7f36'];
 const FAITH = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
 
-function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew }: { time: number; lag: number; grew: number }): void {
+function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded }: { time: number; lag: number; grew: number; winded: boolean }): void {
   const { state, options } = game;
   const read = readPlayer(state!, player);
   if (!read) return;
@@ -154,7 +166,7 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew }: {
 
   const low = read.health > 0 && read.health <= 0.3;
   bar(ctx, from(inner, BARS.health), 14, BARS.health, read.health, { rows: low && blink ? LOW : HEALTH[slot.colour], lag, flip });
-  bar(ctx, from(inner, BARS.stamina), 23, BARS.stamina, read.stamina, { rows: STAMINA, flip });
+  bar(ctx, from(inner, BARS.stamina), 23, BARS.stamina, read.stamina, { rows: STAMINA, back: winded && (options.lessFlashing || Math.floor(time / 4) % 2 === 0) ? '#e05548' : undefined, flip });
   const full = read.faith >= 1;
   bar(ctx, from(inner, BARS.faith), 29, BARS.faith, read.faith, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : FAITH, back: '#2b2320', flip });
   for (let i = 0; i < Math.max(3, read.flasks); i++) drawFlask(ctx, from(inner + BARS.stamina + 4 + i * 7, 6), 24, i < read.flasks);
@@ -171,7 +183,7 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew }: {
     : null;
   if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: PALETTE.gold, lit: blink });
 
-  drawCombo(ctx, read.combo, grew, flip, options, time);
+  if (game.phase === 'stage') drawCombo(ctx, read.combo, grew, flip, options, time);
 }
 
 function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], from: (x: number, width: number) => number): void {
@@ -194,7 +206,7 @@ function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: stri
     const width = small.width + 4;
     const at = wide + 3 + (next ? 0 : width + key + 6);
     slot(from(at, width), width, small.height + 2, next ? PALETTE.mist : '#3a3541', top + 4);
-    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', !next);
+    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', { dull: !next });
     if (next) drawKey(ctx, label, from(at + width + 2, key), top + 5);
   });
 }

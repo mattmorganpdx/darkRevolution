@@ -2,7 +2,7 @@ import { difficulties } from '../../data/difficulties';
 import { stages } from '../../data/stages';
 import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
-import { drawForged, METALS } from '../../render/forge';
+import { drawForged, measureForged, METALS } from '../../render/forge';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import { drawBand } from '../banner';
 import { drawFace, drawWeapon } from '../icons';
@@ -18,9 +18,7 @@ export const results = (): Screen => {
   return {
     phase: 'results',
     enter(game) {
-      // The next one up, for somebody who has just done this one.
-      const done = difficulties.all.findIndex((d) => d.id === game.state?.difficulty);
-      picked = Math.min(difficulties.all.length - 1, done + 1);
+      picked = Math.max(0, difficulties.all.findIndex((d) => d.id === game.state?.difficulty));
       time = 0;
     },
     input(game, menu) {
@@ -66,7 +64,13 @@ export const results = (): Screen => {
         drawText(ctx, `Liked the ${weapons.get(who.weapon).name} best`, left + 54, 164, { colour: PALETTE.mist });
       });
       line(ctx, 'The road goes on.', 194, PALETTE.gold);
-      ITEMS.forEach((item, i) => choices(ctx, [item], i === picked ? 0 : 1, 216, { x: MIDDLE + (i - 1) * 156 + (i === 2 ? -30 : 0), height: 12 }));
+      const widths = ITEMS.map((item) => measureForged(item, { height: 12 }));
+      const gap = 42;
+      let at = MIDDLE - (widths.reduce((a, b) => a + b, 0) + gap * (ITEMS.length - 1)) / 2;
+      ITEMS.forEach((item, i) => {
+        choices(ctx, [item], i === picked ? 0 : 1, 216, { x: Math.round(at + widths[i] / 2), height: 12 });
+        at += widths[i] + gap;
+      });
       footer(game, ctx, { choose: 'left and right' });
     },
   };

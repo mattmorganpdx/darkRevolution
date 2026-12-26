@@ -76,10 +76,11 @@ export function drawPrompt(ctx: Ctx, parts: Prompt, x: number, y: number, { alig
 }
 
 /** The line at the foot of every menu that says what the keys do. */
-export function footer(game: Game, ctx: Ctx, { choose, confirm = 'choose', back }: { choose?: 'up and down' | 'left and right'; confirm?: string | null; back?: string }): void {
+export function footer(game: Game, ctx: Ctx, { choose, change = false, confirm = 'choose', back }: { choose?: 'up and down' | 'left and right'; change?: boolean; confirm?: string | null; back?: string }): void {
   const arrows = choose === 'left and right' ? '←→' : '↑↓';
   const parts: Array<string | { key: string }> = [];
   if (choose) parts.push({ key: arrows }, 'move ');
+  if (change) parts.push({ key: '←→' }, 'change ');
   if (confirm) parts.push({ key: game.label('confirm') }, `${confirm} `);
   if (back) parts.push({ key: game.label('back') }, back);
   drawPrompt(ctx, parts, MIDDLE, 253, { align: 'center', colour: PALETTE.mist });

@@ -43,8 +43,8 @@ export const chooseClass = (): Screen => {
       drawParagraph(ctx, cls.power.about, 120, y + 20, wide, { colour: PALETTE.bone });
       drawText(ctx, 'Good friend', 34, 186, { colour: PALETTE.gold });
       drawParagraph(ctx, cls.knack.about, 34, 198, 226, { colour: PALETTE.bone });
-      for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 188, i);
-      drawText(ctx, 'More will come.', 374, 218, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
+      for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 170, i);
+      drawText(ctx, 'More will come.', 374, 229, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
       footer(game, ctx, { back: 'back' });
     },
   };

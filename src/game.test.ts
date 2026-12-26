@@ -91,7 +91,7 @@ it('gets up after a fall, and shows the results at the end of the road', () => {
   expect(game.phase).toBe('results');
   expect(game.save.best['yard:squire'].time).toBe(game.results()!.time);
   run(60);
-  press({ right: true });
+  press({ left: true });
   press({ confirm: true });
   expect(game.phase).toBe('title');
 });

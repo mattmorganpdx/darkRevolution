@@ -38,13 +38,13 @@ const WEAPONS: Record<string, { large: Rects; small: Rects }> = {
 
 export const WEAPON_SIZE = { large: { width: 48, height: 20 }, small: { width: 26, height: 12 } };
 
-/** A weapon lying along the picture, its point to the right. `x`, `y` is the top left corner of `WEAPON_SIZE`. */
-export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'large' | 'small', dull = false): void {
+/** A weapon lying along the picture, its point to the right, or to the left if flipped. `x`, `y` is the top left corner of `WEAPON_SIZE`. */
+export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'large' | 'small', { dull = false, flip = false, scale = 1 } = {}): void {
   const middle = size === 'large' ? 10 : 6;
   const colours = dull ? DULL : BRIGHT;
   for (const [colour, rx, ry, width, height] of WEAPONS[id]?.[size] ?? []) {
     ctx.fillStyle = colours[colour];
-    ctx.fillRect(x + rx, y + middle + ry, width, height);
+    ctx.fillRect(x + (flip ? WEAPON_SIZE[size].width - rx - width : rx) * scale, y + (middle + ry) * scale, width * scale, height * scale);
   }
 }
 
