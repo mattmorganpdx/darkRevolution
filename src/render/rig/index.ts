@@ -1,12 +1,8 @@
 import { registry } from '../../core/registry';
-import { PALETTE } from '../palette';
-import { boxRig } from './box';
+import { blade, knifer } from './blackbones';
+import { dummy } from './dummy';
+import { elf } from './elf';
+import { grusk } from './grusk';
 import type { RigEntry } from './types';
 
-export const rigs = registry<RigEntry>('rig', [
-  boxRig('elf', PALETTE.green),
-  boxRig('dummy', PALETTE.gold),
-  boxRig('knifer', PALETTE.ash, 24),
-  boxRig('blade', PALETTE.mist, 40),
-  boxRig('grusk', PALETTE.dusk, 80),
-]);
+export const rigs = registry<RigEntry>('rig', [elf, dummy, knifer, blade, grusk]);

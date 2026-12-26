@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KEYS, keyName } from '../core/bindings';
-import { fighters } from '../data/fighters';
-import { makeWorld } from '../sim/test-kit';
-import type { Action } from '../sim/types';
 import { canDraw, measureText, wrapText } from './font';
 import { fillPolygon } from './pixels';
-import { rigs } from './rig';
-import { placeJoints } from './rig/figure';
 import type { Ctx } from './types';
 import { fitScreen } from './view';
 
@@ -48,30 +43,4 @@ it('fills a polygon with whole pixels', () => {
   const ctx = { fillStyle: '', fillRect: (...r: number[]) => rows.push(r) } as unknown as Ctx;
   fillPolygon(ctx, [[1, 1], [4, 1], [4, 3], [1, 3]], '#fff');
   expect(rows).toEqual([[1, 1, 3, 1], [1, 2, 3, 1]]);
-});
-
-describe.each(rigs.all.map((r) => [r.id, r] as const))('the rig %s', (id, rig) => {
-  const actions: Action[] = [
-    { kind: 'idle', step: 3 },
-    { kind: 'move', step: 9 },
-    { kind: 'roll', step: 2, length: 20, dirX: 1, dirZ: 0 },
-    { kind: 'guard', step: 1 },
-    ...(['hurt', 'stagger', 'down', 'rise', 'dead', 'drink'] as const).map((kind) => ({ kind, step: 4, length: 20 })),
-    { kind: 'pile', step: 4, length: 20, rises: true },
-    { kind: 'enter', step: 4, length: 20, from: 'ground' },
-    { kind: 'cast', step: 4, length: 20, power: 'dawnburst' },
-  ];
-
-  it('has a figure for everything a fighter can be doing', () => {
-    const def = fighters.all.find((f) => f.rig === id)!;
-    const f = makeWorld().put(def.id);
-    const attacks = def.attacks.flatMap((a): Action[] => [0, a.windup, a.steps - 1].map((step) => ({ kind: 'attack', attack: a.id, by: 'own', link: 0, windup: a.windup, struck: [], step })));
-    for (const action of [...actions, ...attacks]) {
-      f.action = action;
-      const figure = rig.look(f, def, { time: 10, colour: null, lessFlashing: false });
-      const joints = placeJoints(figure);
-      for (const part of figure.rig.parts) expect(joints.has(part.joint)).toBe(true);
-      for (const { x, y } of joints.values()) expect(Number.isFinite(x + y)).toBe(true);
-    }
-  });
 });

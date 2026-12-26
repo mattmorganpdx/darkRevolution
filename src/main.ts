@@ -32,8 +32,9 @@ const game = createGame({
 if (flags.stage) game.draft.stage = flags.stage;
 if (flags.difficulty) game.draft.difficulty = flags.difficulty;
 if (flags.players === 2) game.join('keys');
-if (flags.scene) {
-  game.show(scenes.get(flags.scene).make());
+const scene = flags.scene ? scenes.get(flags.scene) : null;
+if (scene) {
+  game.show(scene.make());
 } else if (flags.start) game.startStage();
 
 if (flags.probe) {
@@ -41,4 +42,9 @@ if (flags.probe) {
   Object.assign(window, { darkRevolution: () => ({ phase: game.phase, state: structuredClone(game.state), draft: structuredClone(game.draft) }) });
 }
 const still = !!flags.scene && !flags.live;
-startLoop(still ? () => {} : game.update, game.draw);
+startLoop(still || scene?.paint ? () => {} : game.update, scene?.paint ? () => scene.paint!(ctx, flags.live) : game.draw);
+if (scene?.press) {
+  addEventListener('keydown', (e) => {
+    if (scene.press!(e.code)) e.preventDefault();
+  });
+}
