@@ -7,9 +7,27 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm dev`: dev server
 - `pnpm check`: typecheck, tests, build, download budget. Must pass before a PR.
 - `pnpm test`: vitest only
-- `pnpm shot`: screenshots of the built game in headless Chrome
+- `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
 - `pnpm e2e`: the built game played by keyboard in headless Chrome
-- `pnpm balance`: bots play the stage in Node
+- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`
+
+Switches in the address (`src/core/flags.ts`), in the dev server and the built game: `?stage=ID`, `?seed=N`, `?difficulty=ID`, `?players=2`, `?start` (past the menus), `?debug` (hit and hurt boxes), `?scene=ID` (a named state, held still; `&live` lets it go on), `?probe` (`window.darkRevolution()` gives a copy of the state).
+
+## Where to add things
+
+Each is a file, and a line in the `index.ts` beside it:
+
+| Thing | Where |
+|---|---|
+| Weapon, enemy, class, stage | `src/data/weapons`, `fighters`, `classes`, `stages`. Attacks are found through their weapon or fighter |
+| What a fighter does in an action (roll, guard, pile) | `src/sim/actions`. What a button begins is in `src/sim/commands.ts` |
+| A rule over the whole road (combo, falling, encounters) | `src/sim/systems`. They run in the order listed |
+| An enemy's mind | `src/sim/ai` |
+| A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx` |
+| A screen, a sound, a bot | `src/ui/screens`, `src/audio/cues.ts`, `src/bots` |
+| A state to take a picture of | `src/testing/scenes` |
+
+Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is still a stand-in says `PLACEHOLDER`: search for it.
 
 ## Rules
 
@@ -17,6 +35,7 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - No gore. Bones scatter, monsters fall. Text is short and plain enough for a nine-year-old to read aloud.
 - `src/sim`, `src/data` and `src/bots` are pure: no DOM, no `window`, no `Date`, no `Math.random`. Randomness comes from `src/core/rng.ts`. They are unit-tested in Node.
 - The sim steps 60 times a second. One input frame per player goes in, the state is mutated, a list of events comes out. `src/render`, `src/ui` and `src/audio` read state and events and never mutate sim state.
+- All text is drawn on the canvas with `src/render/font.ts`. No DOM text over the picture.
 - Sim state must be plain JSON: no classes, Maps, Sets or functions.
 - Enemies and bots produce the same input frames a player does, or call the same actions. Nothing may reach round the fighter's own rules.
 - What an attack hits is data in `src/data` (steps and boxes). Poses in `src/render` are drawn to match; they never decide a hit.

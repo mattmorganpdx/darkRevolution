@@ -1,0 +1,39 @@
+// Switches in the address, for development and for the browser scripts. They work in the built game too.
+//   ?stage=ID         which stage
+//   ?seed=N           the same luck every time
+//   ?difficulty=ID    squire or knight
+//   ?players=2        with a second player
+//   ?start            straight into the stage, past the menus
+//   ?debug            hit boxes and hurt boxes
+//   ?scene=ID         a named state from src/testing/scenes, held still
+//   ?live             lets a scene go on
+//   ?probe            window.darkRevolution gives a copy of the game's state, for scripts
+
+export interface Flags {
+  stage: string | null;
+  seed: number | null;
+  difficulty: string | null;
+  players: 1 | 2;
+  start: boolean;
+  debug: boolean;
+  scene: string | null;
+  live: boolean;
+  probe: boolean;
+}
+
+export function readFlags(search: string): Flags {
+  const query = new URLSearchParams(search);
+  const on = (name: string) => query.has(name) && query.get(name) !== '0';
+  const seed = query.get('seed');
+  return {
+    stage: query.get('stage'),
+    seed: seed !== null && Number.isInteger(Number(seed)) ? Number(seed) : null,
+    difficulty: query.get('difficulty'),
+    players: query.get('players') === '2' ? 2 : 1,
+    start: on('start'),
+    debug: on('debug'),
+    scene: query.get('scene'),
+    live: on('live'),
+    probe: on('probe'),
+  };
+}

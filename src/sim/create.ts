@@ -1,0 +1,112 @@
+import { NO_INPUT } from '../core/types';
+import { rngOf } from '../core/rng';
+import { classes } from '../data/classes';
+import { difficulties } from '../data/difficulties';
+import { stages } from '../data/stages';
+import { things } from '../data/things';
+import { PLAYERS, ROAD, VIEW } from '../data/tuning';
+import { addFighter, at, elfOf, idle, isAlive } from './fighter';
+import { fighters } from '../data/fighters';
+import type { PlayerSetup, PlayerSlot, SimEvent, SimSetup, SimState, World } from './types';
+
+/** What the rules need besides the state. `events` gets what they say. */
+export function worldOf(state: SimState, events: SimEvent[]): World {
+  return { state, stage: stages.get(state.stage.id), difficulty: difficulties.get(state.difficulty), rng: rngOf(state), emit: (event) => void events.push(event) };
+}
+
+const emptySlot = (player: number): PlayerSlot => ({
+  joined: false, fighter: null, name: PLAYERS.names[player], cls: classes.all[0].id, colour: player, fallen: false, raising: 0,
+  faith: 0, flasks: PLAYERS.flasks, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
+});
+
+/** Begins a game. The same setup and the same inputs give the same game to the last bit. */
+export function createSim(setup: SimSetup): SimState {
+  const stage = stages.get(setup.stage);
+  const state: SimState = {
+    step: 0,
+    rng: setup.seed | 0,
+    nextId: 1,
+    difficulty: setup.difficulty,
+    hold: 0,
+    fighters: [],
+    players: Array.from({ length: PLAYERS.most }, (_, player) => emptySlot(player)),
+    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null },
+    things: [],
+    pickups: [],
+    sparks: setup.sparks ?? 0,
+    flame: null,
+    combo: { count: 0, left: 0, best: 0 },
+    getUps: difficulties.get(setup.difficulty).getUps,
+    outcome: 'playing',
+  };
+  for (const { thing, x, z, holds } of stage.things) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
+  if (setup.beacon) {
+    const x = stage.beacons.find((b) => b.id === setup.beacon)?.x;
+    if (x === undefined) throw new Error(`No Beacon "${setup.beacon}" in ${stage.id}`);
+    state.stage.beacon = setup.beacon;
+    state.stage.lit = stage.beacons.filter((b) => b.x <= x).map((b) => b.id);
+  }
+  resetRoad(state);
+  setup.players.forEach((who, player) => who && joinPlayer(state, player, who));
+  return state;
+}
+
+const restartX = (state: SimState): number => {
+  const stage = stages.get(state.stage.id);
+  return stage.beacons.find((b) => b.id === state.stage.beacon)?.x ?? stage.start;
+};
+
+/** The road as it is when the players set out from the last Beacon: nobody on it but them, and what comes after it still to come. */
+function resetRoad(state: SimState): void {
+  const stage = stages.get(state.stage.id);
+  const x = restartX(state);
+  state.fighters = state.fighters.filter((f) => f.team === 'elves');
+  state.stage.scroll = Math.max(0, Math.min(x - ROAD.lead, stage.length - VIEW.width));
+  state.stage.locked = false;
+  state.stage.encounter = null;
+  // Those that lock the screen before the players could be here are behind them.
+  state.stage.cleared = state.stage.beacon ? stage.encounters.filter((e) => e.at < state.stage.scroll).map((e) => e.id) : [];
+}
+
+const startZ = (player: number) => ROAD.depth / 2 + (player === 0 ? 0.5 : -0.5) * PLAYERS.apart;
+
+/** A player comes in, beside the other if there is one. Call it between steps. Gives back what happened, as `step` does. */
+export function joinPlayer(state: SimState, player: number, who: PlayerSetup): SimEvent[] {
+  const slot = state.players[player];
+  if (!slot || slot.joined) return [];
+  const events: SimEvent[] = [];
+  const other = state.players.map((_, i) => elfOf(state, i)).find((f) => f && isAlive(f));
+  const elf = addFighter(worldOf(state, events), 'elf', 'elves', { x: other?.x ?? restartX(state), z: startZ(player), facing: other?.facing ?? 1 });
+  // Players' elves come first, in order.
+  state.fighters.pop();
+  state.fighters.splice(state.players.slice(0, player).filter((p) => p.joined).length, 0, elf);
+  state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player };
+  events.push({ type: 'playerJoined', player });
+  return events;
+}
+
+/** A player goes, and their elf with them. The last one cannot. */
+export function leavePlayer(state: SimState, player: number): SimEvent[] {
+  const slot = state.players[player];
+  if (!slot?.joined || state.players.filter((p) => p.joined).length < 2) return [];
+  state.fighters = state.fighters.filter((f) => f.id !== slot.fighter);
+  state.players[player] = emptySlot(player);
+  return [{ type: 'playerLeft', player }];
+}
+
+/** After a fall: everybody stands at the last Beacon again, and what comes after it is as it was. Goes on from `outcome: 'fallen'`. */
+export function returnToBeacon(state: SimState): SimEvent[] {
+  resetRoad(state);
+  state.hold = 0;
+  state.combo.count = state.combo.left = 0;
+  state.getUps = difficulties.get(state.difficulty).getUps;
+  state.outcome = 'playing';
+  state.players.forEach((slot, player) => {
+    const elf = elfOf(state, player);
+    if (!elf) return;
+    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, poise: fighters.get(elf.def).poise, waiting: null });
+    idle(elf);
+    Object.assign(slot, { fallen: false, raising: 0, flasks: PLAYERS.flasks });
+  });
+  return [{ type: 'returnedToBeacon', beacon: state.stage.beacon }];
+}

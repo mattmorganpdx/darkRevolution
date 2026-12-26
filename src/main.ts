@@ -1,0 +1,45 @@
+import { createAudio } from './audio/engine';
+import type { GameEvent } from './audio/types';
+import { createBus } from './core/bus';
+import { readFlags } from './core/flags';
+import { createInput } from './core/input';
+import { startLoop } from './core/loop';
+import { openStore } from './core/storage';
+import { createGame } from './game';
+import { setUpCanvas } from './render/canvas';
+import { createRenderer } from './render/renderer';
+import { scenes } from './testing/scenes';
+
+const flags = readFlags(location.search);
+const ctx = setUpCanvas(document.querySelector<HTMLCanvasElement>('#game')!);
+const bus = createBus<GameEvent>();
+const audio = createAudio(bus, () => game.options);
+const input = createInput(window, {
+  inStage: () => game.phase === 'stage',
+  lostFocus: () => game.phase === 'stage' && !flags.scene && game.go('paused'),
+  firstPress: () => audio.start(),
+});
+const game = createGame({
+  ctx,
+  renderer: createRenderer(ctx, { debug: flags.debug }),
+  input,
+  audio,
+  bus,
+  store: openStore(),
+  seed: () => flags.seed ?? Math.floor(Math.random() * 2 ** 31),
+});
+
+if (flags.stage) game.draft.stage = flags.stage;
+if (flags.difficulty) game.draft.difficulty = flags.difficulty;
+if (flags.players === 2) game.join('keys');
+if (flags.scene) {
+  const { phase, state = null, events } = scenes.get(flags.scene).make();
+  game.show(phase, state, events);
+} else if (flags.start) game.startStage();
+
+if (flags.probe) {
+  // A copy, so that nothing outside can change the game.
+  Object.assign(window, { darkRevolution: () => ({ phase: game.phase, state: structuredClone(game.state), draft: structuredClone(game.draft) }) });
+}
+const still = !!flags.scene && !flags.live;
+startLoop(still ? () => {} : game.update, game.draw);
