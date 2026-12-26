@@ -87,6 +87,7 @@ All three are carried from the start. The one in hand is drawn in the elf's hand
 
 - Press Swap while standing or moving and the next weapon is in hand at once.
 - Press Swap during an attack, from the moment it could hit, and the elf goes straight into a **swap strike** with the next weapon, with no pause between. Each weapon has its own: the sword comes in with a rising cut, the Twinhead with a spinning axe blow, the spear with a long lunge.
+- A swap strike cannot follow a swap strike: Swap pressed during one changes weapon when it ends. So there is always a hit of the chain between two of them.
 - A swap strike costs no stamina, gives a little back, hits harder than a light attack, and keeps the combo going. After it, that weapon's light chain goes on from its second hit.
 - The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. Each player has their own; Sparks are shared. The longer it is, the more Faith and Sparks each hit gives. So the best way to fight is to keep changing weapons.
 - The order is sword, Twinhead, spear, and round again. Solo there is also a key for the other direction.
@@ -157,7 +158,7 @@ A road through a village the Crown burned, at dusk, ending at a toll gate. About
 | **The edge of the wood** | Nothing to fight. A sign per action: move, attack, the other attack, roll. A straw toll-dummy to hit, which shows the combo counter and the swap strike |
 | **First houses** | Knifers, two at a time, then three. Barrels and crates to break, with Sparks and a flask in them |
 | **The well** | Blades for the first time: one alone, so its guard can be learned, then two with a Knifer |
-| **The Beacon** | A cold Beacon in the village square. Lighting it is the checkpoint |
+| **The Beacon** | A cold Beacon in the village square. Stand by it and press Light to kindle it: that is the checkpoint |
 | **The burned mill** | The big fight: waves from both sides, mixed, and piles that get up again. The place to learn Dawnburst |
 | **The toll road** | A short walk with nothing on it but the gate getting bigger. Coins nailed to posts. A second, small Beacon just before the gate |
 | **The Tollgate** | Grusk and his three |
