@@ -37,7 +37,7 @@ const metals = (by: number): Metals => {
 };
 const BRIGHT = metals(1);
 /** On the back and the hip, so that the one in hand stands out. */
-const DULL = metals(0.52);
+const DULL = metals(0.6);
 
 const all = (colour: string): Metals => {
   const one = ink(colour);
@@ -57,6 +57,8 @@ export interface WeaponArt {
   /** The line of it that sweeps. For a two-sided head, on the side of the edge; `back` is the other. */
   sweep: readonly [Vec, Vec];
   back?: { striking: readonly Vec[]; sweep: readonly [Vec, Vec] };
+  /** The line of it that leaves a trail when it goes all the way round: across it, so that the trail is a ribbon. */
+  round?: readonly [Vec, Vec];
   /** How far along its point is. */
   tip: number;
 }
@@ -66,13 +68,13 @@ const mirror = (half: readonly Vec[]): Vec[] => [...half, ...half.toReversed().m
 /** The lower half of a blade, for its bevel. */
 const lower = (half: readonly Vec[]): Vec[] => [...half, [half.at(-1)![0], 0], [half[0][0], 0]];
 
-const SWORD_HALF: readonly Vec[] = [[3, 2.9], [28, 2.5], [33, 1.9], [38, 0]];
+const SWORD_HALF: readonly Vec[] = [[3, 2.6], [27, 2.4], [30, 1.7], [34, 0]];
 const SWORD_BLADE = mirror(SWORD_HALF);
 export const sword: WeaponArt = {
   id: 'sword',
-  tip: 38,
+  tip: 34,
   striking: SWORD_BLADE,
-  sweep: [[6, 0], [38, 0]],
+  sweep: [[4, 0], [34, 0]],
   paint(plate, at, m) {
     plate.line(at(-7, 0), at(2, 0), m.leather, 2);
     plate.disc(at(-8.5, 0), 2.1, m.brass);
@@ -80,7 +82,7 @@ export const sword: WeaponArt = {
     // The fuller: a groove down the middle that stops short of the point.
     plate.inlay(() => {
       plate.polygon(lower(SWORD_HALF).map(([u, v]) => at(u, v)), m.shadow);
-      plate.line(at(5, 0), at(25, 0), m.groove);
+      plate.line(at(5, 0), at(22, 0), m.groove);
     });
     plate.polygon(([[1, -7], [4.4, -7.4], [3.6, 0], [4.4, 7.4], [1, 7]] as Vec[]).map(([u, v]) => at(u, v)), m.brass);
   },
@@ -93,8 +95,9 @@ export const twinhead: WeaponArt = {
   id: 'twinhead',
   tip: 42,
   striking: AXE_BLADE,
-  sweep: [[22, 9], [43, 14]],
-  back: { striking: HAMMER, sweep: [[27, -8], [41, -8]] },
+  sweep: [[16, 8], [43, 14]],
+  round: [[36, -8], [36, 16.5]],
+  back: { striking: HAMMER, sweep: [[17, -8], [41, -10]] },
   paint(plate, at, m) {
     const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
     plate.line(at(-17, 0), at(40, 0), m.wood, 2);
@@ -123,6 +126,7 @@ export const spear: WeaponArt = {
   tip: 60,
   striking: LEAF,
   sweep: [[36, 0], [60, 0]],
+  round: [[50, -4], [50, 4]],
   paint(plate, at, m) {
     plate.line(at(-32, 0), at(37, 0), m.wood, 2);
     plate.inlay(() => {

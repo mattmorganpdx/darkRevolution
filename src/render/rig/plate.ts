@@ -20,15 +20,27 @@ interface InkDef {
   air: boolean;
 }
 
-const inks: InkDef[] = [{ base: '', light: '', dark: '', rim: '', lined: false, air: true }];
+const inks: InkDef[] = [];
+/** The same as `air` and `lined` in `inks`, where they are looked up for every pixel. */
+const MOST = 256;
+const solid = new Uint8Array(MOST);
+const lined = new Uint8Array(MOST);
 
-/** An ink with its shades. Shades left out are the plain colour. */
-export function ink(base: string, { light = base, dark = base, rim, lined = true }: Partial<Omit<InkDef, 'base' | 'air'>> = {}): Ink {
-  return inks.push({ base, light, dark, rim: rim ?? light, lined, air: false }) - 1;
+function add(def: InkDef): Ink {
+  const id = inks.push(def) - 1;
+  if (id >= MOST) throw new Error(`More than ${MOST} inks: a plate keeps them in a byte`);
+  solid[id] = def.air ? 0 : 1;
+  lined[id] = def.lined ? 1 : 0;
+  return id;
 }
 
+/** An ink with its shades. Shades left out are the plain colour. */
+export const ink = (base: string, { light = base, dark = base, rim = light, lined: line = true }: Partial<Omit<InkDef, 'base' | 'air'>> = {}): Ink => add({ base, light, dark, rim, lined: line, air: false });
+
 /** Something see-through that the light passes. */
-export const airInk = (colour: string): Ink => inks.push({ base: colour, light: colour, dark: colour, rim: colour, lined: false, air: true }) - 1;
+export const airInk = (colour: string): Ink => add({ base: colour, light: colour, dark: colour, rim: colour, lined: false, air: true });
+// Nothing at all is the first.
+airInk('');
 
 /** The same colour, `by` as bright. */
 export function shade(hex: string, by: number): string {
@@ -53,8 +65,8 @@ export interface Finish {
 export interface Plate {
   /** Wipes it. `scale` is pixels to a unit of the figure. */
   begin(facing: -1 | 1, scale?: number): void;
-  /** Turns what comes next about the upright through `x`: 1 as it is, 0 edge on, -1 facing the other way. */
-  squash(x: number, by: number): void;
+  /** Moves every point of what comes next. Null to stop. */
+  bend(how: ((v: Vec) => Vec) | null): void;
   /** Nothing below this height is drawn. */
   floor(y: number | null): void;
   polygon(points: readonly Vec[], ink: Ink): void;
@@ -76,12 +88,13 @@ export function createPlate(): Plate {
   const colour = new Uint8Array(WIDTH * HEIGHT);
   const owner = new Uint16Array(WIDTH * HEIGHT);
   let [left, top, right, bottom] = [WIDTH, HEIGHT, 0, 0];
-  let [facing, scale, turnX, turnBy, lowest] = [1, 1, 0, 1, HEIGHT];
+  let [facing, scale, lowest] = [1, 1, HEIGHT];
+  let how: ((v: Vec) => Vec) | null = null;
   let part = 0;
   let inlaying = false;
   let joined = false;
 
-  const px = (x: number) => FEET.x + facing * scale * (turnX + (x - turnX) * turnBy);
+  const px = (x: number) => FEET.x + facing * scale * x;
   const py = (y: number) => FEET.y - scale * y;
   const next = () => {
     if (!joined && !inlaying) part++;
@@ -93,7 +106,7 @@ export function createPlate(): Plate {
     if (to <= from) return;
     const at = y * WIDTH;
     if (inlaying) {
-      for (let i = at + from; i < at + to; i++) if (colour[i] && !inks[colour[i]].air) colour[i] = c;
+      for (let i = at + from; i < at + to; i++) if (solid[colour[i]]) colour[i] = c;
       return;
     }
     colour.fill(c, at + from, at + to);
@@ -112,12 +125,12 @@ export function createPlate(): Plate {
     begin(way, size = 1) {
       for (let y = Math.max(0, top); y < bottom; y++) colour.fill(0, y * WIDTH + left, y * WIDTH + right);
       [left, top, right, bottom] = [WIDTH, HEIGHT, 0, 0];
-      [facing, scale, turnX, turnBy, lowest] = [way, size, 0, 1, HEIGHT - 1];
+      [facing, scale, lowest] = [way, size, HEIGHT - 1];
+      how = null;
       part = 0;
     },
-    squash(x, by) {
-      turnX = x;
-      turnBy = by;
+    bend(by) {
+      how = by;
     },
     floor(y) {
       lowest = y === null ? HEIGHT - 1 : Math.min(HEIGHT - 1, Math.round(py(y)));
@@ -127,8 +140,9 @@ export function createPlate(): Plate {
       const n = points.length;
       let [low, high] = [Infinity, -Infinity];
       for (let i = 0; i < n; i++) {
-        xs[i] = px(points[i][0]);
-        ys[i] = py(points[i][1]);
+        const [x, y] = how ? how(points[i]) : points[i];
+        xs[i] = px(x);
+        ys[i] = py(y);
         low = Math.min(low, ys[i]);
         high = Math.max(high, ys[i]);
       }
@@ -144,7 +158,8 @@ export function createPlate(): Plate {
     },
     limb(a, b, ra, rb, c) {
       next();
-      const [ax, ay, bx, by] = [px(a[0]), py(a[1]), px(b[0]), py(b[1])];
+      const [p, q] = how ? [how(a), how(b)] : [a, b];
+      const [ax, ay, bx, by] = [px(p[0]), py(p[1]), px(q[0]), py(q[1])];
       const [r0, r1] = [ra * scale, rb * scale];
       const most = Math.max(r0, r1);
       const [dx, dy] = [bx - ax, by - ay];
@@ -170,7 +185,8 @@ export function createPlate(): Plate {
     },
     line(a, b, c, thick = 1) {
       next();
-      const [ax, ay, bx, by] = [px(a[0]), py(a[1]), px(b[0]), py(b[1])];
+      const [p, q] = how ? [how(a), how(b)] : [a, b];
+      const [ax, ay, bx, by] = [px(p[0]), py(p[1]), px(q[0]), py(q[1])];
       const wide = Math.max(1, Math.round(thick * scale));
       const steps = Math.max(1, Math.round(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
       for (let i = 0; i <= steps; i++) {
@@ -195,7 +211,8 @@ export function createPlate(): Plate {
     print(ctx, x, y, { flat, gone = 0 } = {}, zoom = 1) {
       if (right <= left) return;
       const runs = new Map<string, number[]>();
-      const solid = (i: number) => !inks[colour[i]].air;
+      const at = (i: number) => solid[colour[i]];
+      const line = (i: number) => lined[colour[i]];
       for (let v = Math.max(1, top - 1); v < Math.min(HEIGHT - 1, bottom + 1); v++) {
         let from = 0;
         let now = '';
@@ -207,11 +224,11 @@ export function createPlate(): Plate {
             const it = inks[colour[i]];
             if (it.air) {
               is = it.base;
-              if (v < lowest && ((solid(i - 1) && inks[colour[i - 1]].lined) || (solid(i + 1) && inks[colour[i + 1]].lined) || (solid(i - WIDTH) && inks[colour[i - WIDTH]].lined) || (solid(i + WIDTH) && inks[colour[i + WIDTH]].lined))) is = OUTLINE;
+              if (v < lowest && (line(i - 1) || line(i + 1) || line(i - WIDTH) || line(i + WIDTH))) is = OUTLINE;
             } else if (flat) is = flat;
-            else if (!solid(i - WIDTH) || !solid(i + 1)) is = it.rim;
+            else if (!at(i - WIDTH) || !at(i + 1)) is = it.rim;
             else if (owner[i - WIDTH] < owner[i] || owner[i + 1] < owner[i]) is = it.light;
-            else if (!solid(i - 1) || !solid(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = it.dark;
+            else if (!at(i - 1) || !at(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = it.dark;
             else is = it.base;
             if (gone && is && grain(u, v) < gone) is = '';
           }
@@ -229,7 +246,7 @@ export function createPlate(): Plate {
         for (let i = 0; i < list.length; i += 3) ctx.fillRect(x + (list[i] - FEET.x) * zoom, y + (list[i + 1] - FEET.y) * zoom, list[i + 2] * zoom, zoom);
       }
     },
-    solidAt: (x, y) => !inks[colour[(FEET.y - 1 - y) * WIDTH + FEET.x + x]].air,
+    solidAt: (x, y) => !!solid[colour[(FEET.y - 1 - y) * WIDTH + FEET.x + x]],
   };
   return plate;
 }

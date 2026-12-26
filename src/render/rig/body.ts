@@ -134,5 +134,12 @@ export function solve(build: Build, p: Pose): Body {
   };
 }
 
+/** A point of a figure turned about the upright through its hips. What comes round towards the viewer is lower on the picture. */
+export function turned([x, y]: Vec, hips: number, yaw: number): Vec {
+  if (!yaw) return [x, y];
+  const by = x - hips;
+  return [hips + by * Math.cos(yaw * RAD), y - by * Math.sin(yaw * RAD) * 0.25];
+}
+
 /** The ankle, above the sole. */
 export const ANKLE = 2;

@@ -4,7 +4,7 @@ import type { Strike } from '../timing';
 
 /** Hunched, knees bent, a knife low in front and one held back. */
 export const KNIFER: Partial<Pose> = { lean: 22, bend: 20, nod: -24, y: -3, arm: -72, reach: 0.8, aim: 8, off: 8, offReach: 0.85, offAim: 62, nearX: -8, farX: 8 };
-export const KNIFER_WALK: Partial<Pose> = { lean: 32, bend: 18, nod: -30, y: -4, arm: -104, reach: 0.8, aim: -12, off: -40, offReach: 0.8, offAim: 6 };
+export const KNIFER_WALK: Partial<Pose> = { lean: 26, bend: 18, nod: -30, y: -3, arm: -110, reach: 0.85, aim: -24, off: -10, offReach: 0.8, offAim: 40 };
 
 export const KNIFER_STRIKES: Record<string, Strike> = {
   'knifer.cuts': {

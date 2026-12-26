@@ -2,7 +2,7 @@
 import { fighters } from '../../data/fighters';
 import type { Fighter } from '../../sim/types';
 import type { Vec } from '../pixels';
-import { beside, solve, towards, type Body, type Build, type Held } from './body';
+import { beside, solve, towards, turned, type Body, type Build, type Held } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
 import { CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
 import { ink, shade, type Ink, type Plate } from './plate';
@@ -69,8 +69,11 @@ function poseOf(look: Look): Pose {
       const speed = Math.max(1, Math.hypot(f.vx, f.vz * 1.4) || fighters.get(f.def).speed.along);
       return stride(base, (action.step * speed) / 44, 10.5, 6);
     }
-    case 'roll':
-      return keyed(ROLL, stance, t);
+    case 'roll': {
+      const p = keyed(ROLL, stance, t);
+      // Backwards if that is the way he goes.
+      return action.dirX === -f.facing ? { ...p, spin: -p.spin } : p;
+    }
     case 'hurt':
       return keyed(HURT, stance, t);
     case 'stagger':
@@ -102,8 +105,8 @@ function drawing(base: Pose, weapon: string, drawn: number | null): Pose {
 /** Where a weapon hangs while another is in hand: the sword at the hip, the other two across the back. */
 function stowed(id: string, b: Body): Held {
   if (id === 'sword') return { at: beside(b.hips, b.hipTurn, 6, 3), turn: b.hipTurn + 214, long: 0.72, wide: 0.8 };
-  if (id === 'twinhead') return { at: beside(b.neck, b.chestTurn, 4, -15), turn: b.chestTurn + 143, long: 0.7, wide: 0.66 };
-  return { at: beside(b.neck, b.chestTurn, -3, -8), turn: b.chestTurn + 106, long: 0.68, wide: 0.75 };
+  if (id === 'twinhead') return { at: beside(b.neck, b.chestTurn, 6, -20), turn: b.chestTurn + 152, long: 0.68, wide: 0.62 };
+  return { at: beside(b.neck, b.chestTurn, -6, -9), turn: b.chestTurn + 84, long: 0.7, wide: 0.75 };
 }
 
 function paint(plate: Plate, p: Pose, look: Look): void {
@@ -115,13 +118,15 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const art = weaponArt[weapon] ?? weaponArt.sword;
   if (now) paintTrail(plate, BUILD, f, strikeOf(f, now.def.id), stanceOf(f.weapon), art);
 
-  const facing = Math.cos((p.yaw * Math.PI) / 180);
-  plate.squash(b.hips[0], Math.abs(facing) < 0.25 ? 0.25 * Math.sign(facing || 1) : facing);
+  if (p.yaw) plate.bend((v) => turned(v, b.hips[0], p.yaw));
   const lying = Math.abs(p.spin % 360) > 25;
 
-  for (const id of order) if (id !== weapon && id !== 'sword' && weaponArt[id]) paintWeapon(plate, weaponArt[id], stowed(id, b), 'dull');
+  // Drawn in close for a roll.
+  const tucked = (h: Held): Held => (f.action.kind === 'roll' && lying ? { ...h, long: h.long * 0.6 } : h);
+  if (lying && f.action.kind !== 'roll') plate.floor(-3);
+  for (const id of order) if (id !== weapon && id !== 'sword' && weaponArt[id]) paintWeapon(plate, weaponArt[id], tucked(stowed(id, b)), 'dull');
   const casting = f.action.kind === 'cast';
-  const sheen = casting && through(f) > 0.3 ? 'holy' : look.memory.drawn !== null && look.memory.drawn < 3 ? 'flash' : 'bright';
+  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : look.memory.drawn !== null && look.memory.drawn < 3 ? 'flash' : 'bright';
   const behind = p.under > 0.5;
   if (behind) paintWeapon(plate, art, b.weapon, sheen);
 
@@ -133,7 +138,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
 
   paintArm(plate, b, 'farArm', SILVER_FAR, SKIN_FAR, c.lining);
   paintLeg(plate, b.farLeg, HOSE_FAR, BOOT_FAR, p.spin);
-  if (weapon !== 'sword') paintWeapon(plate, weaponArt.sword, stowed('sword', b), 'dull');
+  if (weapon !== 'sword') paintWeapon(plate, weaponArt.sword, tucked(stowed('sword', b)), 'dull');
   paintLeg(plate, b.nearLeg, HOSE, BOOT, p.spin);
 
   // Tunic, belt and breastplate.
@@ -153,7 +158,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   plate.polygon([chest(-6.6, -2.4), chest(-5.8, 1.6), chest(-2, 2.6), chest(3.4, 1.6), chest(4.6, -1.2), chest(0.5, -3.4)], c.cloak);
   const { root, joint } = b.nearArm;
   plate.limb(root, [root[0] + (joint[0] - root[0]) * 0.3, root[1] + (joint[1] - root[1]) * 0.3], 3.1, 2.6, SILVER);
-  plate.squash(0, 1);
+  plate.bend(null);
 }
 
 function paintCloak(plate: Plate, b: Body, c: Cloth, sway: number, wave: number, lying: boolean): void {
@@ -216,7 +221,7 @@ function paintHead(plate: Plate, b: Body, stream: number, lying: boolean): void 
     plate.disc(h(4, 2.8), 0.8, GEM);
   });
   // The ear is what makes him an elf: longer than his face, and over everything.
-  plate.polygon([h(-0.2, -2), h(0.9, 0.8), h(-4, 3), h(-12, 6.4), h(-6, 0.4), h(-2.2, -2.4)], SKIN);
+  plate.polygon([h(-0.2, -2), h(0.9, 0.8), h(-4, 3), h(-13.4, 7), h(-6, 0.4), h(-2.2, -2.4)], SKIN);
   plate.inlay(() => plate.line(h(-1.4, -0.6), h(-6, 2), SKIN_FAR));
 }
 

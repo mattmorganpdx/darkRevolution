@@ -7,7 +7,8 @@
 //   Z               larger
 import { attacks } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
-import { LENGTHS } from '../../data/tuning';
+import { DAWNBURST } from '../../data/classes/cleric';
+import { LENGTHS, ROLL } from '../../data/tuning';
 import { weapons } from '../../data/weapons';
 import { drawLook } from '../../render/fighters';
 import { drawText } from '../../render/font';
@@ -86,13 +87,13 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
     ...(held ? [{ name: 'draw', length: 24, at: (step: number) => ({ action: { kind: 'idle' as const, step }, drawn: step }) }] : []),
     { name: 'move', length: 120, at: (step) => ({ action: { kind: 'move', step }, vx: speed }) },
     ...own.map((a): Animation => ({ name: a.id, length: a.steps, at: (step) => ({ action: attackAt(a.id, step) }) })),
-    ...(held ? [{ name: 'roll', length: LENGTHS.roll, at: (step: number) => ({ action: { kind: 'roll' as const, step, length: LENGTHS.roll, dirX: 1 as const, dirZ: 0 as const }, vx: 2 }) }] : []),
+    ...(held ? [{ name: 'roll', length: ROLL.steps, at: (step: number) => ({ action: { kind: 'roll' as const, step, length: ROLL.steps, dirX: 1 as const, dirZ: 0 as const }, vx: 2 }) }] : []),
     lasting('hurt', LENGTHS.hurt),
     lasting('stagger', LENGTHS.stagger),
     lasting('down', LENGTHS.down),
     lasting('rise', LENGTHS.rise),
     lasting('dead', LENGTHS.dead),
-    ...(held ? [lasting('drink', LENGTHS.drink), { name: 'cast', length: LENGTHS.cast, at: (step: number) => ({ action: { kind: 'cast' as const, step, length: LENGTHS.cast, power: 'dawnburst' } }) }] : []),
+    ...(held ? [lasting('drink', LENGTHS.drink), { name: 'cast', length: DAWNBURST.steps, at: (step: number) => ({ action: { kind: 'cast' as const, step, length: DAWNBURST.steps, power: 'dawnburst' } }) }] : []),
     ...(fighters.get(def).leavesPile
       ? [
           { name: 'guard', length: 60, at: (step: number) => ({ action: { kind: 'guard' as const, step } }) },
@@ -183,11 +184,11 @@ const outlines = page('outlines', (ctx) => {
 
 const plate = createPlate();
 const WEAPONS: Array<[WeaponArt, string, number, number]> = [
-  [sword, 'Sword', 44, 62],
-  [twinhead, 'Twinhead', 98, 128],
-  [spear, 'Spear', 150, 200],
-  [knife, "Knifer's knife", 330, 62],
-  [longsword, "Blade's sword", 290, 128],
+  [sword, 'Sword', 44, 40],
+  [twinhead, 'Twinhead', 98, 110],
+  [spear, 'Spear', 150, 196],
+  [knife, "Knifer's knife", 330, 40],
+  [longsword, "Blade's sword", 290, 110],
 ];
 const large = page('weapons', (ctx) => {
   ground(ctx, [], '#241a2e');
@@ -195,7 +196,7 @@ const large = page('weapons', (ctx) => {
     plate.begin(1, 3);
     paintWeapon(plate, art, { at: [0, 0], turn: 0, long: 1, wide: 1 });
     plate.print(ctx, x, y);
-    label(ctx, name, x + 40, y + 30 + (art === twinhead ? 4 : -6));
+    drawText(ctx, name.toUpperCase(), art === twinhead ? x - 46 : x, y + (art === twinhead ? 14 : art === spear ? 16 : 27), { colour: PALETTE.mist });
   }
   WEAPONS.forEach(([art], i) => {
     plate.begin(1);
@@ -265,7 +266,7 @@ const moves = [
   rows('elf-moves', [
     { name: 'Walk', shown: elf, length: 28, at: (step) => ({ kind: 'move', step }), vx: 1.7 },
     { name: 'Draw', shown: { ...elf, weapon: 'twinhead' }, length: 16, at: (step) => ({ kind: 'idle', step }), drawn: true },
-    { name: 'Roll', shown: elf, length: LENGTHS.roll, at: (step) => ({ kind: 'roll', step, length: LENGTHS.roll, dirX: 1, dirZ: 0 }), vx: 2 },
+    { name: 'Roll', shown: elf, length: ROLL.steps, at: (step) => ({ kind: 'roll', step, length: ROLL.steps, dirX: 1, dirZ: 0 }), vx: 2 },
     { name: 'Hurt', shown: elf, length: LENGTHS.hurt, at: lasts('hurt') },
   ]),
   rows('elf-falls', [
@@ -275,7 +276,7 @@ const moves = [
     { name: 'Drink', shown: elf, length: LENGTHS.drink, at: lasts('drink') },
   ]),
   rows('elf-cast', [
-    { name: 'Dawnburst', shown: elf, length: LENGTHS.cast, at: (step) => ({ kind: 'cast', step, length: LENGTHS.cast, power: 'dawnburst' }) },
+    { name: 'Dawnburst', shown: elf, length: DAWNBURST.steps, at: (step) => ({ kind: 'cast', step, length: DAWNBURST.steps, power: 'dawnburst' }) },
     { name: 'Walk, Twinhead', shown: { ...elf, weapon: 'twinhead' }, length: 28, at: (step) => ({ kind: 'move', step }), vx: 1.7 },
     { name: 'Walk, spear, player two', shown: { ...elf, weapon: 'spear', colour: 1 }, length: 28, at: (step) => ({ kind: 'move', step }), vx: 1.7 },
   ]),

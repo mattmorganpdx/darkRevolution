@@ -1,4 +1,5 @@
 // Blackbones: bones as black as coal with a cold light along their edges, and a dim glow where the eyes were.
+import type { AttackDef } from '../../data/types';
 import type { Vec } from '../pixels';
 import { beside, solve, type Body, type Build, type Held, type Limb } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
@@ -35,6 +36,9 @@ interface Kind {
   rag: boolean;
 }
 
+/** For an attack that has no poses of its own yet. */
+const likeIt = ({ kind }: AttackDef) => (kind === 'pierce' ? ['blade.thrust'] : []);
+
 const isUpAgain = (look: Look) => look.fighter.action.kind === 'rise' && look.fighter.hasRisen;
 
 function poseOf(kind: Kind, look: Look): Pose {
@@ -45,7 +49,7 @@ function poseOf(kind: Kind, look: Look): Pose {
   switch (action.kind) {
     case 'attack': {
       const now = strikeNow(f)!;
-      const p = strikePose(strikeFor(kind.strikes, now.def.id, []), now.def, stance, now.at);
+      const p = strikePose(strikeFor(kind.strikes, now.def.id, likeIt(now.def)), now.def, stance, now.at);
       // It trembles while it holds the blow back.
       return now.winding && now.at > now.def.windup * 0.35 ? { ...p, arm: p.arm + Math.sin(now.step * 1.9) * 1.6 } : p;
     }
@@ -203,6 +207,7 @@ const STIR = 70;
 /** How far a figure has gone to dust, 0 to 1. For `Finish`. */
 export function gone(look: Look): number {
   const { action } = look.fighter;
+  if (!look.def.leavesPile) return 0;
   // The bones fall first, and are dust by the end.
   if (action.kind === 'dead') return clamp((action.step - action.length * 0.45) / (action.length * 0.5));
   return 0;
@@ -243,7 +248,7 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
     b = solve({ ...kind.build, hips: kind.build.hips }, { ...p, y: p.y + up, loose: 1 });
   }
   if (now) {
-    const strike = strikeFor(kind.strikes, now.def.id, []);
+    const strike = strikeFor(kind.strikes, now.def.id, likeIt(now.def));
     const stance = pose(kind.stance);
     const second = kind.pair && now.at >= (strike.blows.length > 1 ? (now.def.spans.find((s) => (s.blow ?? 0) !== (now.def.spans[0].blow ?? 0))?.from ?? Infinity) - 2 : Infinity);
     paintTrail(plate, kind.build, f, strike, stance, kind.weapon, second ? (x) => x.offWeapon : undefined);
@@ -254,7 +259,6 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
   const sheen: Sheen = flash ? 'flash' : 'bright';
   const going = f.vx * f.facing;
   const lying = Math.abs(p.spin) > 25;
-  plate.squash(b.hips[0], 1);
 
   if (kind.rag) rag(plate, b, time, going, !lying);
   if (kind.pair) paintWeapon(plate, kind.weapon, b.offWeapon, sheen);

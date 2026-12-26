@@ -19,7 +19,7 @@ export const REST = {
   yaw: 0,
   /** Brings the near shoulder forward, or back. */
   turn: 0,
-  /** The near hand, from its shoulder: which way, and how far of an arm's length. */
+  /** The near hand, from its shoulder: which way, and how far of an arm's length. Below 0 it is the other way, for a hand that goes straight past the shoulder. */
   arm: -70,
   reach: 0.8,
   /** The far hand, if it is not on the weapon. */

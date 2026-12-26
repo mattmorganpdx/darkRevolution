@@ -1,8 +1,9 @@
 // What the figures' animations have in common: which pose is due, the walk, the trail a weapon leaves.
+import type { AttackDef } from '../../data/types';
 import { attackOf } from '../../sim';
 import type { Fighter } from '../../sim/types';
 import type { Vec } from '../pixels';
-import { onWeapon, solve, type Body, type Build, type Held } from './body';
+import { onWeapon, solve, turned, type Body, type Build, type Held } from './body';
 import { airInk, type Plate } from './plate';
 import { clamp, pose, sample, type Key, type Pose } from './pose';
 import { blowsOf, evenStep, strikePose, type Strike } from './timing';
@@ -49,10 +50,14 @@ export function strikeFor(strikes: Readonly<Record<string, Strike>>, id: string,
 
 export const keyed = (keys: readonly Key[], stance: Partial<Pose>, t: number): Pose => sample(keys, pose(stance), t);
 
-const TRAIL = [airInk('rgba(248, 252, 255, 0.6)'), airInk('rgba(214, 226, 238, 0.4)'), airInk('rgba(178, 192, 214, 0.24)'), airInk('rgba(150, 162, 194, 0.13)')];
+const TRAIL = [0.62, 0.5, 0.38, 0.28, 0.18, 0.1].map((a, i) => airInk(`rgba(${250 - i * 18}, ${252 - i * 16}, ${255 - i * 10}, ${a})`));
+const HOLY = [0.7, 0.56, 0.42, 0.3, 0.2, 0.1].map((a, i) => airInk(`rgba(255, ${240 - i * 14}, ${190 - i * 22}, ${a})`));
 /** Pieces of a trail for each step, and how many steps long it is. */
 const FINE = 4;
 const LONG = 5;
+
+/** How far an attack's moves have carried a fighter by a step. */
+const carried = ({ moves }: Pick<AttackDef, 'moves'>, at: number) => moves.reduce((sum, m) => sum + clamp(at - m.from, 0, m.to - m.from) * m.speed, 0);
 
 /**
  * The trail of a weapon: every place its striking part has been in the last few steps, in its own shape, fainter with
@@ -61,33 +66,37 @@ const LONG = 5;
 export function paintTrail(plate: Plate, build: Build, f: Fighter, strike: Strike, stance: Pose, art: WeaponArt, which: (body: Body) => Held = (b) => b.weapon): void {
   const now = strikeNow(f);
   if (!now) return;
-  const blow = blowsOf(now.def).find(({ from, to }) => now.at >= from && now.at < to + LONG - 1);
+  const { def, at: here } = now;
+  const blow = blowsOf(def).find(({ from, to }) => here >= from && here < to + LONG - 1);
   if (!blow) return;
   // The throw into the blow is part of it, but not the hanging back before.
-  const first = Math.max(blow.from - 2.5, now.at - LONG);
-  const last = Math.min(now.at, blow.to);
-  const down = strikePose(strike, now.def, stance, first).aim >= strikePose(strike, now.def, stance, blow.to).aim;
-  const straight = Math.abs(strikePose(strike, now.def, stance, first).aim - strikePose(strike, now.def, stance, blow.to).aim) < 25;
-  const places: Array<{ held: Held; hips: number; yaw: number; age: number; side: Pick<WeaponArt, 'sweep' | 'striking'> }> = [];
+  const first = Math.max(blow.from - 2.5, here - LONG);
+  const last = Math.min(here, blow.to);
+  const [a, z] = [strikePose(strike, def, stance, Math.max(0, blow.from - 2.5)), strikePose(strike, def, stance, blow.to)];
+  const spins = a.yaw !== z.yaw;
+  const [from, to] = [which(solve(build, a)).turn, which(solve(build, z)).turn];
+  // A thrust sweeps nothing: there it is the shape itself that is stretched.
+  const straight = !spins && Math.abs(from - to) < 25;
+  const side = art.back && from >= to !== z.edge > 0 ? art.back : art;
+  const inks = f.glow > 0 ? HOLY : TRAIL;
+  let was: { inner: Vec; outer: Vec } | null = null;
   for (let at = first; at <= last + 0.001; at += 1 / FINE) {
-    const p = strikePose(strike, now.def, stance, at);
+    const p = strikePose(strike, def, stance, at);
     const body = solve(build, p);
-    places.push({ held: which(body), hips: body.hips[0], yaw: p.yaw, age: now.at - at, side: art.back && down !== p.edge > 0 ? art.back : art });
+    const held = which(body);
+    const age = clamp((here - at) / LONG);
+    const back = (carried(def, at) - carried(def, here)) / build.scale;
+    const place = ([u, v]: Vec): Vec => {
+      const [x, y] = turned(onWeapon(held, u, v), body.hips[0], p.yaw);
+      return [x + back, y];
+    };
+    const c = inks[Math.min(inks.length - 1, Math.floor(age * inks.length))];
+    const [low, high] = (spins && art.round) || side.sweep;
+    // Older parts are thinner, so that the whole is a crescent and not a fan.
+    const t = (spins ? 0 : 0.2) + 0.75 * age;
+    const is = { inner: place([low[0] + (high[0] - low[0]) * t, low[1] + (high[1] - low[1]) * t]), outer: place(high) };
+    if (straight) plate.polygon(side.striking.map(place), c);
+    else if (was) plate.polygon([was.inner, was.outer, is.outer, is.inner], c);
+    was = is;
   }
-  const along = ({ held }: (typeof places)[number], [u, v]: Vec) => onWeapon(held, u, v);
-  // Older parts are thinner, so that the whole is a crescent and not a fan.
-  const inner = ({ age, side: { sweep: [a, b] } }: (typeof places)[number]): Vec => {
-    const t = 0.25 + 0.7 * clamp(age / LONG);
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  };
-  for (let i = 0; i < places.length; i++) {
-    const here = places[i];
-    const c = TRAIL[Math.min(TRAIL.length - 1, Math.floor((here.age / LONG) * TRAIL.length))];
-    plate.squash(here.hips, Math.cos((here.yaw * Math.PI) / 180));
-    const before = places[i - 1];
-    if (before) plate.polygon([along(before, inner(before)), along(before, here.side.sweep[1]), along(here, here.side.sweep[1]), along(here, inner(here))], c);
-    // A thrust sweeps nothing: there it is the shape itself that is stretched.
-    if (straight) plate.polygon(here.side.striking.map((v) => along(here, v)), c);
-  }
-  plate.squash(0, 1);
 }
