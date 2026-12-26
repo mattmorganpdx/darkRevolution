@@ -22,6 +22,9 @@ import { makeWorld } from '../../sim/test-kit';
 import type { Action, Fighter } from '../../sim/types';
 import type { Scene } from './types';
 
+/** About as long as coming out of the ground takes. */
+const ENTER = 50;
+
 interface Shown {
   def: string;
   weapon?: string;
@@ -99,7 +102,7 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
           { name: 'guard', length: 60, at: (step: number) => ({ action: { kind: 'guard' as const, step } }) },
           { name: 'pile', length: 240, at: (step: number) => ({ action: { kind: 'pile' as const, step, length: 240, rises: true } }) },
           { name: 'rise from a pile', length: LENGTHS.rise * 2, at: (step: number) => ({ action: { kind: 'rise' as const, step, length: LENGTHS.rise * 2 }, risen: true }) },
-          ...(['ground', 'wall'] as const).map((from) => ({ name: `enter: ${from}`, length: LENGTHS.enter, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: LENGTHS.enter, from } }) })),
+          ...(['ground', 'wall'] as const).map((from) => ({ name: `enter: ${from}`, length: ENTER, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: ENTER, from } }) })),
         ]
       : []),
   ];
@@ -285,7 +288,7 @@ const moves = [
       { name: 'Walk', shown: { def }, length: def === 'blade' ? 40 : 28, at: (step) => ({ kind: 'move', step }), vx: fighters.get(def).speed.along },
       { name: def === 'blade' ? 'Guard' : 'Hurt', shown: { def }, length: LENGTHS.hurt, at: def === 'blade' ? (step) => ({ kind: 'guard', step }) : lasts('hurt') },
       { name: 'Stagger', shown: { def }, length: LENGTHS.stagger, at: lasts('stagger') },
-      { name: 'Out of the ground', shown: { def }, length: LENGTHS.enter, at: (step) => ({ kind: 'enter', step, length: LENGTHS.enter, from: 'ground' }) },
+      { name: 'Out of the ground', shown: { def }, length: ENTER, at: (step) => ({ kind: 'enter', step, length: ENTER, from: 'ground' }) },
     ]),
   ),
   rows('bone-piles', [
