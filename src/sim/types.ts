@@ -102,6 +102,8 @@ export interface Fighter extends Point {
   hasRisen: boolean;
   /** 1, and more for a boss as its fight goes on: see `FighterDef.phases`. */
   phase: number;
+  /** Where in the stage's encounters it comes from, or null. By this the sim knows which have paid their Sparks. */
+  spawn: string | null;
 }
 
 /**
@@ -157,6 +159,8 @@ export interface EncounterState {
   step: number;
   /** How many of the wave's spawns have come, in order of their time. */
   come: number;
+  /** How many piles have been let knit here, against `EncounterDef.knits`. */
+  knit: number;
 }
 
 export interface StageState {
@@ -176,6 +180,8 @@ export interface StageState {
   heeded: Array<number | null>;
   /** Steps since the last encounter was dealt with. 0 during one. */
   quiet: number;
+  /** Enemies who have left their Sparks, by `Fighter.spawn`. They come back after a fall, but pay once. */
+  paid: string[];
 }
 
 export interface Thing {
@@ -261,7 +267,7 @@ export type Fit = 'right' | 'plain' | 'wrong';
 export type SimEvent =
   // The fight
   | { type: 'attackStarted'; who: number; def: string; attack: string; weapon: string | null; windup: number; at: Point }
-  | { type: 'hit'; who: number; whom: number; attack: string; weapon: string | null; kind: HarmKind; fit: Fit; harm: number; hold: number; knocksDown: boolean; at: Point; dir: Side }
+  | { type: 'hit'; who: number; whom: number; attack: string; weapon: string | null; kind: HarmKind; fit: Fit; harm: number; hold: number; knocksDown: boolean; /** The blow that fells its target. */ fells: boolean; at: Point; dir: Side }
   | { type: 'guarded'; who: number; whom: number; attack: string; at: Point; dir: Side }
   | { type: 'staggered'; who: number; at: Point }
   | { type: 'knockedDown'; who: number; at: Point }
@@ -283,7 +289,7 @@ export type SimEvent =
   | { type: 'flaskDrunk'; player: number; at: Point }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }
-  | { type: 'thingHit'; who: number; thing: string; weapon: string | null; at: Point; dir: Side }
+  | { type: 'thingHit'; who: number; thing: string; attack: string; weapon: string | null; at: Point; dir: Side }
   | { type: 'thingBroken'; thing: string; at: Point }
   /** From somebody who fell. `player` is who felled them, or -1. Those in a pickup come as `pickedUp`. */
   | { type: 'sparksGained'; player: number; amount: number; at: Point }

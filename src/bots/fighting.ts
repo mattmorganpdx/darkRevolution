@@ -16,6 +16,10 @@ export interface Habits {
   heavies?: boolean;
   /** Ends every light chain with a swap strike. */
   swaps?: boolean;
+  /** Swaps after every hit of a chain, and not only the last. */
+  juggles?: boolean;
+  /** Fights with this weapon and no other. */
+  only?: string;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
 }
@@ -23,9 +27,11 @@ export interface Habits {
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
 const HURRY = 0.4;
+/** Steps of the same wave after which it swings anyway. A boss takes as long as it takes. */
+const IMPATIENT = 60 * 60;
 
 /** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
-function blowIn(foe: Fighter, me: Fighter): number | null {
+export function blowIn(foe: Fighter, me: Fighter): number | null {
   const now = attackOf(foe);
   if (!now) return null;
   for (const { from, to, box } of now.def.spans) {
@@ -49,7 +55,7 @@ function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
 /** Whether there is time for all of this player's next light before the first blow lands. */
 const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
 
-export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
+export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
@@ -71,9 +77,10 @@ export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => 
 
   const weapon = weapons.get(me.weapon!);
   const { action } = me;
+  if (only && weapon.id !== only) return press('swap');
   if (action.kind === 'attack') {
     const now = attackOf(me)!;
-    const last = action.by === 'light' && action.link === weapon.light.length - 1;
+    const last = action.by === 'light' && (juggles || action.link === weapon.light.length - 1);
     if (swaps && last && action.struck.length) return now.at >= now.def.windup ? press('swap') : out;
     if (swaps && last) return out;
   }
@@ -81,7 +88,9 @@ export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => 
   const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
-  if (rolls && !hasTime(soonest, me)) return out;
+  // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
+  const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
+  if (rolls && !impatient && !hasTime(soonest, me)) return out;
   const turn = me.facing === towards ? 0 : towards;
   const { action: theirs } = foe;
   const open = theirs.kind === 'stagger' && theirs.length - theirs.step > weapon.heavy.windup;

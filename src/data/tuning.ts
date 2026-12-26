@@ -59,8 +59,9 @@ export const PUSH = {
 export const HOLD = {
   fit: { right: 1.3, plain: 1, wrong: 0.8 },
   /** Steps on top for the blow that fells somebody. */
-  fells: 4,
-  most: 17,
+  fells: 3,
+  /** Longer than this drags when several fall one after another. */
+  most: 12,
 };
 
 export const ROLL = {

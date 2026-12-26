@@ -9,8 +9,9 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm test`: vitest only
 - `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
 - `?scene=gallery` in the dev server: every figure and animation, step by step, with hit boxes. Its keys are at the top of `src/testing/scenes/gallery.ts`
-- `pnpm e2e`: the built game played by keyboard in headless Chrome. `pnpm e2e stage` is the whole road, boss and all
-- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead. `--beacon gate --tries 0` plays the boss alone
+- `pnpm e2e`: the built game played by keyboard in headless Chrome. `whole-squire`, `whole-knight`, `whole-squire-two` and `whole-knight-two` go from the title to the results and round again, and leave a picture of every screen, part and fight in `shots/whole/`
+- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead. `--beacon gate --tries 0` plays the boss alone. `--bot learner+child` is a bot for each player. `--table` prints every bot, both difficulties and one and two players as Markdown (ten minutes at 200 games; name some with `--bot a,b`)
+- `pnpm speed`: how long a frame takes in the largest fights. `--slow 4` for a processor four times slower
 - `pnpm audio-check`: renders every sound, the music and a fight of twelve in headless Chrome, and fails if anything clips, is silent, or is lost under the music. `--only swish`, `--wav DIR` to listen
 - `pnpm shot strip-hammer`: a blow as frames of a film. All of them are in `src/testing/scenes/strips.ts`
 - `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies
@@ -37,7 +38,13 @@ Each is a file, and a line in the `index.ts` beside it:
 | A number the HUD or the results show | `src/ui/readout.ts`, the one place the screens read the sim from |
 | A state to take a picture of | `src/testing/scenes` |
 
-Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is still a stand-in says `PLACEHOLDER`: search for it.
+Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is only a stand-in says `PLACEHOLDER`: there is none now, and none should be merged without saying so.
+
+## Balance
+
+- Hold it to the bots, not to a feeling: `child` for the first player on Squire, `learner` for a grown-up on Knight, `masher` as the floor. `src/bots/fights.test.ts` keeps the promises of GDD §10.
+- Levers, in the order to reach for them: a spawn's `more` (`src/data/types.ts`: comes on Squire, or for two), an encounter's `attackers` and `knits`, then the difficulty's own numbers, then a weapon or an enemy. A weapon or an enemy moves everything.
+- Bots play perfectly in ways people do not (they never look away and never misread a key), and never dawdle. A real first game is longer and harder than the table.
 
 ## Rules
 

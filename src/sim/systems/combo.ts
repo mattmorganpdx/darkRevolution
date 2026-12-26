@@ -2,7 +2,7 @@ import { classes } from '../../data/classes';
 import { fighters } from '../../data/fighters';
 import { COMBO } from '../../data/tuning';
 import { fighterOf, playerOf } from '../fighter';
-import type { SimState, World } from '../types';
+import type { Fighter, SimState, World } from '../types';
 import type { System } from '.';
 
 /** What a hit gives to somebody with this many in a row. */
@@ -24,10 +24,10 @@ export const combo: System = (world, events) => {
       now.left = COMBO.lasts;
       now.best = Math.max(now.best, now.count);
       emit({ type: 'comboChanged', count: now.count, player });
-      if (givesSparks(state, event.whom)) {
+      if (isFoe(state, event.whom)) {
         const { faith, sparks } = rankOf(now.count);
         slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + faith);
-        state.sparks += sparks;
+        if (pays(state, fighterOf(state, event.whom)!)) state.sparks += sparks;
       }
     }
   }
@@ -38,7 +38,9 @@ export const combo: System = (world, events) => {
   });
 };
 
-const givesSparks = (state: SimState, id: number): boolean => fighters.get(fighterOf(state, id)?.def ?? 'dummy').sparks > 0;
+const isFoe = (state: SimState, id: number): boolean => fighters.get(fighterOf(state, id)?.def ?? 'dummy').sparks > 0;
+/** One that has left its Sparks before, and came back after a fall, has none left to give. */
+export const pays = ({ stage }: SimState, f: Fighter): boolean => !f.spawn || !stage.paid.includes(f.spawn);
 
 function end({ state, emit }: World, player: number): void {
   const { combo: now } = state.players[player];

@@ -5,7 +5,7 @@ import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
 import { attackOf } from './attack-clock';
 import { hurtBox, overlap, strikeBoxes } from './boxes';
-import { at, begin, stagger } from './fighter';
+import { at, begin, bossShare, stagger } from './fighter';
 import { holdOf } from './hold';
 import type { Fighter, Fit, Point, Side, World } from './types';
 
@@ -74,13 +74,15 @@ function land(world: World, blow: Blow): void {
   const target = fighters.get(whom.def);
   const { harm, fit } = harmOf(blow);
   const staggers = whom.action.kind === 'stagger';
-  if (!staggers) whom.poise -= def.poiseHarm;
+  // A boss has more poise for a second player, as he has more health.
+  if (!staggers) whom.poise -= def.poiseHarm / (target.boss ? bossShare(state) : 1);
   whom.shaken = POISE.rest;
   const breaks = staggers || whom.poise <= 0;
   const falls = def.knocksDown && breaks && !target.steady;
-  const hold = holdOf(def, fit, harm >= whom.health);
+  const fells = harm >= whom.health;
+  const hold = holdOf(def, fit, fells);
   state.hold = Math.max(state.hold, hold);
-  emit({ type: 'hit', who: by.id, whom: whom.id, attack: def.id, weapon: by.weapon, kind: def.kind, fit, harm, hold, knocksDown: falls, at: placeOf(blow), dir: dirOf(blow) });
+  emit({ type: 'hit', who: by.id, whom: whom.id, attack: def.id, weapon: by.weapon, kind: def.kind, fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow), dir: dirOf(blow) });
 
   if (takeHarm(world, blow, harm) || !breaks) return;
   push(whom, blow);

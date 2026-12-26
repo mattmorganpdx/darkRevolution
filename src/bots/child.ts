@@ -1,0 +1,95 @@
+import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
+import { classes } from '../data/classes';
+import { stages } from '../data/stages';
+import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
+import type { Fighter, SimState } from '../sim/types';
+import { errand, foesOf } from './errands';
+import { blowIn } from './fighting';
+import type { BotEntry } from './types';
+
+/** Luck in [0, 1) that is the same for the same numbers: a bot has no memory to keep dice in. */
+export function chanceOf(...numbers: number[]): number {
+  let h = 2166136261;
+  for (const n of numbers) h = Math.imul(h ^ (n | 0), 16777619) ^ (h >>> 13);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
+}
+
+/** How a nine-year-old plays the first time. All in steps, or as a share. */
+const CHILD = {
+  /** The mood lasts so long: which button is being mashed, and how fast. */
+  mood: 70,
+  /** Shares of the moods. The rest is Light. */
+  heavy: 0.16, swap: 0.1, stands: 0.07,
+  /** Presses come this many steps apart. */
+  beat: { from: 9, to: 20 },
+  /** The share of attacks seen coming at all, and how long before the blow the roll comes: often too soon or too late. */
+  sees: 0.35, rolls: { from: -4, to: 18 },
+  /** Looks at the meter, and at the flasks, every so often, and then sometimes does something about it. */
+  looks: 120, power: 0.5, flask: 0.3,
+  /** Things to break that are this near are broken first. */
+  breaks: 110,
+};
+
+/** Mashes unevenly, and does not always do the sensible thing. */
+export const child: BotEntry = {
+  id: 'child',
+  about: 'A child on a first try: mashes unevenly, does what the signs say, breaks what can be broken, rolls too soon or too late, forgets flasks',
+  play(state, player, seed = 0) {
+    const me = elfOf(state, player);
+    if (!me || !isAlive(me)) return { ...NO_INPUT };
+    const who = me.id * 31 + player;
+    const now = state.step;
+    const mood = Math.floor(now / CHILD.mood);
+    const luck = (what: number, every = mood) => chanceOf(what, every, who, seed);
+    const { from, to } = CHILD.beat;
+    const beat = from + Math.floor(luck(1) * (to - from));
+    const press = now % beat < beat / 2;
+
+    const foes = foesOf(state);
+    if (!foes.length) return idling(state, player, me, press);
+
+    for (const foe of foes) {
+      const began = foe.action.kind === 'attack' ? now - foe.action.step : 0;
+      if (!began || luck(2 + foe.id, began) > CHILD.sees) continue;
+      const soon = blowIn(foe, me);
+      const at = CHILD.rolls.from + luck(3 + foe.id, began) * (CHILD.rolls.to - CHILD.rolls.from);
+      if (soon !== null && soon <= at) return { ...NO_INPUT, roll: press, moveX: luck(4, began) < 0.5 ? -1 : 1 };
+    }
+    const look = Math.floor(now / CHILD.looks);
+    const slot = state.players[player];
+    if (slot.faith >= classes.get(slot.cls).meter.full && luck(5, look) < CHILD.power) return { ...NO_INPUT, power: press };
+    if (me.health < me.maxHealth * 0.35 && slot.flasks > 0 && luck(6, look) < CHILD.flask) return { ...NO_INPUT, flask: press };
+
+    const kind = luck(7);
+    if (kind < CHILD.stands) return { ...NO_INPUT };
+    const near = foes.reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
+    const [dx, dz] = [near.x - me.x, near.z - me.z];
+    // Lines up only roughly, and swings from too far off.
+    const go = { ...NO_INPUT, moveX: Math.sign(dx) as Axis, moveZ: (Math.abs(dz) > 9 ? Math.sign(dz) : 0) as Axis };
+    if (Math.abs(dx) > 62 || Math.abs(dz) > 16) return go;
+    const button = kind < CHILD.stands + CHILD.heavy ? 'heavy' : kind < CHILD.stands + CHILD.heavy + CHILD.swap && attackOf(me) ? 'swap' : 'light';
+    return { ...go, [button]: press };
+  },
+};
+
+const far = (f: Fighter, me: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.z - me.z);
+/** With nobody to fight: does what a sign says, breaks what is near, and else what any player does. */
+function idling(state: SimState, player: number, me: Fighter, press: boolean): InputFrame {
+  const { signs } = stages.get(state.stage.id);
+  const others = state.players.some((p, i) => i !== player && p.fallen);
+  if (others || coldBeaconBy(state, player)) return errand(state, player);
+  const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < 30);
+  if (sign?.action === 'swap') return { ...NO_INPUT, light: press && !attackOf(me), swap: press && !!attackOf(me) };
+  if (sign) return { ...NO_INPUT, [sign.action!]: press, moveX: sign.action === 'roll' ? 1 : 0 };
+  const thing = state.things.find((t) => Math.abs(t.x - me.x) < CHILD.breaks && t.x > state.stage.scroll + 20);
+  const pickup = state.pickups.find((p) => p.kind === 'sparks' && Math.abs(p.x - me.x) < CHILD.breaks && p.x > state.stage.scroll + 20);
+  const goal = pickup ?? thing;
+  if (!goal) return errand(state, player);
+  const [dx, dz] = [goal.x - me.x, goal.z - me.z];
+  const near = goal === thing ? 26 : 6;
+  // Standing in the middle of a cart, any way he faces will do.
+  const moveX = (Math.abs(dx) > near || (goal === thing && Math.abs(dx) > 12 && Math.sign(dx) !== me.facing) ? Math.sign(dx) : 0) as Axis;
+  const moveZ = (Math.abs(dz) > 5 ? Math.sign(dz) : 0) as Axis;
+  return { ...NO_INPUT, moveX, moveZ, light: goal === thing && !moveX && !moveZ && press };
+}

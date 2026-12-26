@@ -346,10 +346,23 @@ describe('Dawnburst', () => {
   it('heals the players in it by a third, and staggers the enemies in it', () => {
     const w = ready(2);
     w.elf(0).health = w.elf(1).health = 30;
-    const [near, far] = [w.put('grusk', { ahead: 60, mind: null }), w.put('blade', { ahead: 150, mind: null })];
+    const [near, far] = [w.put('knifer', { ahead: 60, mind: null }), w.put('blade', { ahead: 150, mind: null })];
     w.press({ power: true }).until('powerCast');
     expect([w.elf(0).health, w.elf(1).health]).toEqual([63, 63]);
     expect([near.action.kind, far.action.kind]).toEqual(['stagger', 'idle']);
+  });
+
+  it('takes half of a boss\'s poise, and only breaks it if there was no more', () => {
+    const w = ready();
+    const grusk = w.put('grusk', { ahead: 60, mind: null });
+    const { poise } = grusk;
+    w.press({ power: true }).until('powerCast');
+    expect(grusk).toMatchObject({ poise: poise / 2, action: { kind: 'idle' } });
+    w.run(60);
+    w.state.players[0].faith = 100;
+    grusk.poise = poise / 2;
+    w.press({ power: true }).until('powerCast');
+    expect(grusk.action.kind).toBe('stagger');
   });
 
   it('raises a fallen player at half health', () => {

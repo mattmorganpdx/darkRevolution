@@ -58,6 +58,8 @@ const cinderRoad: Track = {
 
 const BOSS_TUNE = bars('D3:3 Eb3:1 | F3:1.5 Eb3:0.5 D3:2 | A3:3 G3:1 | F3:1 Eb3:1 D3:2 | D4:3 C4:1 | Bb3:1.5 A3:0.5 G3:2 | F3:1.5 G3:0.5 Eb3:2 | D3:4');
 const BOSS_ROOTS = ['D2', 'D2', 'F2', 'Eb2', 'G2', 'G2', 'Eb2', 'D2'];
+/** So loud is the whole of it: a fight has to be heard over it. */
+const UNDER = 0.78;
 /** By eighths: a great drum, a small one. */
 const DRUMS = [['X..x..X.', 'X..x.xx.'], ['X.xxX.x.', 'X.xxXxxx']];
 
@@ -87,7 +89,7 @@ const boss: Track = {
     }
     if (hard ? bar % 2 === 0 : line >= 12 && bar % 2 === 0) for (const times of [2, 3, 4]) notes.push({ voice: 'choir', at: 0, length: beat * (hard ? 3 : 7.5), level: 0.1, hz: root * times, attack: 0.05, held: beat * 1.5, wet: 0.6 });
     if (bar % 8 === 7) for (let i = 0; i < 6; i++) notes.push(...skin(beat * 2 + i * (beat / 3), 0.24 + i * 0.05 + luck() * 0.03, 150 - i * 12));
-    return { notes, seconds: beat * 4 };
+    return { notes: notes.map((n) => ({ ...n, level: n.level * UNDER })), seconds: beat * 4 };
   },
 };
 

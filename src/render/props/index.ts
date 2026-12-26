@@ -38,7 +38,7 @@ export function drawPrompts(frame: RoadFrame): void {
     const { x, y } = project(camera, beacon.x, 0, beacon.z);
     drawPrompt(frame, [{ key: label('light', readerOf(state, beacon.x)) }, 'LIGHT THE BEACON'], x, y - (beacon.small ? 60 : 86));
   }
-  if (state.fighters.some(isComing)) drawPrompt(frame, [{ key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'SKIP'], VIEW.width / 2, VIEW.height - 16);
+  if (state.fighters.some(isComing)) drawPrompt(frame, ['HOLD', { key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'TO SKIP'], VIEW.width / 2, VIEW.height - 16);
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     const other = state.players.findIndex((p, i) => i !== player && p.joined && !p.fallen);

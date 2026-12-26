@@ -8,10 +8,12 @@ const squire: DifficultyDef = {
   getUps: 3,
   dropsSparks: false,
   pilesRise: false,
-  enemyHealth: 0.7,
+  enemyHealth: 0.9,
   enemyWindup: 1.4,
+  bossHealth: 0.7,
   bossRest: 6,
   attackers: 1,
+  crowd: 1,
 };
 
 const knight: DifficultyDef = {
@@ -23,8 +25,10 @@ const knight: DifficultyDef = {
   pilesRise: true,
   enemyHealth: 1,
   enemyWindup: 1,
+  bossHealth: 1,
   bossRest: 1,
   attackers: 2,
+  crowd: 0,
 };
 
 export const difficulties = registry<DifficultyDef>('difficulty', [squire, knight]);

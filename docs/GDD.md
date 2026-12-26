@@ -99,10 +99,11 @@ All three are carried from the start. The one in hand is drawn in the elf's hand
 | For | A first game, a child | Somebody who wants the old rules |
 | When health runs out | You get up where you fell, at half health, up to three times between Beacons. After that, back to the last Beacon | Back to the last Beacon |
 | Sparks | Kept | Left where you fell, as a small flame on the road. Reach it to take them back. Fall again first and they are gone |
-| Bone piles | Stay down | Knit back together once (§4.3) |
-| Enemies | Less health, longer wind-ups, fewer attack at once | As designed |
+| Bone piles | Stay down, but for a few at the mill, where Dawnburst is learned | Knit back together once (§4.3) |
+| Enemies | More of them, with less health and longer wind-ups, and only one attacks at a time | As designed. In the first two fights only one attacks at a time |
 
-- Going back to a Beacon resets the enemies after it.
+- Going back to a Beacon resets the enemies after it. Each leaves its Sparks once: beaten again, it has none left to give.
+- **Two players** meet larger crowds. A boss has 1.8 times his health and poise; if the second player comes or goes in the middle of the fight, what he has left changes in proportion.
 - **Two players.** One who has fallen stays down with a ring filling over them. The other can stand beside them and hold Power to raise them at half health, and a Dawnburst nearby raises them at once. If both are down it is a fall, as above. The Squire's three get-ups are shared.
 
 ### 3.6 The class: Cleric
@@ -110,7 +111,7 @@ All three are carried from the start. The one in hand is drawn in the elf's hand
 A class is a power, a meter that feeds it, and a knack. The elf's body and weapons do not change.
 
 - **Faith** fills as hits land, faster in a long combo.
-- **Dawnburst** (Power, with a full meter): a ring of light around the elf. It heals every player in it by a third, raises a fallen one, staggers every enemy in it, and turns every bone pile in it to dust. For a few seconds after, the elf's weapons glow and do more harm to the dead.
+- **Dawnburst** (Power, with a full meter): a ring of light around the elf. It heals every player in it by a third, raises a fallen one, staggers every enemy in it (a boss loses half his poise instead), and turns every bone pile in it to dust. For a few seconds after, the elf's weapons glow and do more harm to the dead.
 - **Knack:** a Dewflask drunk by a Cleric also heals the other player a little, if they are near.
 
 Other classes come later (§7). The class screen shows the Cleric and three places that say so.
@@ -143,7 +144,7 @@ This is why a Cleric, and why a hammer.
 
 A giant orc, twice the elf's height, in a toll-collector's chains and coin strings, with an axe as long as he is. He stands at the gate at the end of the road with **three Blackbones** of his guard.
 
-- **The entrance.** The gate goes up on a black shape with one lit eye. He walks out into the light and shouts, and his name comes up. Under four seconds; a roll hurries it.
+- **The entrance.** The gate goes up on a black shape with one lit eye. He walks out into the light and shouts, and his name comes up. Under four seconds; holding Roll for half a second hurries it, and a roll by habit does not.
 - **The guard.** Three Blackbones (two Blades and a Knifer) fight beside him from the start. When they fall he pays no mind, until the second phase. They take turns with each other and not with him: he attacks by his own clock, and while he winds up or strikes they hold back, so there is never more than one attack to read when it is his. When he falls, they fall with him.
 - **His moves**, each with a long, clear wind-up: a wide sweep (roll through it, or be out of reach: the spear is), an overhead chop that sticks in the ground for a moment (he is open), a shoulder charge along the road (step across it; never twice running), and a stamp that knocks down anybody close.
 - **Poise.** Hits wear his poise down. When it breaks he drops to a knee for a few seconds. That is when to spend everything: he takes half as much again.
@@ -157,7 +158,7 @@ A road through a village the Crown burned, at dusk, ending at a toll gate. About
 | Part | What happens |
 |---|---|
 | **The edge of the wood** | Nothing to fight. A sign per action: move, attack, the other attack, roll. A straw toll-dummy to hit, which shows the combo counter and the swap strike |
-| **First houses** | Knifers, two at a time, then three. Barrels and crates to break, with Sparks and a flask in them |
+| **First houses** | Knifers, two at a time, then three (more on Squire, and for two players, here and in every part but the first Blade). Barrels and crates to break, with Sparks and a flask in them |
 | **The well** | Blades for the first time: one alone, so its guard can be learned, then two with a Knifer |
 | **The Beacon** | A cold Beacon in the village square. Stand by it and press Light to kindle it: that is the checkpoint |
 | **The burned mill** | The big fight: waves from both sides, mixed, and piles that get up again. The place to learn Dawnburst |
@@ -185,7 +186,8 @@ Keyboard first. A gamepad also works for either player.
 - **A key never changes its meaning.** Alone, both sets work, and Space also rolls, so either hand position is right. When a second player joins, the right-hand set is theirs.
 - **Two players.** The title offers 1 PLAYER and 2 PLAYERS. With two, each names their own elf, and each presses a button on what they will play with: the left-hand keys, the right-hand keys, or a gamepad. One on the keys and one on a single gamepad is allowed.
 - **Joining on the road.** Enter, or a button on a gamepad nobody is using, brings a second elf in at once under a default name, in a different colour. Nothing stops for it. They can leave from the pause screen.
-- Every prompt on screen shows the key for whoever is reading it.
+- Every prompt on screen shows the key for whoever is reading it. With two playing, the signs show both, each in its elf's colour.
+- If one player holds the road back, or has not touched a key for ten seconds, the screen says so and how to go on alone.
 - Some keyboards cannot report many keys held at once. The two sets are kept apart for that and for elbow room; rebinding comes in a later milestone.
 
 ## 7. What comes after stage one
@@ -240,4 +242,4 @@ Not designed yet, on purpose: stage one is played first, and what its first play
 5. A second player can join and leave on the same keyboard.
 6. Beacons, falling and Sparks work on both difficulties.
 7. There is sound for every hit and music for the road and the boss.
-8. A bot that mashes one button does not finish on Knight; a bot that swaps and rolls does.
+8. A bot that mashes one button does not finish on Knight; a bot that swaps and rolls does. A bot that plays like a child (`child`) finishes on Squire, and a bot with one weapon does worse than one with three.

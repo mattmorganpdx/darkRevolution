@@ -2,12 +2,12 @@
 import type { Options } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
-import { COMBO, VIEW } from '../data/tuning';
+import { COMBO, ROAD, VIEW } from '../data/tuning';
 import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
-import { playerOf, pointsOn } from '../sim';
+import { elfOf, isAlive, playerOf, pointsOn } from '../sim';
 import type { SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
@@ -20,6 +20,8 @@ const BARS = { health: 108, stamina: 84, faith: 84 };
 /** Steps the arrow shows for, unless the road scrolls on first. */
 const JOIN_STEPS = 900;
 const WINDED_STEPS = 28;
+/** Steps without a key touched before it seems that nobody is there. */
+const AWAY_STEPS = 600;
 
 /** What a bar showed a moment ago, so that a loss is seen going. */
 interface Lag {
@@ -37,6 +39,8 @@ export function createHud() {
   let winded: number[] = [];
   /** Steps the go arrow has been up. */
   let go: number | null = null;
+  /** Steps since each player touched anything. */
+  let idle: number[] = [];
 
   const lagOf = (key: string, now: number) => {
     let lag = lags.get(key);
@@ -57,6 +61,7 @@ export function createHud() {
       lags = new Map();
       grew = [];
       winded = [];
+      idle = [];
       go = null;
       time = 0;
     },
@@ -94,6 +99,7 @@ export function createHud() {
       banners.step();
       grew = state.players.map((_, player) => (grew[player] ?? 99) + 1);
       winded = state.players.map((_, player) => (winded[player] ?? 99) + 1);
+      idle = state.players.map(({ last }, player) => (Object.values(last).some(Boolean) ? 0 : (idle[player] ?? 0) + 1));
       go = pointsOn(state) ? (go ?? -1) + 1 : null;
       state.players.forEach((_, player) => {
         const read = readPlayer(state, player);
@@ -105,7 +111,7 @@ export function createHud() {
     draw(game: Game, ctx: Ctx) {
       const { state, options } = game;
       if (!state) return;
-      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS }));
+      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS, idle: idle[player] ?? 0 }));
       if (!game.hasPlayer(1) && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
       drawMiddle(ctx, state);
       const boss = bossOf(state);
@@ -144,7 +150,7 @@ const LOW = ['#ff9a86', '#e05548', '#c03c3e', '#a8323a', '#a8323a', '#7c2030'];
 const STAMINA = ['#e8e0a0', '#b9a94e', '#8d7f36'];
 const FAITH = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
 
-function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded }: { time: number; lag: number; grew: number; winded: boolean }): void {
+function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded, idle }: { time: number; lag: number; grew: number; winded: boolean; idle: number }): void {
   const { state, options } = game;
   const read = readPlayer(state!, player);
   if (!read) return;
@@ -171,6 +177,8 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
   const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
   const prompt =
     slot.fallen ? null
+    : player === 1 && idle > AWAY_STEPS ? ['Gone?', { key: game.label('pause', player) }, 'then PLAYER 2 LEAVES']
+    : holdsBack(state!, player) ? ['Your friend waits. Go right!']
     : other >= 0 ? ['Stand by your friend. Hold', { key: game.label('power', player) }]
     : low && read.flasks > 0 ? ['Drink', { key: game.label('flask', player) }]
     : full ? [{ key: game.label('power', player) }, `${classes.get(slot.cls).power.name}!`]
@@ -178,6 +186,12 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
   if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: PALETTE.gold, lit: blink });
 
   if (game.phase === 'stage') drawCombo(ctx, read.combo, grew, flip, options, time);
+}
+
+/** Whether the road cannot scroll on because this player is at its left edge, and the other at its right. */
+function holdsBack(state: SimState, player: number): boolean {
+  const [me, other] = [elfOf(state, player), elfOf(state, 1 - player)];
+  return !state.stage.locked && !!me && !!other && isAlive(other) && other.x - me.x > VIEW.width - 2 * ROAD.margin - 12;
 }
 
 function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], from: (x: number, width: number) => number): void {

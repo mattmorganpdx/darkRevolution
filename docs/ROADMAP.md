@@ -6,7 +6,7 @@ Work is tracked as GitHub issues. This file is the map; the issue tracker is the
 
 ## M1: stage one (the Cinder Road)
 
-The whole of GDD §10. Then the build stops, and the first player says what he thinks. What he says decides M2.
+The whole of GDD §10. All of it is merged with the playtest pass (#9). Now the build stops, and the first player says what he thinks. What he says decides M2.
 
 It goes foundation, then features side by side, then a playtest pass.
 

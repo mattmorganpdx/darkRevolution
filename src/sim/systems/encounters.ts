@@ -19,7 +19,7 @@ export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean 
 
 /** Locks the screen, sends the waves, and unlocks it when nobody holds it any more. */
 export const encounters: System = (world) => {
-  const { state, stage, emit } = world;
+  const { state, stage, difficulty, emit } = world;
   const road = state.stage;
   if (!road.encounter) {
     const next = stage.encounters.find((e) => !road.cleared.includes(e.id));
@@ -29,20 +29,27 @@ export const encounters: System = (world) => {
     }
     road.locked = true;
     road.quiet = 0;
-    road.encounter = { id: next.id, wave: 0, step: 0, come: 0 };
+    road.encounter = { id: next.id, wave: 0, step: 0, come: 0, knit: 0 };
     emit({ type: 'encounterBegan', encounter: next.id, boss: next.boss ?? null });
   }
   const now = road.encounter;
   const def = stage.encounters.find((e) => e.id === now.id)!;
+  const crowd = difficulty.crowd + state.players.filter((p) => p.joined).length - 1;
   const inOrder = def.waves[now.wave].spawns.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0));
-  while (now.come < inOrder.length && (inOrder[now.come].at ?? 0) <= now.step) arrive(world, inOrder[now.come++]);
+  for (; now.come < inOrder.length; now.come++) {
+    const spawn = inOrder[now.come];
+    // Nobody waits for one who will not come.
+    if (crowd < (spawn.more ?? 0)) continue;
+    if ((spawn.at ?? 0) > now.step) break;
+    arrive(world, spawn).spawn = `${now.id}:${now.wave}:${now.come}`;
+  }
   now.step++;
   if (now.come < inOrder.length) return;
 
   const standing = state.fighters.filter(holdsRoad).length;
   const next = def.waves[now.wave + 1];
   if (next) {
-    if (standing <= (next.whenLeft ?? 0)) road.encounter = { id: now.id, wave: now.wave + 1, step: 0, come: 0 };
+    if (standing <= (next.whenLeft ?? 0)) road.encounter = { ...now, wave: now.wave + 1, step: 0, come: 0 };
   } else if (standing === 0) {
     road.cleared.push(now.id);
     road.encounter = null;

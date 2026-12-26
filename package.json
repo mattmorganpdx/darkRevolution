@@ -12,6 +12,7 @@
     "shot": "vite build && node scripts/shot.mjs",
     "e2e": "vite build && node scripts/e2e.mjs",
     "balance": "node scripts/balance.mjs",
+    "speed": "vite build && node scripts/speed.mjs",
     "harm": "node scripts/harm.mjs",
     "audio-check": "node scripts/audio-check.mjs"
   },

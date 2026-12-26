@@ -3,7 +3,7 @@ import { PICKUPS } from '../../data/tuning';
 import { at, elfOf, isAlive, playerOf } from '../fighter';
 import type { Fighter, World } from '../types';
 import type { System } from '.';
-import { rankOf } from './combo';
+import { pays, rankOf } from './combo';
 
 /** Enemies leave Sparks as they fall, and dropped ones are taken back by walking over them. Before the piles' rule, which may take a fallen one off the road. */
 export const sparks: System = (world, events) => {
@@ -12,9 +12,10 @@ export const sparks: System = (world, events) => {
     if (event.type !== 'died') continue;
     const f = state.fighters.find((each) => each.id === event.who);
     // One that rose again has left its Sparks already.
-    if (!f || f.team !== 'crown' || f.hasRisen) continue;
+    if (!f || f.team !== 'crown' || f.hasRisen || !pays(state, f)) continue;
     const player = playerOf(state, event.by);
     const amount = Math.round(fighters.get(f.def).sparks * rankOf(state.players[player]?.combo.count ?? 0).felled);
+    if (f.spawn) state.stage.paid.push(f.spawn);
     if (!amount) continue;
     state.sparks += amount;
     emit({ type: 'sparksGained', player, amount, at: at(f) });

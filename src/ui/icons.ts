@@ -1,5 +1,5 @@
 // Small pictures: the weapons, a flask, a Spark, an elf's face.
-import { PALETTE, PLAYER_COLOURS } from '../render/palette';
+import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
 
 /** Rects as x, y, width, height, by colour. `y` is from the middle of the weapon's shaft. */
@@ -69,31 +69,35 @@ export const drawSpark = (ctx: Ctx, x: number, y: number): void => drawRows(ctx,
 const FLAME = ['..e..', '.ee..', '.eee.', 'eegee', 'egwge', 'egwge', '.ege.'];
 export const drawGetUp = (ctx: Ctx, x: number, y: number, left: boolean): void => drawRows(ctx, FLAME, left ? { e: PALETTE.ember, g: PALETTE.gold, w: '#ffffff' } : { e: '#3a3541', g: '#262129', w: '#262129' }, x, y);
 
-/** The elf's face in a hood, looking right. */
+/** The elf's head as his rig has it (`src/render/rig/elf.ts`), looking right: fair hair, a silver circlet with a green stone, a long ear, the hood down round his neck. */
 const FACE = [
-  '........cccccc......',
-  '......cccccccccc....',
-  '.....cccccccccccc...',
-  '....ccccccddddddcc..',
-  '....cccccdddddddddc.',
-  '...ccccchhhhhhhhhd..',
-  '...cccchhhssssssshh.',
-  '...ccchhhssssssssss.',
-  '.s.cchhhsskkssskkss.',
-  '.sssshhhssskesskess.',
-  '..sssssssssssssssss.',
-  '...sssssssssssssnss.',
-  '....ttssssssssssnn..',
-  '...ccttsssssssssss..',
-  '...cccttssskkkkss...',
-  '...ccccttsssssss....',
-  '..ccccccttttttt.....',
-  '.cccccccccttt.......',
-  '.ccccggccccccc......',
-  'cccccggcccccccc.....',
+  '......oooooooooo....',
+  '.....oyyyyyyyyyyo...',
+  'oo..oyhhhhhhhhhyyo..',
+  'oloooohhhhhhhhhhhyo.',
+  'olllooohhhhhhhhhhho.',
+  '.olllloccccccccccgo.',
+  '..otlllloaaaaaaaago.',
+  '...otlllllsssssslo..',
+  '....ottllllssssssso.',
+  '.....ottllssssweslo.',
+  '.....odttlssssweslo.',
+  '.....oddttssssssslso',
+  '.....oddhssssssssslo',
+  '.....oddhsssssstsso.',
+  '.....odhhtsssttsso..',
+  '....omommttssssso...',
+  '...ommkkmmmttooo....',
+  '..opppkkkkkmmmo.....',
+  '.oppaapnkkkkkkmo....',
+  '.opaaapnnnkkkkko....',
 ];
+/** By `PlayerSlot.colour`: the hood, light, as it is and in shadow. */
+const HOODS = [['#6fd08a', '#3f7d4e', '#25492f'], ['#ff7a55', '#a8452f', '#64291c']] as const;
+const LIVING = { y: '#ffe08a', h: '#dcb345', d: '#94702a', c: '#d5dfde', a: '#7d898c', g: '#7df0b0', l: '#ffdcb4', s: '#e2b48c', t: '#b27f5d', w: '#fdf6ea', e: '#173b36', p: '#bcc7c6' };
+const FELLED = { y: '#8f8894', h: '#6d6673', d: '#4a4450', c: '#8f8894', a: '#5d5763', g: '#6d6673', l: '#7d7684', s: '#5d5763', t: '#4a4450', w: '#4a4450', e: '#262129', p: '#6d6673', m: '#5d5763', k: '#3a3541', n: '#262129' };
 export function drawFace(ctx: Ctx, colour: number, x: number, y: number, flip = false, dull = false): void {
-  const hood = dull ? '#4a4450' : PLAYER_COLOURS[colour];
-  drawRows(ctx, FACE, { c: hood, d: dull ? '#262129' : colour === 0 ? '#2f5a3c' : '#6d2d26', h: dull ? '#6d6673' : '#e4c078', s: dull ? '#5d5763' : '#e3b48c', t: dull ? '#3a3541' : '#a8745a', n: dull ? '#4a4450' : '#c98f6c', k: PALETTE.soot, e: PALETTE.deadlight, g: PALETTE.gold }, x, y, flip);
+  const [m, k, n] = HOODS[colour] ?? HOODS[0];
+  drawRows(ctx, FACE, { o: PALETTE.soot, ...(dull ? FELLED : { ...LIVING, m, k, n }) }, x, y, flip);
 }
 export const FACE_SIZE = 20;

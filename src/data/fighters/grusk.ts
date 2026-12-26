@@ -100,7 +100,7 @@ export const grusk: FighterDef = {
   name: 'Grusk the Toll-Taker',
   health: 2300,
   speed: { along: 0.9, across: 0.7 },
-  poise: 220,
+  poise: 180,
   poiseReturns: 900,
   staggers: 190,
   staggerTakes: 1.5,

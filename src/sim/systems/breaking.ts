@@ -28,7 +28,7 @@ export const breaking: System = (world) => {
         thing.health -= gives?.harm ?? def.harm;
         state.hold = Math.max(state.hold, def.hold);
         const at = { x: thing.x, y: things.get(thing.thing).size.height / 2, z: thing.z };
-        emit({ type: 'thingHit', who: by.id, thing: thing.thing, weapon: by.weapon, at, dir: thing.x < by.x ? -1 : 1 });
+        emit({ type: 'thingHit', who: by.id, thing: thing.thing, attack: def.id, weapon: by.weapon, at, dir: thing.x < by.x ? -1 : 1 });
         if (thing.health <= 0) breakUp(world, thing);
       }
     }

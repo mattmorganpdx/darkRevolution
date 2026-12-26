@@ -58,6 +58,11 @@ export const paused = (): Screen => {
       const all = items(game);
       choices(ctx, all.map((item) => (item === GIVE_UP && sure ? 'REALLY GIVE UP?' : item)), picked, 98, { x: 104, step: 21, height: 12 });
       if (sure) drawText(ctx, game.savedRun ? 'Your last Beacon is kept.' : 'No Beacon is lit yet.', 104, 98 + all.length * 21, { align: 'center', colour: PALETTE.mist });
+      else if (!game.hasPlayer(1) && !isPad(game.seated[0])) {
+        // Whatever chooses GO ON is what he plays with from then on.
+        drawText(ctx, 'Got a gamepad?', 104, 198, { align: 'center', colour: PALETTE.mist });
+        drawText(ctx, 'Choose GO ON with it.', 104, 210, { align: 'center', colour: PALETTE.mist });
+      }
       drawControls(game, ctx);
       footer(game, ctx, { choose: 'up and down', back: 'go on' });
     },
@@ -65,7 +70,7 @@ export const paused = (): Screen => {
 };
 
 const ROWS: ReadonlyArray<readonly [PromptAction, string]> = [
-  ['move', 'Move'], ['light', 'Attack'], ['heavy', 'Big attack'], ['roll', 'Roll'], ['swap', 'Next weapon'], ['swapBack', 'Last weapon'], ['power', ''], ['flask', 'Drink'],
+  ['move', 'Move'], ['light', 'Quick hit'], ['heavy', 'Big hit'], ['roll', 'Roll'], ['swap', 'Next weapon'], ['swapBack', 'Weapon before'], ['power', ''], ['flask', 'Drink'],
 ];
 
 /** The keys of whoever is playing. One player on the keyboard has both halves, so both are shown. */
