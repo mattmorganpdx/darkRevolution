@@ -27,6 +27,7 @@ Each is a file, and a line in the `index.ts` beside it:
 | A rule over the whole road (combo, falling, encounters) | `src/sim/systems`. They run in the order listed |
 | An enemy's mind | `src/sim/ai` |
 | A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx`. Poses are in `rig/moves`, weapons in `rig/weapons.ts` |
+| Something to break | `src/data/things`, and its picture in `src/render/props/things.ts` |
 | A screen, a sound, a bot | `src/ui/screens`, `src/audio/cues.ts`, `src/bots` |
 | A number the HUD or the results show | `src/ui/readout.ts`, the one place the screens read the sim from |
 | A state to take a picture of | `src/testing/scenes` |
