@@ -332,11 +332,12 @@ describe('at the gate', () => {
     const where = `at step ${state.step}`;
     if (grusk.action.kind !== 'enter' && (grusk.x < state.stage.scroll + BOSS.inside || grusk.x > state.stage.scroll + VIEW.width - BOSS.inside)) throw new Error(`He left the screen, ${where}`);
     if (threatens(grusk) && grusk.action.kind === 'attack' && crown.some((f) => f !== grusk && threatens(f))) throw new Error(`Two attacks to read at once, ${where}`);
-    for (const { fighter } of state.players) {
-      if (crown.filter((f) => f !== grusk && f.target === fighter && (f.action.kind === 'attack' || f.turn.mine)).length > difficulties.get(state.difficulty).attackers) throw new Error(`Too many at once, ${where}`);
-    }
     for (const e of events) {
-      if (e.type !== 'attackStarted' || e.who !== grusk.id) continue;
+      if (e.type !== 'attackStarted') continue;
+      const by = crown.find((f) => f.id === e.who);
+      // Counted as one begins: those at the end of theirs may turn to another player when the first falls.
+      if (by && by !== grusk && crown.filter((f) => f !== grusk && f.target === by.target && threatens(f)).length > difficulties.get(state.difficulty).attackers) throw new Error(`Too many at once, ${where}`);
+      if (e.who !== grusk.id) continue;
       const target = state.fighters.find((f) => f.id === grusk.target)!;
       if (['down', 'rise', 'dead'].includes(target.action.kind) && target.action.step > 0) throw new Error(`Attacked somebody down, ${where}`);
     }

@@ -54,6 +54,13 @@ const landing = (windup: number) => windup + 1;
 
 const doing = (action: Action, ahead = 70, more: Partial<Fighter> = {}) => fighting(ahead, (f) => Object.assign(f, { action, ...more }));
 
+/** His guard fell the moment he did. */
+const falling = (step: number) =>
+  fighting(118, (f, w) => {
+    Object.assign(f, { action: { kind: 'dead', step, length: 600 }, health: 0 });
+    for (const other of w.state.fighters) if (other.team === 'crown' && other !== f) other.action = { kind: 'pile', step, length: 300, rises: false };
+  });
+
 export const grusk: Scene[] = [
   still('grusk-gate-1', () => atGate(34)),
   still('grusk-gate-2', () => atGate(ENTRANCE.opens + 28)),
@@ -68,5 +75,5 @@ export const grusk: Scene[] = [
     const { roar } = fighters.get('grusk');
     return doing({ kind: 'roar', step: roar!.at + 8, length: roar!.steps }, 70, { phase: 2 });
   }),
-  ...[8, 60, 98, 128, 240].map((step, i) => still(`grusk-falls-${i + 1}`, () => doing({ kind: 'dead', step, length: 600 }, 118, { health: 0 }))),
+  ...[8, 60, 98, 128, 240].map((step, i) => still(`grusk-falls-${i + 1}`, () => falling(step))),
 ];
