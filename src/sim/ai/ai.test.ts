@@ -150,7 +150,7 @@ describe('taking turns', () => {
     const ends = { won: 0, lost: 0, unfinished: 0 };
     for (let seed = 0; seed < 200; seed++) {
       const difficulty = difficulties.all[seed % 2].id;
-      ends[runFight({ foes: FOES[(seed >> 1) % FOES.length], difficulty, seed, bot: bots.all[seed % bots.all.length].id, players: seed % 3 ? 1 : 2, watch: rulesHold }).end]++;
+      ends[runFight({ foes: FOES[(seed >> 1) % FOES.length], difficulty, seed, bot: bots.all[(seed >> 3) % bots.all.length].id, players: seed % 3 ? 1 : 2, watch: rulesHold }).end]++;
     }
     expect(ends.unfinished).toBe(0);
     expect(ends.won).toBeGreaterThan(50);
