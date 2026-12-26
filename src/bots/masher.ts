@@ -1,5 +1,6 @@
 import { NO_INPUT, type Axis } from '../core/types';
-import { elfOf, isAlive } from '../sim';
+import { elfOf } from '../sim';
+import { errand, foesOf } from './errands';
 import type { BotEntry } from './types';
 
 export const masher: BotEntry = {
@@ -8,9 +9,9 @@ export const masher: BotEntry = {
   play(state, player) {
     const me = elfOf(state, player);
     if (!me) return { ...NO_INPUT };
-    const foes = state.fighters.filter((f) => f.team !== me.team && isAlive(f));
+    const foes = foesOf(state);
     // A swing roots the elf to the spot, so with nobody to hit it only walks.
-    if (!foes.length) return { ...NO_INPUT, moveX: 1 };
+    if (!foes.length) return errand(state, player);
     const nearest = foes.reduce((a, b) => (Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a));
     return { ...NO_INPUT, moveX: Math.sign(nearest.x - me.x) as Axis, light: state.step % 8 < 4 };
   },

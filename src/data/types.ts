@@ -172,6 +172,8 @@ export interface ThingDef {
   id: string;
   name: string;
   health: number;
+  /** Sparks that fall out of it, besides what it holds. */
+  sparks: number;
   size: { width: number; height: number; depth: number };
 }
 
@@ -210,6 +212,8 @@ export interface StageDef {
   parts: Array<{ id: string; name: string; from: number }>;
   encounters: EncounterDef[];
   things: ThingPlace[];
+  /** Fighters who stand on the road from the start and are no part of any encounter: the toll-dummy. */
+  standing: Array<{ fighter: string; x: number; z: number }>;
   beacons: BeaconPlace[];
   signs: SignPlace[];
   /** Id in `src/render/backdrop`. */

@@ -1,4 +1,5 @@
-import { createSim, returnToBeacon, step } from '../sim';
+import { stages } from '../data/stages';
+import { createSim, elfOf, returnToBeacon, step } from '../sim';
 import type { SimSetup, SimState } from '../sim/types';
 import { bots } from '.';
 
@@ -10,6 +11,10 @@ export interface RunResult {
   falls: number;
   /** How far along the road the screen got. */
   reached: number;
+  /** Steps spent in each part of the stage, by its id, tries that failed too. */
+  parts: Record<string, number>;
+  /** The step at which the first enemy came. */
+  met: number | null;
   state: SimState;
 }
 
@@ -19,15 +24,23 @@ export function runStage(setup: SimSetup, bot: string, { most = 60 * 60 * 20, tr
   const state = createSim(setup);
   let falls = 0;
   let reached = 0;
+  let met: number | null = null;
+  const { parts } = stages.get(setup.stage);
+  const spent: Record<string, number> = Object.fromEntries(parts.map((p) => [p.id, 0]));
+  const result = (end: RunResult['end']): RunResult => ({ end, steps: state.step, falls, reached, parts: spent, met, state });
   while (state.step < most) {
-    step(state, state.players.map((_, player) => play(state, player)));
+    const events = step(state, state.players.map((_, player) => play(state, player)));
+    if (met === null && events.some((e) => e.type === 'enemyEntered')) met = state.step;
+    const x = Math.max(...state.players.map((_, player) => elfOf(state, player)?.x ?? 0));
+    const part = parts.findLast((p) => p.from <= x);
+    if (part) spent[part.id]++;
     reached = Math.max(reached, state.stage.scroll);
-    if (state.outcome === 'cleared') return { end: 'cleared', steps: state.step, falls, reached, state };
+    if (state.outcome === 'cleared') return result('cleared');
     if (state.outcome === 'fallen') {
       falls++;
-      if (falls > tries) return { end: 'fallen', steps: state.step, falls, reached, state };
+      if (falls > tries) return result('fallen');
       returnToBeacon(state);
     }
   }
-  return { end: 'stuck', steps: state.step, falls, reached, state };
+  return result('stuck');
 }

@@ -1,16 +1,34 @@
+import { ROAD } from '../../data/tuning';
+import { fighters } from '../../data/fighters';
+import { stages } from '../../data/stages';
 import { arrive } from '../arrive';
 import { isAlive } from '../fighter';
+import type { Fighter, SimState } from '../types';
 import { willRise } from './piles';
 import type { System } from '.';
 
-/** Locks the screen, sends the waves, and unlocks it when none of them stands or will stand again. */
+/** Whether a fighter keeps an encounter from being over: every enemy that stands or will stand again, but not one that only stands there, like the toll-dummy. */
+export const holdsRoad = (f: Readonly<Fighter>): boolean => f.team === 'crown' && fighters.get(f.def).mind !== null && (isAlive(f) || willRise(f));
+
+/** Whether to tell the players to go on: an encounter is over and they have not moved on yet. For the arrow. */
+export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean {
+  const { encounters } = stages.get(road.id);
+  const last = encounters.find((e) => e.id === road.cleared.at(-1));
+  return outcome === 'playing' && !road.locked && !!last && !(last === encounters.at(-1) && last.boss) && road.scroll < last.at + ROAD.goneOn;
+}
+
+/** Locks the screen, sends the waves, and unlocks it when nobody holds it any more. */
 export const encounters: System = (world) => {
   const { state, stage, emit } = world;
   const road = state.stage;
   if (!road.encounter) {
     const next = stage.encounters.find((e) => !road.cleared.includes(e.id));
-    if (!next || road.scroll < next.at) return;
+    if (!next || road.scroll < next.at) {
+      road.quiet++;
+      return;
+    }
     road.locked = true;
+    road.quiet = 0;
     road.encounter = { id: next.id, wave: 0, step: 0, come: 0 };
     emit({ type: 'encounterBegan', encounter: next.id, boss: next.boss ?? null });
   }
@@ -21,7 +39,7 @@ export const encounters: System = (world) => {
   now.step++;
   if (now.come < inOrder.length) return;
 
-  const standing = state.fighters.filter((f) => f.team === 'crown' && (isAlive(f) || willRise(f))).length;
+  const standing = state.fighters.filter(holdsRoad).length;
   const next = def.waves[now.wave + 1];
   if (next) {
     if (standing <= (next.whenLeft ?? 0)) road.encounter = { id: now.id, wave: now.wave + 1, step: 0, come: 0 };

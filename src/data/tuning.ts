@@ -14,6 +14,10 @@ export const ROAD = {
   beyond: 40,
   /** How close to the end of the road is the end. */
   exit: 60,
+  /** The most it scrolls in a step, so that it glides after a player who has gone ahead. */
+  glide: 3,
+  /** Once it has scrolled this far past an encounter, nobody needs telling to go on. */
+  goneOn: 48,
 };
 
 export const PLAYERS = {
@@ -39,6 +43,8 @@ export const LENGTHS = {
   rise: 22,
   drink: 44,
   dead: 50,
+  /** Getting up from a fall, which nothing can interrupt. Longer than from a knockdown: whoever felled the elf is still there. */
+  getUp: 48,
 };
 
 export const PUSH = {
@@ -95,3 +101,40 @@ export const COMBO = {
     { from: 40, faith: 5, sparks: 3 },
   ],
 };
+
+export const FALLS = {
+  /** Of full health, for one who gets up or is raised. */
+  health: 0.5,
+  /** Steps of holding Power beside a fallen player to raise them. */
+  raise: 100,
+  /** How near, along the road and across it. */
+  near: { x: 30, z: 24 },
+};
+
+export const BEACONS = {
+  /** How near a player must stand to light one, along the road and across it. */
+  near: { x: 34, z: 36 },
+};
+
+export const PICKUPS = {
+  /** How near is walking over one, along the road and across it. */
+  near: { x: 14, z: 10 },
+  /** How far apart they fall when there is more than one. */
+  apart: 16,
+};
+
+export const SPARKS = {
+  /** What each hit of a combo adds to what an enemy leaves, as a share of it, and the most hits that count. */
+  perHit: 0.05,
+  mostHits: 40,
+};
+
+export const SIGNS = {
+  /** Steps of walking before the sign about walking has done its work. */
+  walked: 45,
+  /** Steps a sign takes to fade once it has. */
+  fade: 60,
+};
+
+/** Steps between the boss's encounter being over and the end of the stage. */
+export const ENDING = 150;

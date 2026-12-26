@@ -43,4 +43,6 @@ for (const { id } of wanted) {
       `   falls ${mean(runs.map((r) => r.falls)).toFixed(1)}   reached ${mean(runs.map((r) => r.reached)).toFixed(0)}` +
       `   seconds to clear ${ended('cleared').length ? mean(ended('cleared').map((r) => r.steps / 60)).toFixed(0) : '-'}`,
   );
+  const parts = Object.keys(runs[0].parts).map((part) => `${part} ${mean(runs.map((r) => r.parts[part] / 60)).toFixed(0)}`);
+  if (parts.length) console.log(`         first enemy at ${mean(runs.flatMap((r) => (r.met === null ? [] : [r.met / 60]))).toFixed(0)}   seconds in each part: ${parts.join(', ')}`);
 }

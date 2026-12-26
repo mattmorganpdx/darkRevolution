@@ -1,0 +1,40 @@
+import type { BeaconPlace } from '../data/types';
+import { stages } from '../data/stages';
+import { BEACONS, PLAYERS } from '../data/tuning';
+import { difficulties } from '../data/difficulties';
+import { elfOf, isAlive } from './fighter';
+import { raiseFallen } from './systems/falling';
+import type { Intent, SimState, World } from './types';
+
+/** The cold Beacon a player stands close enough to to light, if any. For the rule, the prompt and the bots. */
+export function coldBeaconBy(state: SimState, player: number): BeaconPlace | undefined {
+  const elf = elfOf(state, player);
+  if (!elf || !isAlive(elf) || state.stage.locked) return undefined;
+  const { x, z } = BEACONS.near;
+  return stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - elf.x) <= x && Math.abs(b.z - elf.z) <= z);
+}
+
+/** Power or Light beside a cold Beacon lights it. The press is used up, so a full meter is not spent on it. */
+export function tendBeacon(world: World, player: number, intent: Intent): void {
+  if (!intent.pressed.light && !intent.pressed.power) return;
+  const beacon = coldBeaconBy(world.state, player);
+  if (!beacon) return;
+  intent.pressed = { ...intent.pressed, light: false, power: false };
+  lightBeacon(world, player, beacon);
+}
+
+/** A checkpoint: everybody is whole again, a fallen partner too. */
+export function lightBeacon(world: World, player: number, beacon: BeaconPlace): void {
+  const { state, emit } = world;
+  state.stage.lit.push(beacon.id);
+  state.stage.beacon = beacon.id;
+  state.getUps = difficulties.get(state.difficulty).getUps;
+  emit({ type: 'beaconLit', beacon: beacon.id, player, at: { x: beacon.x, y: 0, z: beacon.z } });
+  state.players.forEach((slot, each) => {
+    const elf = elfOf(state, each);
+    if (!elf) return;
+    if (!isAlive(elf)) raiseFallen(world, each, player);
+    elf.health = elf.maxHealth;
+    slot.flasks = PLAYERS.flasks;
+  });
+}
