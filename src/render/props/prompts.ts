@@ -27,9 +27,8 @@ export function drawPrompt({ ctx }: RoadFrame, parts: ReadonlyArray<string | { k
 const DOTS = 20;
 const RADIUS = 11;
 
-/** A ring over somebody who has fallen, that fills as their partner raises them. */
-export function drawRaising(frame: RoadFrame, elf: Fighter, share: number, helper: number): void {
-  const { ctx, camera, label } = frame;
+/** A ring over somebody who has fallen, that fills as their partner raises them. The HUD says what to do. */
+export function drawRaising({ ctx, camera, label }: RoadFrame, elf: Fighter, share: number, helper: number): void {
   const { x, y } = project(camera, elf.x, 0, elf.z);
   const middle = y - 34;
   for (let i = 0; i < DOTS; i++) {
@@ -44,5 +43,4 @@ export function drawRaising(frame: RoadFrame, elf: Fighter, share: number, helpe
     ctx.fillRect(Math.round(x + Math.cos(turn) * RADIUS) - 1, Math.round(middle + Math.sin(turn) * RADIUS) - 1, 2, 2);
   }
   drawText(ctx, label('power', helper), x, middle - 3, { align: 'center', colour: PALETTE.gold, shadow: PALETTE.soot });
-  drawPrompt(frame, ['HOLD TO RAISE'], x, middle - RADIUS - 15);
 }

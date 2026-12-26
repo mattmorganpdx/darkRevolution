@@ -86,6 +86,21 @@ describe('an encounter', () => {
     }
   });
 
+  it('is not held up for ever by an enemy off the screen, whatever the player at its edge does', () => {
+    const w = makeWorld({ difficulty: 'squire' });
+    const { scroll } = w.state.stage;
+    w.state.stage.locked = true;
+    Object.assign(w.elf(), { x: scroll + VIEW.width - ROAD.margin, z: 31, maxHealth: 1e6, health: 1e6 });
+    const blade = w.put('blade', { ahead: 46 });
+    let seen = false;
+    for (let i = 0; i < 900 && !seen; i++) {
+      const off = blade.z - w.elf().z;
+      w.hold({ moveX: 1, moveZ: Math.abs(off) > 3 ? (Math.sign(off) as 1 | -1) : 0 }, 1);
+      seen = blade.x < scroll + VIEW.width - 20;
+    }
+    expect(seen).toBe(true);
+  });
+
   it('gives way smoothly to a player who has run ahead', () => {
     const w = makeWorld();
     w.elf().x = 440;

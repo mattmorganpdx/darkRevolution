@@ -1,21 +1,19 @@
 import { fighters } from '../../data/fighters';
 import { PICKUPS } from '../../data/tuning';
 import { at, elfOf, isAlive, playerOf } from '../fighter';
-import type { Fighter, SimEvent, SimEventOf, World } from '../types';
+import type { Fighter, World } from '../types';
 import type { System } from '.';
 import { rankOf } from './combo';
 
-/** Enemies leave Sparks as they fall, and dropped ones are taken back by walking over them. */
+/** Enemies leave Sparks as they fall, and dropped ones are taken back by walking over them. Before the piles' rule, which may take a fallen one off the road. */
 export const sparks: System = (world, events) => {
   const { state, emit } = world;
-  const paid = new Set<number>();
   for (const event of [...events]) {
-    if (event.type !== 'died' && event.type !== 'becamePile') continue;
+    if (event.type !== 'died') continue;
     const f = state.fighters.find((each) => each.id === event.who);
     // One that rose again has left its Sparks already.
-    if (!f || f.team !== 'crown' || f.hasRisen || paid.has(f.id)) continue;
-    paid.add(f.id);
-    const player = playerOf(state, event.type === 'died' ? event.by : felledBy(events, f.id));
+    if (!f || f.team !== 'crown' || f.hasRisen) continue;
+    const player = playerOf(state, event.by);
     const amount = Math.round(fighters.get(f.def).sparks * rankOf(state.players[player]?.combo.count ?? 0).felled);
     if (!amount) continue;
     state.sparks += amount;
@@ -23,12 +21,6 @@ export const sparks: System = (world, events) => {
   }
   reclaim(world);
 };
-
-/** Who dealt the last blow of this step to a fighter. */
-function felledBy(events: readonly SimEvent[], id: number): number | null {
-  const blow = events.findLast((e): e is SimEventOf<'hit'> => e.type === 'hit' && e.whom === id);
-  return blow?.who ?? null;
-}
 
 function reclaim({ state, emit }: World): void {
   const { flame } = state;
