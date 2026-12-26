@@ -124,6 +124,9 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         spray({ ...e.at, y: 58 }, 1, { kind: 'mote', count: 44, speed: [0.8, 4], up: 90, spread: 85, life: [40, 90], size: [1, 2.4], wide: 6 });
         spray({ ...e.at, y: 58 }, 1, { kind: 'ember', count: 26, speed: [0.6, 3], up: 90, spread: 60, life: [50, 110], size: [1, 2.4], wide: 6 });
         break;
+      case 'roared':
+        puff(e.at, 14, 3, [2.5, 4.5]);
+        break;
       case 'bossPhase':
         for (let i = 0; i < 26; i++) spray({ x: state.stage.scroll + between(luck, 0, 480), y: between(luck, 60, 190), z: between(luck, 0, 64) }, 1, { kind: 'dirt', count: 1, speed: [0, 0.6], up: -90, life: [40, 70], size: [1, 2] });
         puff(e.at, 16, 3.4, [3, 5]);

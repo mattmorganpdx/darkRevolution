@@ -79,7 +79,7 @@ const STRIPS: Strip[] = [
   }, play: () => ({}), from: is('attackStarted'), frames: [1, 4, 8, 12, 20, 40, 58, 66, 70], grid: [3, 3], shift: [-10, -24] },
   { id: 'strip-boss', make: () => {
     const w = meet([['grusk', 60, 0]]);
-    Object.assign(w.state.fighters.at(-1)!, { mind: 'stub', target: w.elf().id, turn: { mine: true, left: 100 } });
+    Object.assign(w.state.fighters.at(-1)!, { mind: 'grusk', target: w.elf().id, turn: { mine: true, left: 100 } });
     return w;
   }, play: () => ({}), from: is('attackStarted'), frames: [4, 40, 71, 73, 79, 88], grid: [2, 3] },
   { id: 'strip-pile', make: () => {

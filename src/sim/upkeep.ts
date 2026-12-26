@@ -7,9 +7,9 @@ export function upkeep(f: Fighter): void {
   if (f.action.kind === 'dead' || f.action.kind === 'pile') return;
   if (f.rest > 0) f.rest--;
   else f.stamina = Math.min(PLAYERS.stamina, f.stamina + STAMINA.refill);
-  const { poise } = fighters.get(f.def);
+  const { poise, poiseReturns } = fighters.get(f.def);
   if (f.shaken > 0) f.shaken--;
-  else f.poise = Math.min(poise, f.poise + poise * POISE.refill);
+  else f.poise = Math.min(poise, f.poise + (poiseReturns ? poise / poiseReturns : poise * POISE.refill));
   if (f.glow > 0) f.glow--;
 
   if (!f.chain || f.action.kind === 'attack') return;

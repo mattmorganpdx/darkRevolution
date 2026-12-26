@@ -161,6 +161,49 @@ const runs = {
     await finish(game);
   },
 
+  /** The whole Cinder Road to the results, Grusk and all. A bot looks at the game and holds the keys; the page's clock runs as fast as it can. */
+  async stage(open) {
+    const { bots } = await loadModule('src/bots/index.ts');
+    const { KEYS } = await loadModule('src/core/bindings.ts');
+    const game = await open('start&seed=4&difficulty=squire', undefined, { fast: true });
+    const { keyboard, clock } = game.page;
+    const wants = { left: (i) => i.moveX < 0, right: (i) => i.moveX > 0, up: (i) => i.moveZ > 0, down: (i) => i.moveZ < 0 };
+    for (const button of ['light', 'heavy', 'roll', 'swap', 'power', 'flask']) wants[button] = (i) => i[button];
+    const held = new Set();
+    const met = { gate: false, grusk: false, phase: 1 };
+    for (let looks = 0; ; looks++) {
+      const { phase, state } = await game.look();
+      if (phase === 'results') break;
+      assert.ok(looks < 24_000, `never got to the end: ${JSON.stringify(state?.stage)}`);
+      if (phase === 'fallen') {
+        for (const key of held) await keyboard.up(key);
+        held.clear();
+        await clock.runFor(1500);
+        await keyboard.press('Enter');
+        await clock.runFor(50);
+        continue;
+      }
+      const grusk = state.fighters.find((f) => f.def === 'grusk');
+      met.gate ||= grusk?.action.kind === 'enter';
+      met.grusk ||= grusk?.action.kind === 'dead';
+      met.phase = Math.max(met.phase, grusk?.phase ?? 1);
+      const input = bots.get('learner').play(state, 0);
+      for (const [what, is] of Object.entries(wants)) {
+        const key = KEYS.alone[what][0];
+        if (!!is(input) === held.has(key)) continue;
+        await keyboard[is(input) ? 'down' : 'up'](key);
+        if (is(input)) held.add(key);
+        else held.delete(key);
+      }
+      await clock.runFor(34);
+    }
+    assert.deepEqual(met, { gate: true, grusk: true, phase: 2 });
+    const { state } = await game.look();
+    assert.deepEqual(state.stage.cleared.at(-1), 'tollgate');
+    pass(`plays the whole road to the results, in ${Math.round(state.step / 60)} s of the game's own time`);
+    await finish(game);
+  },
+
   /** Every scene there is a picture of comes up and draws something. */
   async scenes(open) {
     const { scenes } = await loadModule('src/testing/scenes/index.ts');

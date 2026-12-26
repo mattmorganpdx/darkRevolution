@@ -138,5 +138,5 @@ export const SIGNS = {
   fade: 60,
 };
 
-/** Steps between the boss's encounter being over and the end of the stage. */
-export const ENDING = 150;
+/** Steps between the boss's encounter being over and the end of the stage: time to fall, and to be seen lying there. */
+export const ENDING = 230;

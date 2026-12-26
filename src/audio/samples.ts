@@ -55,6 +55,8 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E 
     encounterCleared: { type: 'encounterCleared', encounter: 'first' },
     screenUnlocked: { type: 'screenUnlocked' },
     beaconLit: { type: 'beaconLit', beacon: 'square', player: 0, at },
+    roarStarted: { type: 'roarStarted', who: ids.boss, windup: 46, at },
+    roared: { type: 'roared', who: ids.boss, radius: 170, at },
     bossPhase: { type: 'bossPhase', who: ids.boss, phase: 2, at },
     stageCleared: { type: 'stageCleared', stage: FIRST_STAGE },
     playerFell: { type: 'playerFell', player: 0, at },

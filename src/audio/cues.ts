@@ -123,6 +123,14 @@ export const CUES: Cues<GameEvent> = {
   sparksGained: (_, { luck }) => one(chime('D6 E6 A6', 0.045, 0.09 * about(luck), { long: 0.16 }).map((n) => ({ ...n, at: n.at + 0.45 })), { family: 'pickup' }),
   enemyEntered({ from }, { luck }) {
     if (from === 'ground') return one([{ voice: 'noise', at: 0, length: 0.7, level: 0.24, attack: 0.2, filter: { type: 'lowpass', hz: 240, to: 520 }, wet: 0.2 }, ...clatter(luck, 6, 0.4, 0.2, { at: 0.2, low: 0.8, falling: false })], { family: 'enter' });
+    // Chains, and the weight of the bars.
+    if (from === 'gate') {
+      return one([
+        ...Array.from({ length: 9 }, (_, i) => ring(300 * about(luck, 0.12), 0.09, 0.1, i * 0.1, 0.25)).flat(),
+        { voice: 'noise', at: 0, length: 1, level: 0.22, attack: 0.1, held: 0.6, filter: { type: 'lowpass', hz: 320, to: 200 }, wet: 0.3 },
+        { voice: 'triangle', at: 0.95, length: 0.2, level: 0.4, hz: 130, to: 52, wet: 0.4 },
+      ], { family: 'enter' });
+    }
     // From a wall it is heard on its way down, and from a side by its feet.
     return from === 'wall' ? one([breath(500, 1400, 0.45, 0.2)], { family: 'enter' }) : null;
   },
@@ -134,6 +142,12 @@ export const CUES: Cues<GameEvent> = {
   // The end of the fight has said it.
   screenUnlocked: null,
   beaconLit: () => one([breath(300, 1500, 1.1, 0.3), { voice: 'noise', at: 0.1, length: 1.6, level: 0.16, attack: 0.3, filter: { type: 'lowpass', hz: 900, to: 300 }, wet: 0.3 }, ...PHRASES.beacon.notes], { phrase: true, hush: 4.5 }),
+  roarStarted: ({ windup }) => one([breath(300, 900, windup / 60, 0.34)], { family: 'roar' }),
+  // At a new phase `bossPhase` is the louder of the two, and is all that is heard.
+  roared({ who }, { state }) {
+    const f = state?.fighters.find((each) => each.id === who);
+    return f && f.phase > 1 ? null : one(roar(66, 1.3, 0.42), { hush: 0.9, family: 'roar' });
+  },
   bossPhase: () => one([...roar(62, 1.7, 0.5), { voice: 'sine', at: 0, length: 1, level: 0.6, hz: 90, to: 34 }], { hush: 1.2 }),
   stageCleared: () => PHRASES.free,
   // ---- Falling

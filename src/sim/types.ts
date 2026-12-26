@@ -52,6 +52,8 @@ export type Action =
   | ({ kind: 'pile'; rises: boolean } & Lasting)
   /** Coming onto the road. */
   | ({ kind: 'enter'; from: EntryWay } & Lasting)
+  /** A boss's shout. What it does at `FighterDef.roar.at` is in `src/sim/roar.ts`. */
+  | ({ kind: 'roar' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
@@ -91,13 +93,15 @@ export interface Fighter extends Point {
   target: number | null;
   /**
    * For enemies: its turn to attack its target, given out by `systems/turns.ts`. `left` is the steps it has to begin
-   * if it is its turn, and otherwise the steps until it may have another.
+   * if it is its turn, and otherwise the steps until it may have another. A boss has turns of its own, beside the others'.
    */
   turn: { mine: boolean; left: number };
   /** For its mind to remember numbers in. */
   memory: Record<string, number>;
   /** It has knit back together once. */
   hasRisen: boolean;
+  /** 1, and more for a boss as its fight goes on: see `FighterDef.phases`. */
+  phase: number;
 }
 
 /**
@@ -288,6 +292,11 @@ export type SimEvent =
   | { type: 'encounterCleared'; encounter: string }
   | { type: 'screenUnlocked' }
   | { type: 'beaconLit'; beacon: string; player: number; at: Point }
+  /** A boss draws breath: `windup` steps until `roared`. */
+  | { type: 'roarStarted'; who: number; windup: number; at: Point }
+  /** The moment the shout goes out, as he comes in and at each new phase. It throws players within `radius` back, without harm. */
+  | { type: 'roared'; who: number; radius: number; at: Point }
+  /** In the same step as its `roared`. The piles have been called up by then: a `roseAgain` for each. */
   | { type: 'bossPhase'; who: number; phase: number; at: Point }
   | { type: 'stageCleared'; stage: string }
   // Falling

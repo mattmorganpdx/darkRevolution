@@ -1,6 +1,6 @@
-import { ARRIVE } from '../data/crowd';
+import { ARRIVE, ENTRANCE } from '../data/crowd';
 import { fighters } from '../data/fighters';
-import { PUSH, VIEW } from '../data/tuning';
+import { PUSH, ROAD, VIEW } from '../data/tuning';
 import type { Spawn } from '../data/types';
 import { addFighter, at, begin, elfOf, isAlive } from './fighter';
 import type { Fighter, World } from './types';
@@ -15,9 +15,10 @@ export function arrive(world: World, { fighter, from, x, z }: Spawn): Fighter {
     right: () => scroll + VIEW.width + ARRIVE.outside,
     ground: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
     wall: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
+    gate: () => scroll + (x ?? VIEW.width / 2),
   }[from]();
-  const length = walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
-  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : 0, z, facing: place < scroll + VIEW.width / 2 ? 1 : -1 });
+  const length = from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
+  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : 0, z: from === 'gate' ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 ? 1 : -1 });
   begin(f, { kind: 'enter', step: 0, length, from });
   world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
   return f;

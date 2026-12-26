@@ -1,4 +1,5 @@
 import { attacks } from '../data/attacks';
+import { BOSS } from '../data/crowd';
 import { fighters } from '../data/fighters';
 import { LENGTHS, PLAYERS } from '../data/tuning';
 import type { Action, Fighter, Point, Side, SimState, Team, World } from './types';
@@ -7,7 +8,8 @@ import type { Action, Fighter, Point, Side, SimState, Team, World } from './type
 export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: string, team: Team, place: Partial<Point> & { facing?: Side }): Fighter {
   const { state, difficulty } = world;
   const from = fighters.get(def);
-  const health = team === 'crown' ? Math.round(from.health * difficulty.enemyHealth) : from.health;
+  const many = from.boss ? 1 + BOSS.perPlayer * Math.max(0, state.players.filter((p) => p.joined).length - 1) : 1;
+  const health = team === 'crown' ? Math.round(from.health * difficulty.enemyHealth * many) : from.health;
   const fighter: Fighter = {
     id: state.nextId++,
     def,
@@ -31,6 +33,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     turn: { mine: false, left: 0 },
     memory: {},
     hasRisen: false,
+    phase: 1,
   };
   state.fighters.push(fighter);
   return fighter;
@@ -43,9 +46,13 @@ export function begin(f: Fighter, action: Action): void {
 
 export const idle = (f: Fighter): void => begin(f, { kind: 'idle', step: 0 });
 
+const EVEN = { speed: 1, windup: 1, rest: 1 };
+/** What a boss's phase makes of its speed, its wind-ups and its rest. 1 for everybody else. */
+export const paceOf = (f: Fighter): typeof EVEN => fighters.get(f.def).phases?.[f.phase - 2] ?? EVEN;
+
 export function beginAttack(world: World, f: Fighter, id: string, by: Extract<Action, { kind: 'attack' }>['by'], link = 0): void {
   const def = attacks.get(id);
-  const windup = f.team === 'crown' ? Math.round(def.windup * world.difficulty.enemyWindup) : def.windup;
+  const windup = f.team === 'crown' ? Math.round(def.windup * world.difficulty.enemyWindup * paceOf(f).windup) : def.windup;
   begin(f, { kind: 'attack', step: 0, attack: id, by, link, windup, struck: [] });
   world.emit({ type: 'attackStarted', who: f.id, def: f.def, attack: id, weapon: f.weapon, windup, at: at(f) });
 }

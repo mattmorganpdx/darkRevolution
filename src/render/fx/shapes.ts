@@ -204,6 +204,9 @@ export function createShapes(pulse: Pulse): Layer {
       case 'thingHit':
         impact(e.at, 'crush', e.dir, 3, COLOURS.plain, 0.8);
         break;
+      case 'roared':
+        for (const [from, to] of [[8, 80], [2, 160]]) burst({ ...e.at, y: e.at.y + high(e.who, 0.8) }, to, 24 + to / 8, COLOURS.plain, { from, flat: 0.7 });
+        break;
       case 'bossPhase':
         for (const [from, to] of [[10, 90], [4, 150], [2, 220]]) burst({ ...e.at, y: e.at.y + high(e.who, 0.8) }, to, 26 + to / 8, COLOURS.elf, { from, flat: 0.7 });
         break;

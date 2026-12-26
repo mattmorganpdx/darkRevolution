@@ -10,6 +10,7 @@ import { guard } from './guard';
 import { idle, move } from './walk';
 import { lasting } from './lasting';
 import { pile } from './pile';
+import { roar } from './roar';
 import { roll } from './roll';
 import type { ActionRule } from './types';
 
@@ -23,6 +24,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   dead,
   enter,
   roll,
+  roar,
   drink,
   cast,
   stagger: lasting('stagger'),

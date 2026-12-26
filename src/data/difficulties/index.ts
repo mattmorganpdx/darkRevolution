@@ -10,6 +10,7 @@ const squire: DifficultyDef = {
   pilesRise: false,
   enemyHealth: 0.7,
   enemyWindup: 1.4,
+  bossRest: 6,
   attackers: 1,
 };
 
@@ -22,6 +23,7 @@ const knight: DifficultyDef = {
   pilesRise: true,
   enemyHealth: 1,
   enemyWindup: 1,
+  bossRest: 1,
   attackers: 2,
 };
 

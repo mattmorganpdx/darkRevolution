@@ -1,6 +1,6 @@
 import { stages } from '../../data/stages';
-import { ROAD } from '../../data/tuning';
-import { coldBeaconAhead, coldBeaconBy, elfOf } from '../../sim';
+import { ROAD, VIEW } from '../../data/tuning';
+import { coldBeaconAhead, coldBeaconBy, elfOf, isComing } from '../../sim';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 import { drawBeacon } from './beacon';
@@ -29,7 +29,7 @@ export function standingProps(frame: RoadFrame): Standing[] {
   ];
 }
 
-/** What is said over the road and not on it: how to light a Beacon, how to raise a partner. Drawn over the fighters. */
+/** What is said over the road and not on it: how to light a Beacon, how to raise a partner, how to hurry a boss. Drawn over the fighters. */
 export function drawPrompts(frame: RoadFrame): void {
   const { state, camera, label } = frame;
   // As soon as it holds the screen, or somebody is beside it.
@@ -38,6 +38,7 @@ export function drawPrompts(frame: RoadFrame): void {
     const { x, y } = project(camera, beacon.x, 0, beacon.z);
     drawPrompt(frame, [{ key: label('light', readerOf(state, beacon.x)) }, 'LIGHT THE BEACON'], x, y - (beacon.small ? 60 : 86));
   }
+  if (state.fighters.some(isComing)) drawPrompt(frame, [{ key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'SKIP'], VIEW.width / 2, VIEW.height - 16);
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     const other = state.players.findIndex((p, i) => i !== player && p.joined && !p.fallen);

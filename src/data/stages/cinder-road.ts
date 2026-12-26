@@ -60,15 +60,16 @@ export const cinderRoad: StageDef = {
         { spawns: [{ fighter: 'blade', from: 'ground', x: 120, z: 30 }, { fighter: 'blade', from: 'ground', x: 380, z: 30, at: 90 }], whenLeft: 1 },
       ],
     },
-    // PLACEHOLDER: only the three of the guard. Grusk (M1) comes in with them.
+    // Grusk comes out of the gate, and his guard is there by the time he has shouted (`ENTRANCE` in `crowd.ts`).
     {
       id: 'tollgate', at: 6320, boss: 'grusk',
       waves: [
         {
           spawns: [
-            { fighter: 'blade', from: 'right', z: 54, at: 40 },
-            { fighter: 'blade', from: 'right', z: 10, at: 60 },
-            { fighter: 'knifer', from: 'left', z: 32, at: 160 },
+            { fighter: 'grusk', from: 'gate', x: 240, z: 40 },
+            { fighter: 'blade', from: 'right', z: 54, at: 130 },
+            { fighter: 'blade', from: 'left', z: 10, at: 150 },
+            { fighter: 'knifer', from: 'right', z: 24, at: 170 },
           ],
         },
       ],

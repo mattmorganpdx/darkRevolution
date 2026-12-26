@@ -11,11 +11,12 @@ export async function withGame(play) {
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome', args: ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
-    /** `query` is as in `src/core/flags.ts`. Each page has storage of its own. */
-    const open = async (query = '', screen = SCREEN) => {
+    /** `query` is as in `src/core/flags.ts`. Each page has storage of its own. With `fast`, time goes on with `page.clock.runFor`. */
+    const open = async (query = '', screen = SCREEN, { fast = false } = {}) => {
       const context = await browser.newContext({ viewport: screen });
       const page = await context.newPage();
       const errors = [];
+      if (fast) await page.clock.install();
       page.on('pageerror', (e) => errors.push(`page error: ${e.stack ?? e}`));
       page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
       await page.goto(`${server.resolvedUrls.local[0]}?probe&${query}`);

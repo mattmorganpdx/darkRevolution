@@ -1,5 +1,6 @@
 import type { FighterDef } from '../../data/types';
 import type { Fighter } from '../../sim/types';
+import type { Vec } from '../pixels';
 import type { Build } from './body';
 import type { Plate } from './plate';
 import type { Pose } from './pose';
@@ -35,6 +36,8 @@ export interface RigDef {
   /** How far along its weapon the light catches it as a blow is wound up, in units of the figure. */
   glint?: number;
   pose(look: Look): Pose;
+  /** Where its eyes are, in pixels from its feet, for one that is first seen in the dark. */
+  eyes?(pose: Pose): Vec;
   /** Draws it on a plate, feet at 0, 0. */
   paint(plate: Plate, pose: Pose, look: Look): void;
 }

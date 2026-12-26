@@ -16,7 +16,7 @@ import { PALETTE } from '../../render/palette';
 import { outline } from '../../render/pixels';
 import { drawFigure } from '../../render/rig/figure';
 import { createPlate } from '../../render/rig/plate';
-import { knife, longsword, spear, sword, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
+import { knife, longsword, spear, sword, tollAxe, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
 import type { Ctx } from '../../render/types';
 import { hurtBox, strikeBoxes, type WorldBox } from '../../sim';
 import { makeWorld } from '../../sim/test-kit';
@@ -165,6 +165,7 @@ function playable(): Scene {
 
 const page = (id: string, paint: (ctx: Ctx) => void): Scene => ({ id, make: () => ({ phase: 'title' }), paint });
 const idle: Action = { kind: 'idle', step: 0 };
+const elf = { def: 'elf', weapon: 'sword' };
 
 const everybody: Shown[] = [
   ...['sword', 'twinhead', 'spear'].map((weapon) => ({ def: 'elf', weapon, action: idle })),
@@ -188,6 +189,36 @@ const outlines = page('outlines', (ctx) => {
   everybody.forEach((s, i) => draw(ctx, s, 38 + i * 74, 110, { flat: '#000000' }));
   draw(ctx, { def: 'grusk', action: idle, facing: -1 }, 410, 246, { flat: '#000000' });
   ['sword.light1', 'twinhead.heavy', 'spear.light1'].forEach((id, i) => draw(ctx, { def: 'elf', weapon: id.split('.')[0], action: attackAt(id, attacks.get(id).windup - 2) }, 60 + i * 110, 236, { flat: '#000000' }));
+});
+
+const GRUSK: Shown = { def: 'grusk', action: idle, facing: -1 };
+const giant = page('grusk', (ctx) => {
+  ground(ctx, [246]);
+  draw(ctx, { def: 'elf', weapon: 'sword', action: idle }, 60, 246);
+  draw(ctx, GRUSK, 130, 246);
+  draw(ctx, GRUSK, 340, 246, { zoom: 2 });
+  plate.begin(1, 4);
+  paintWeapon(plate, tollAxe, { at: [0, 0], turn: 0, long: 1, wide: 1 });
+  plate.print(ctx, 90, 56);
+});
+/** Each wind-up at its fullest as a black shape, and his other poses. */
+const gruskOutlines = page('grusk-outlines', (ctx) => {
+  ground(ctx, [], '#b98a74');
+  const flat = { flat: '#000000' };
+  ['grusk.sweep', 'grusk.chop', 'grusk.charge', 'grusk.stamp'].forEach((id, i) => {
+    draw(ctx, { ...GRUSK, action: attackAt(id, Math.floor(attacks.get(id).windup * 0.85)) }, 62 + i * 122, 126, flat);
+    label(ctx, id.slice(6), 62 + i * 122, 130, PALETTE.soot);
+  });
+  draw(ctx, { ...elf, action: idle }, 24, 256, flat);
+  draw(ctx, GRUSK, 100, 256, flat);
+  draw(ctx, { ...GRUSK, action: { kind: 'stagger', step: 70, length: 190 } }, 230, 256, flat);
+  draw(ctx, { ...GRUSK, action: { kind: 'roar', step: 54, length: 100 } }, 350, 256, flat);
+});
+/** The rest of what he does, close to. */
+const gruskClose = page('grusk-close', (ctx) => {
+  ground(ctx, [250]);
+  draw(ctx, { ...GRUSK, action: { kind: 'roar', step: 54, length: 100 } }, 110, 250, { zoom: 2 });
+  draw(ctx, { ...GRUSK, action: { kind: 'stagger', step: 70, length: 190 } }, 320, 250, { zoom: 2 });
 });
 
 const plate = createPlate();
@@ -225,6 +256,22 @@ const impact = (weapon: string) =>
       draw(ctx, { def: 'elf', weapon, action: attackAt(id, spans[0].from + 1) }, x, y, { boxes: true });
       label(ctx, id, x + 20, y + 14);
     });
+  });
+
+/** Moments of one of Grusk's attacks. */
+const filmGrusk = (id: string) =>
+  page(`film-${id}`, (ctx) => {
+    const a = attacks.get(id);
+    const { from } = a.spans[0];
+    const end = a.spans.at(-1)!.to;
+    const steps = [0.3, 0.62, 0.95].map((t) => a.windup * t).concat(a.spans.at(-1)!.from !== from ? [from, a.spans[1].from - 6, a.spans[1].from] : [from, from + (end - from) * 0.4, end], [end + (a.steps - end) * 0.3, end + (a.steps - end) * 0.7]);
+    ground(ctx, [120, 246]);
+    steps.map(Math.floor).forEach((step, i) => {
+      const [x, y] = [56 + (i % 4) * 118, i < 4 ? 120 : 246];
+      draw(ctx, { ...GRUSK, facing: 1, action: attackAt(id, step) }, x, y, { boxes: true });
+      label(ctx, `${step}`, x, y + 4);
+    });
+    drawText(ctx, id.toUpperCase(), 4, 4, { colour: PALETTE.mist });
   });
 
 /** Moments of an attack side by side. */
@@ -269,7 +316,6 @@ function rows(id: string, list: Array<{ name: string; shown: Partial<Shown> & { 
   });
 }
 const lasts = (kind: 'hurt' | 'stagger' | 'down' | 'rise' | 'dead' | 'drink') => (step: number): Action => ({ kind, step, length: LENGTHS[kind] });
-const elf = { def: 'elf', weapon: 'sword' };
 const moves = [
   rows('elf-moves', [
     { name: 'Walk', shown: elf, length: 28, at: (step) => ({ kind: 'move', step }), vx: 1.7 },
@@ -331,4 +377,4 @@ const crowd: Scene = {
   },
 };
 
-export const gallery: Scene[] = [playable(), figures, outlines, large, ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];
+export const gallery: Scene[] = [playable(), figures, outlines, large, giant, gruskOutlines, gruskClose, ...fighters.get('grusk').attacks.map((a) => filmGrusk(a.id)), ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];
