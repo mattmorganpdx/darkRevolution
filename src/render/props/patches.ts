@@ -131,7 +131,7 @@ const wall: PatchLook = {
 };
 
 /** The wall behind breathes, and the floor in front of it burns blue as far as the near edge. Before that it is marked, and the wall glows. */
-const breath: PatchLook = {
+const hall: PatchLook = {
   ground: wall.ground,
   flames({ frame, p, size, live, t }) {
     if (size.is !== 'strip') return [];
@@ -227,7 +227,7 @@ const bones: PatchLook = {
   },
 };
 
-const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, breath, grate, tilt, bones };
+const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

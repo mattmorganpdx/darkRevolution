@@ -15,7 +15,7 @@ export const THRONE = {
   enters: 200,
   /** The rein that snaps by itself, and what it did. */
   old: 'old-rein',
-  shows: { patch: 'old-breath', x: -190 },
+  shows: { patch: 'old-breath', x: -194 },
   /** All three cut: he hangs on the slack chains, then comes down onto the road in an arc so much higher, and lands so deep. */
   hangs: 40,
   leaps: 34,
@@ -24,7 +24,7 @@ export const THRONE = {
 };
 
 const at = (z: number) => z - 64;
-/** Where a chain comes down to its ring in the floor. The box is the part of it that a sword can reach. */
+/** The three stand over the iron eyes in the floor of the heart chamber: 100, 240 and 380 from its left. Where a chain comes down to its ring in the floor. The box is the part of it that a sword can reach. */
 const rein = (id: string, x: number, z: number): PartDef => ({ id, x, y: -THRONE.y, z: at(z), size: { width: 30, height: 48, depth: 22 }, health: 170, takes: { cut: 1.25, pierce: 0.8 }, matter: 'iron' });
 
 /** For `src/sim/ai/marrow-king.ts` and `src/sim/systems/king.ts`. */
@@ -35,7 +35,7 @@ export const KING = {
     { rein: 'rein-bones', attacks: ['king.call', 'king.call-two'] },
     { rein: 'rein-fire', attacks: ['king.breath-left', 'king.breath-right', 'king.breath-sides'] },
   ],
-  /** The fire comes on both sides, and not where a player stands, this often. */
+  /** The fire comes first where a player stands, then on the other side, and so by turns; and on both, so often. */
   sides: 0.3,
   /** Blackbones he will have about him, and one more for a second player. */
   guard: 2,
@@ -64,9 +64,9 @@ const his = { through: true, stamina: 0, kind: 'cut', hold: 7 } as const;
 
 const attacks: AttackDef[] = [
   // ---- On his seat
-  pull('breath-left', 34, [{ at: 34, patch: 'breath', x: 150, z: at(32) }]),
-  pull('breath-right', 34, [{ at: 34, patch: 'breath', x: -150, z: at(32) }]),
-  pull('breath-sides', 34, [{ at: 34, patch: 'breath-side', x: 175, z: at(32) }, { at: 34, patch: 'breath-side', x: -175, z: at(32) }]),
+  pull('breath-left', 34, [{ at: 34, patch: 'hall-fire', x: 150, z: at(32) }]),
+  pull('breath-right', 34, [{ at: 34, patch: 'hall-fire', x: -150, z: at(32) }]),
+  pull('breath-sides', 34, [{ at: 34, patch: 'hall-fire-side', x: 195, z: at(32) }, { at: 34, patch: 'hall-fire-side', x: -195, z: at(32) }]),
   // Everybody slides towards the side where the grate is open.
   pull('tilt-left', 40, [{ at: 40, patch: 'tilt', x: 0, z: at(32) }, { at: 40, patch: 'grate', x: 206, z: at(32) }]),
   pull('tilt-right', 40, [{ at: 40, patch: 'tilt', x: 0, z: at(32), back: true }, { at: 40, patch: 'grate', x: -206, z: at(32) }]),
@@ -145,10 +145,10 @@ export const marrowKing: FighterDef = {
   seated: true,
   warded: true,
   parts: [
-    rein('rein-floor', 128, 38),
+    rein('rein-floor', 140, 38),
     rein('rein-bones', 0, 24),
-    rein('rein-fire', -118, 38),
-    { ...rein(THRONE.old, -190, 40), health: 1, away: true },
+    rein('rein-fire', -140, 38),
+    { ...rein(THRONE.old, -202, 40), health: 1, away: true },
   ],
   bars: { health: REINS },
   roar: { steps: 96, at: 44, radius: 170, push: 80, raises: false },

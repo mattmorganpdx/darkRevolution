@@ -16,10 +16,10 @@ export const patches = registry<PatchDef>('patch', [
 
   // ---- The Marrow King's
   // A wall breathes blue fire over half of the room, or over both its ends. Whoever has seen it has time to walk out.
-  { ...burning, id: 'breath', look: 'breath', shape: { is: 'strip', width: 180, depth: 128 }, warns: 74, lives: 66, every: 30, harm: 17, harms: 'players' },
-  { ...burning, id: 'breath-side', look: 'breath', shape: { is: 'strip', width: 130, depth: 128 }, warns: 74, lives: 66, every: 30, harm: 17, harms: 'players' },
+  { ...burning, id: 'hall-fire', look: 'hall', shape: { is: 'strip', width: 180, depth: 128 }, warns: 74, lives: 66, every: 30, harm: 17, harms: 'players' },
+  { ...burning, id: 'hall-fire-side', look: 'hall', shape: { is: 'strip', width: 100, depth: 128 }, warns: 74, lives: 66, every: 30, harm: 17, harms: 'players' },
   // The one he shows as he wakes. It harms nobody.
-  { ...burning, id: 'old-breath', look: 'breath', shape: { is: 'strip', width: 92, depth: 128 }, warns: 14, lives: 48, harm: 0, harms: 'players' },
+  { ...burning, id: 'old-breath', look: 'hall', shape: { is: 'strip', width: 92, depth: 128 }, warns: 14, lives: 48, harm: 0, harms: 'players' },
   // The floor drops at one end and everybody slides that way, slower than an elf walks. At the low end a grate opens for as long as that.
   { ...burning, kind: 'crush', id: 'tilt', look: 'tilt', shape: { is: 'strip', width: 1200, depth: 128 }, warns: 48, lives: 150, slides: 1, harm: 0, harms: 'both' },
   { ...burning, id: 'grate', look: 'grate', shape: { is: 'strip', width: 72, depth: 128 }, warns: 48, lives: 150, every: 30, harm: 5, harms: 'players' },

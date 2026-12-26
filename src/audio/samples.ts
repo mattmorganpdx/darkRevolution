@@ -120,7 +120,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('attackStarted, a rein', { ...all.attackStarted, who: ids.king, def: 'marrow-king', attack: 'king.breath-left', windup: 34 });
   add('died, the King', { ...all.died, who: ids.king, def: 'marrow-king' });
   add('enemyEntered, seat', { ...all.enemyEntered, who: ids.king, def: 'marrow-king', from: 'seat' });
-  for (const patch of ['breath', 'tilt', 'grate', 'bone-ring', 'heart-drop']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  for (const patch of ['hall-fire', 'tilt', 'grate', 'bone-ring', 'heart-drop']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
 
   const holds = { cut: 2, crush: 10, pierce: 3, fire: 3 };
   for (const on of ['bone', 'flesh', 'wood', 'iron'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {

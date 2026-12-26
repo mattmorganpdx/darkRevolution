@@ -40,9 +40,11 @@ function pulls(view: MindView, { target }: Quarry): Thought {
     if (!me.parts.find((p) => p.id === rein)?.there) continue;
     const free = room(view);
     if (rein === 'rein-bones' && free < 1) continue;
-    const left = target.x < state.stage.scroll + VIEW.width / 2;
-    const which = rein === 'rein-fire' ? (rng.chance(KING.sides) ? 2 : left ? 0 : 1) : rein === 'rein-bones' ? (free > 1 && rng.chance(0.5) ? 1 : 0) : rng.int(2);
-    return { attack: attacks[which], remember: { next: next + 1 } };
+    // 0 is left. By turns, so that whoever is after the rein on that side has it to themselves every other time.
+    const side = me.memory.side === undefined ? Number(target.x >= state.stage.scroll + VIEW.width / 2) : 1 - me.memory.side;
+    const both = rein === 'rein-fire' && rng.chance(KING.sides);
+    const which = rein === 'rein-fire' ? (both ? 2 : side) : rein === 'rein-bones' ? (free > 1 && rng.chance(0.5) ? 1 : 0) : rng.int(2);
+    return { attack: attacks[which], remember: { next: next + 1, ...(rein === 'rein-fire' && !both ? { side } : {}) } };
   }
   return {};
 }

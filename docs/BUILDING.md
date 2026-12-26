@@ -98,7 +98,7 @@ Name him in a stage's last encounter, and that is all: `{ fighter: 'marrow-king'
 | What | Where |
 |---|---|
 | His seat | 95 px to either side, from the far edge of the road up to the top of the picture. Nothing in front of it |
-| The reins | come down to rings in the road at -128, 0 and +118 along it, 24 to 38 across. An old one, which snaps as he wakes, at +190 |
+| The reins | come down to rings in the road at -140, 0 and +140 along it, 24 to 38 across. An old one, which snaps as he wakes, at +202 |
 | Fire | the whole depth of the road, from the walls behind it |
 | Rocks | none: the floor tilts |
 

@@ -44,7 +44,7 @@ function rain(world: World, f: Fighter): void {
   const { drop, every } = KING.heart;
   f.memory.rain = (f.memory.rain ?? every) - 1;
   if (f.memory.rain > 0) return;
-  f.memory.rain = every * Math.min(3, world.difficulty.bossRest);
+  f.memory.rain = every * Math.min(4, world.difficulty.bossRest);
   const under = world.state.players.flatMap((_, player) => elfOf(world.state, player) ?? []).filter(isAlive);
   if (!under.length) return;
   const { x, z } = world.rng.pick(under);
