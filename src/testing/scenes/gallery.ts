@@ -14,6 +14,7 @@ import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { PALETTE } from '../../render/palette';
 import { outline } from '../../render/pixels';
+import { rigs } from '../../render/rig';
 import { drawFigure } from '../../render/rig/figure';
 import { createPlate } from '../../render/rig/plate';
 import { knife, longsword, spear, sword, tollAxe, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
@@ -114,7 +115,8 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
 }
 
 function playable(): Scene {
-  const figures = fighters.all.map((f) => f.id);
+  // A giant has no poses to go through: see `src/testing/scenes/ground.ts`.
+  const figures = fighters.all.filter((f) => rigs.has(f.rig)).map((f) => f.id);
   const at = { figure: 0, weapon: 0, animation: 0, step: 0, playing: false, boxes: true, black: false, colour: 0, zoom: 3 };
   let time = 0;
   const now = () => {

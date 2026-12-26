@@ -1,5 +1,6 @@
 import { BOSS } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
+import { patches } from '../../data/patches';
 import { LENGTHS } from '../../data/tuning';
 import { at, begin, isAlive } from '../fighter';
 import type { Fighter, World } from '../types';
@@ -28,6 +29,9 @@ function roar({ emit }: World, f: Fighter): void {
 
 function crumble({ state, emit }: World): void {
   state.hold = Math.max(state.hold, BOSS.hold);
+  // What he threw and laid goes with him.
+  state.missiles = state.missiles.filter((m) => m.team !== 'crown');
+  state.patches = state.patches.filter((p) => patches.get(p.patch).harms === 'enemies');
   for (const f of state.fighters) {
     if (f.team !== 'crown' || !fighters.get(f.def).leavesPile) continue;
     if (isPile(f)) f.action.rises = false;
@@ -35,6 +39,6 @@ function crumble({ state, emit }: World): void {
     f.health = 0;
     begin(f, { kind: 'dead', step: 0, length: LENGTHS.dead });
     // As from a blow that breaks bones: they will not get up.
-    emit({ type: 'died', who: f.id, def: f.def, team: f.team, by: null, kind: 'crush', at: at(f), dir: f.facing === 1 ? -1 : 1 });
+    emit({ type: 'died', who: f.id, def: f.def, team: f.team, by: null, kind: 'crush', forGood: true, at: at(f), dir: f.facing === 1 ? -1 : 1 });
   }
 }

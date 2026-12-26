@@ -1,4 +1,6 @@
 // The picture shakes, and those in a blow shake with it.
+import { sizeOf } from '../../data/blows';
+import { patches } from '../../data/patches';
 import type { SimEventOf } from '../../sim/types';
 import type { Layer } from '../types';
 import { markOf } from './marks';
@@ -29,6 +31,8 @@ export function createShake(pulse: Pulse): Layer {
   let age = 0;
   let blow: { step: number; hold: number; by: Set<number>; whom: Set<number>; struck: boolean; drawn: number } | null = null;
   const landed = new Map<number, number>();
+  /** Which part of a boss was hit last. */
+  const parts = new Map<number, string>();
   const shake = (by: number, way = dir) => {
     if (by < now) return;
     [now, dir, age] = [by, way, 0];
@@ -41,7 +45,8 @@ export function createShake(pulse: Pulse): Layer {
       const hits = events.filter((e): e is SimEventOf<'hit' | 'guarded'> => e.type === 'hit' || e.type === 'guarded');
       if (hits.length) {
         const hold = Math.max(...hits.map((e) => (e.type === 'hit' ? e.hold : 2)));
-        blow = { step: state.step, hold, by: new Set(hits.map((e) => e.who)), whom: new Set(hits.map((e) => e.whom)), struck: hits.some((e) => e.type === 'hit'), drawn: 0 };
+        blow = { step: state.step, hold, by: new Set(hits.flatMap((e) => e.who ?? [])), whom: new Set(hits.map((e) => e.whom)), struck: hits.some((e) => e.type === 'hit'), drawn: 0 };
+        for (const e of hits) if (e.type === 'hit' && e.part !== null) parts.set(e.whom, e.part);
       }
       for (const e of events) {
         if (e.type === 'hit') shake(shakeOf(e.hold, options.shake), e.dir);
@@ -49,6 +54,8 @@ export function createShake(pulse: Pulse): Layer {
         if (e.type === 'bossPhase') shake(6 * options.shake);
         if (e.type === 'thingHit' || e.type === 'thingBroken') shake(1.5 * options.shake);
         if (e.type === 'powerCast') shake(3 * options.shake);
+        if (e.type === 'rammed' || e.type === 'partBroken') shake(6 * options.shake);
+        if (e.type === 'patchLit') shake(quakeOf(sizeOf(patches.get(e.patch)), options.shake));
       }
       for (const s of pulse.sights) {
         if (s.type === 'slam') shake(quakeOf(s.size, options.shake));
@@ -67,7 +74,7 @@ export function createShake(pulse: Pulse): Layer {
         for (const id of blow.by) if (blow.hold >= 5) markOf(marks, id).aside = -side;
       }
       // One step long, and only for the first frames of a picture that is held still.
-      if (blow?.struck && state.step === blow.step && blow.drawn++ < 3 && !options.lessFlashing) for (const id of blow.whom) markOf(marks, id).flash = true;
+      if (blow?.struck && state.step === blow.step && blow.drawn++ < 3 && !options.lessFlashing) for (const id of blow.whom) Object.assign(markOf(marks, id), { flash: true, part: parts.get(id) ?? null });
 
       for (const [id, since] of landed) {
         const f = state.fighters.find((each) => each.id === id);

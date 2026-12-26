@@ -2,6 +2,8 @@ import { NO_INPUT } from '../core/types';
 import { stages } from '../data/stages';
 import { createSim, elfOf, returnToBeacon, step } from '../sim';
 import type { SimSetup, SimState } from '../sim/types';
+import type { Gifts } from '../data/gifts';
+import { finish, give, newJourney, offered, owedTo, takers, traveller } from '../journey';
 import { bots } from '.';
 
 export interface RunResult {
@@ -50,4 +52,30 @@ export function runStage(setup: SimSetup, bot: string, { most = 60 * 60 * 20, tr
     }
   }
   return result('stuck');
+}
+
+/** Which weapon a bot gives each gift to, by gift id. */
+export type GiftRule = Partial<Record<string, string>>;
+
+/**
+ * Plays the stages one after another, as a journey does (`src/journey.ts`): every gift goes where `rule` says, or to the
+ * first weapon that can take it. Stops at a stage it does not finish. With `all`, stages that are not made yet too.
+ */
+export function runRoad(setup: Omit<SimSetup, 'stage' | 'beacon'>, bot: string, { rule = {}, all = false, ...options }: { rule?: GiftRule; all?: boolean; most?: number; tries?: number } = {}): Array<{ stage: string; run: RunResult; gifts: Gifts }> {
+  const journey = newJourney(setup.difficulty, setup.players.flatMap((p) => (p ? [traveller(p.name, p.cls, p.gifts)] : [])), setup.revolution);
+  const present = journey.players.map((_, i) => i);
+  return walk(offered(all).map((s) => s.id));
+
+  function walk([stage, ...rest]: string[]): Array<{ stage: string; run: RunResult; gifts: Gifts }> {
+    if (!stage) return [];
+    const gifts = structuredClone(journey.players[0].gifts);
+    const run = runStage({ ...setup, stage, players: setup.players.map((p, i) => p && { ...p, gifts: journey.players[i].gifts }) }, bot, options);
+    if (run.end !== 'cleared') return [{ stage, run, gifts }];
+    finish(journey, stages.get(stage), present);
+    for (const who of journey.players) for (let gift = owedTo(who); gift; gift = owedTo(who)) {
+      const can = takers(who, gift.id);
+      give(who, can.find((weapon) => weapon === rule[gift!.id]) ?? can[0]);
+    }
+    return [{ stage, run, gifts }, ...walk(rest)];
+  }
 }

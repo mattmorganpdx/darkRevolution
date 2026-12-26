@@ -13,6 +13,7 @@ const swing: Omit<AttackDef, 'id' | 'pose'> = {
   knockback: 14,
   knocksDown: false,
   through: true,
+  clears: true,
   stamina: 0,
   moves: [{ from: 16, to: 23, speed: 1.2 }],
   cancelFrom: 36,

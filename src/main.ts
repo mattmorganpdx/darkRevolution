@@ -5,6 +5,7 @@ import { readFlags } from './core/flags';
 import { createInput } from './core/input';
 import { startLoop } from './core/loop';
 import { openStore } from './core/storage';
+import { readGifts } from './data/gifts';
 import { createGame } from './game';
 import { setUpCanvas } from './render/canvas';
 import { createRenderer } from './render/renderer';
@@ -27,6 +28,7 @@ const game = createGame({
   bus,
   store: openStore(),
   seed: () => flags.seed ?? Math.floor(Math.random() * 2 ** 31),
+  trial: { gifts: readGifts(flags.gifts), revolution: flags.revolution ?? undefined, all: flags.all, practice: flags.all || flags.start || !!flags.stage || !!flags.gifts || flags.revolution !== null },
 });
 
 if (flags.stage) game.draft.stage = flags.stage;
@@ -39,7 +41,7 @@ if (scene) {
 
 if (flags.probe) {
   // A copy, so that nothing outside can change the game.
-  Object.assign(window, { darkRevolution: () => ({ phase: game.phase, state: structuredClone(game.state), draft: structuredClone(game.draft) }) });
+  Object.assign(window, { darkRevolution: () => ({ phase: game.phase, state: structuredClone(game.state), draft: structuredClone(game.draft), journey: structuredClone(game.journey) }) });
 }
 document.addEventListener('visibilitychange', () => audio.hide(document.hidden));
 const draw = () => {

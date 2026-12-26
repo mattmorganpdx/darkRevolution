@@ -1,13 +1,14 @@
 // What each thing that happens sounds like.
 import { fighters } from '../data/fighters';
 import { attacks } from '../data/attacks';
+import { patches } from '../data/patches';
 import { matterOf, sizeOf } from '../data/blows';
 import { COMBO } from '../data/tuning';
 import type { SimState } from '../sim/types';
 import type { Sight } from '../watch';
 import { pitch, tune, type Note, type Sound } from './notes';
 import { PHRASES } from './phrases';
-import { about, clang, clatter, impact, ring, slam, swish, warning } from './strikes';
+import { about, blaze, clang, clatter, impact, ring, slam, swish, warning } from './strikes';
 import type { GameEvent } from './types';
 
 export interface Hearing {
@@ -66,6 +67,23 @@ export const CUES: Cues<GameEvent> = {
     return { ...sound, family: 'hurt' };
   },
   guarded: (_, { luck }) => clang(luck),
+  // Drier than a guard, and nothing gives: this is no use.
+  turned: (_, { luck }) => one([...ring(1050 * about(luck), 0.3, 0.26, 0, 0.3), { voice: 'triangle', at: 0, length: 0.07, level: 0.3, hz: 420, to: 300 }], { family: 'clang' }),
+  partBroken: (_, { luck }) => one([...slam(0.8, luck).notes, ...roar(72, 0.9, 0.3)], { family: 'stagger', hush: 0.6 }),
+  partCame: () => one([breath(180, 520, 0.7, 0.4), { voice: 'sine', at: 0.1, length: 0.7, level: 0.5, hz: 70, to: 38, attack: 0.2 }, { voice: 'triangle', at: 0.1, length: 0.6, level: 0.2, hz: 150, to: 80, attack: 0.2 }], { family: 'roar' }),
+  burned: (_, { luck }) => one([{ voice: 'noise', at: 0, length: 0.12, level: 0.2, filter: { type: 'bandpass', hz: 2600 * about(luck, 0.2), to: 900, q: 1.4 } }], { family: 'burn' }),
+  // ---- In the air and on the ground
+  missileThrown: ({ missile }, { luck }) => (missile === 'gob' ? one(blaze(0.3, luck), { family: 'throw' }) : one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 330 * about(luck), to: 180 }, { voice: 'noise', at: 0.01, length: 0.24, level: 0.3, attack: 0.02, filter: { type: 'bandpass', hz: 4200, to: 1500, q: 3 } }], { family: 'throw' })),
+  missileEnded({ how }, { luck }) {
+    // The hit itself has been heard.
+    if (how === 'hit') return null;
+    if (how === 'struck') return clang(luck);
+    return one([{ voice: 'noise', at: 0, length: 0.07, level: 0.4, filter: { type: 'bandpass', hz: how === 'rock' ? 2400 : 700, q: 2 } }, { voice: 'triangle', at: 0, length: 0.09, level: 0.3, hz: how === 'rock' ? 760 : 240, to: 170 }], { family: 'wood' });
+  },
+  // Only what can be got out of the way of is worth a warning: it swells until it is live.
+  patchLaid: ({ warns }) => (warns < 20 ? null : one([{ voice: 'horn', at: 0, length: warns / 60, level: 0.1, hz: 196, to: 233, attack: warns / 80, held: 0.05, wet: 0.35 }, breath(500, 1900, warns / 60, 0.16)], { family: 'smoulder' })),
+  patchLit: ({ patch }, { luck }) => (patches.get(patch).kind === 'fire' ? one(blaze(Math.min(1, patches.get(patch).harm / 22), luck), { family: 'blaze' }) : slam(0.7, luck)),
+  rammed: ({ broken }, { luck }) => one([...slam(broken ? 1 : 0.8, luck).notes, ...(broken ? crash(luck, 1) : [])], { family: 'slam' }),
   staggered({ who }, { luck, state }) {
     const f = state?.fighters.find((each) => each.id === who);
     const boss = !!f && !!fighters.get(f.def).boss;
@@ -167,6 +185,8 @@ export const CUES: Cues<GameEvent> = {
   menuBack: () => one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.26, hz: 330, to: 220 }], { family: 'menu' }),
   // The music changes with it.
   phaseChanged: null,
+  giftGiven: ({ weapon }) => one([...ring((STEEL[weapon] ?? 700) / 2, 1.4, 0.16, 0, 0.5), ...bell(pitch('D4'), 2, 0.2, 0.08), ...choir(['D4', 'F#4', 'A4'], 0.15, 1.5, 0.1)], { hush: 1.5 }),
+  wheelTurned: () => one([...bell(pitch('D3'), 3, 0.28), ...bell(pitch('A3'), 2.6, 0.18, 0.7), ...choir(['D3', 'A3', 'E4'], 0.5, 2.4, 0.1)], { hush: 2.5 }),
 };
 
 /** The same for what is only seen (`src/watch.ts`). */

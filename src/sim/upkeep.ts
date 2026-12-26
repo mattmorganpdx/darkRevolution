@@ -11,6 +11,7 @@ export function upkeep(f: Fighter): void {
   if (f.shaken > 0) f.shaken--;
   else f.poise = Math.min(poise, f.poise + (poiseReturns ? poise / poiseReturns : poise * POISE.refill));
   if (f.glow > 0) f.glow--;
+  if (f.rolled > 0) f.rolled--;
 
   if (!f.chain || f.action.kind === 'attack') return;
   if ((f.action.kind !== 'idle' && f.action.kind !== 'move') || --f.chain.left <= 0) f.chain = null;

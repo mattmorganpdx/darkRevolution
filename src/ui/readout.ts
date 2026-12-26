@@ -36,12 +36,19 @@ export interface BossReadout {
   health: number;
   poise: number;
 }
+/** What a bar shows of a boss made of parts: how much is left of those it names, all together, while any of them is there. */
+function partsLeft(boss: Fighter, ids: readonly string[] | undefined): number | null {
+  const named = boss.parts.filter((p) => ids?.includes(p.id));
+  if (!named.some((p) => p.there)) return null;
+  return share(named.reduce((sum, p) => sum + (p.there ? (p.health ?? 0) : 0), 0), named.reduce((sum, p) => sum + p.maxHealth, 0));
+}
+
 /** A boss still on its way out of a gate has no bar yet. */
 export function bossOf(state: SimState): BossReadout | null {
   const boss = state.fighters.find((f) => fighters.get(f.def).boss && f.action.kind !== 'dead' && !isComing(f));
   if (!boss) return null;
   const def = fighters.get(boss.def);
-  return { id: boss.id, name: def.name, health: share(boss.health, boss.maxHealth), poise: share(boss.poise, def.poise) };
+  return { id: boss.id, name: def.name, health: partsLeft(boss, def.bars?.health) ?? share(boss.health, boss.maxHealth), poise: partsLeft(boss, def.bars?.poise) ?? share(boss.poise, def.poise) };
 }
 
 /** Sparks lying where the players fell. */
@@ -58,6 +65,9 @@ export const addTallies = (a: Tally | undefined, b: Tally): Tally => {
   for (const [weapon, count] of Object.entries(b.hits)) hits[weapon] = (hits[weapon] ?? 0) + count;
   return { falls: a.falls + b.falls, combo: Math.max(a.combo, b.combo), hits };
 };
+
+/** Under which name the best of a stage is kept. Each Revolution has its own. */
+export const bestKey = (stage: string, difficulty: string, revolution = 1): string => `${stage}:${difficulty}${revolution > 1 ? `:${revolution}` : ''}`;
 
 export interface Results {
   /** In steps. */
@@ -89,5 +99,5 @@ export function resultsOf(state: SimState, before: { steps: number; tallies: rea
 export function readPlayer(state: SimState, player: number) {
   const slot = state.players[player];
   const elf = slot.joined ? elfOf(state, player) : undefined;
-  return elf ? { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), faith: faithOf(slot), flasks: flasksOf(slot), weapons: weaponsOf(elf), combo: comboOf(state, player) } : null;
+  return elf ? { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), faith: faithOf(slot), flasks: flasksOf(slot), weapons: weaponsOf(elf), gifts: slot.gifts, combo: comboOf(state, player) } : null;
 }

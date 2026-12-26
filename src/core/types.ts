@@ -47,11 +47,15 @@ export const NOTHING_PRESSED: Readonly<MenuInput> = Object.freeze({
   up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0,
 });
 
-export const PHASES = ['title', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'results'] as const;
+export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'gift', 'results'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** Things that happen in the menus, for the audio. They travel on the same bus as the sim's events. */
-export type UiEvent = { type: 'phaseChanged'; from: Phase; to: Phase } | { type: 'menuMoved' } | { type: 'menuChosen' } | { type: 'menuBack' };
+export type UiEvent = { type: 'phaseChanged'; from: Phase; to: Phase } | { type: 'menuMoved' } | { type: 'menuChosen' } | { type: 'menuBack' }
+  /** A player has given a boss's gift to a weapon. */
+  | { type: 'giftGiven'; player: number; weapon: string; gift: string }
+  /** The road begins again, harder. */
+  | { type: 'wheelTurned'; revolution: number };
 
 export interface Options {
   /** 0 to 1. */
@@ -90,6 +94,31 @@ export interface SavedRun {
   tallies: Tally[];
 }
 
+/** One player on their way through the whole game. */
+export interface Traveller {
+  name: string;
+  cls: string;
+  /** Gift ids by weapon id, oldest first. Theirs for good. */
+  gifts: Record<string, string[]>;
+  /** Gifts given in this Revolution: each boss gives his once in each. */
+  given: string[];
+  /** Gifts left by a boss and not given to a weapon yet, oldest first. */
+  owed: string[];
+}
+
+/** The way through the whole game, stage after stage and round again. The rules for it are in `src/journey.ts`. */
+export interface Journey {
+  /** From 1. */
+  revolution: number;
+  difficulty: string;
+  /** Ids of the stages finished in this Revolution. */
+  finished: string[];
+  /** By player. The second stays here when they stop playing, with what is theirs. */
+  players: Traveller[];
+  /** Two were playing when it was last kept. */
+  together: boolean;
+}
+
 export interface SaveData {
   /** The names last given, by player. */
   names: string[];
@@ -98,6 +127,7 @@ export interface SaveData {
   difficulty: string;
   /** What Continue goes on from. */
   run: SavedRun | null;
+  journey: Journey | null;
   /** By `stage:difficulty`. */
   best: Record<string, BestResult>;
 }

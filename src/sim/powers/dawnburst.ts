@@ -34,7 +34,7 @@ export const dawnburst: PowerRule = {
       if (slot.fallen) raise(world, other, player);
       else if (isAlive(friend)) heal(friend, heals);
     });
-    for (const f of state.fighters) if (f.team !== elf.team && isAlive(f) && isOpen(f) && reached(f)) shake(world, f);
+    for (const f of state.fighters) if (f.team !== elf.team && isAlive(f) && isOpen(f) && !f.warded && reached(f)) shake(world, f);
     elf.glow = glow.steps;
   },
 };

@@ -1,6 +1,6 @@
 // Large bright shapes that last a moment: the star of an impact, rings, streaks, the glint of a wind-up.
 import { matterOf, sizeOf } from '../../data/blows';
-import { attacks } from '../../data/attacks';
+import { attacks, strikeOf } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
 import type { HarmKind } from '../../data/types';
 import type { Fit, Point, Side, SimEvent, SimState } from '../../sim/types';
@@ -79,6 +79,9 @@ function spikesOf(kind: HarmKind, dir: Side): Array<[number, number]> {
       return [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => [a + 12, i % 2 ? 0.75 : 1.35]);
     case 'pierce':
       return [[way, 2.3], [way + 180, 0.9], [90, 0.5], [270, 0.5]];
+    // Licks upwards.
+    case 'fire':
+      return [[90, 1.7], [65, 1.1], [115, 1.1], [35, 0.7], [145, 0.7]];
   }
 }
 
@@ -185,13 +188,26 @@ export function createShapes(pulse: Pulse): Layer {
         const hurt = whom?.team === 'elves';
         const holy = !!by?.glow && !!whom && matterOf(fighters.get(whom.def)) === 'bone';
         // A hammer blow is large enough without: whoever is under it should be seen.
-        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], hurt ? 0.7 + 1.1 * sizeOf(attacks.get(e.attack)) : (e.kind === 'crush' ? 0.62 : 1) * (e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.85 : 1));
+        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], hurt ? 0.7 + 1.1 * sizeOf(strikeOf(e.attack)) : (e.kind === 'crush' ? 0.62 : 1) * (e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.85 : 1));
         if (e.fit === 'right' || e.fells || e.hold >= 8) burst(e.at, 26 + e.hold * 2.4, 9 + e.hold / 2, hurt ? COLOURS.elf : COLOURS.right, { from: 12, count: 12 });
         break;
       }
       case 'guarded':
         impact(e.at, 'crush', e.dir, 4, COLOURS.metal, 0.75);
         burst(e.at, 24, 10, COLOURS.metal, { count: 7 });
+        break;
+      case 'turned':
+        impact(e.at, 'crush', e.dir, 2, COLOURS.wrong, 0.6);
+        break;
+      case 'missileEnded':
+        if (e.how === 'struck') burst(e.at, 20, 9, COLOURS.metal, { count: 7 });
+        break;
+      case 'rammed':
+        impact(e.at, 'crush', e.dir, 8, COLOURS.plain, 1.4);
+        burst(e.at, 70, 18, COLOURS.plain, { from: 12, count: 14 });
+        break;
+      case 'partBroken':
+        burst(e.at, 80, 20, COLOURS.right, { from: 10, count: 16 });
         break;
       case 'staggered':
         burst({ ...e.at, y: e.at.y + high(e.who, 0.6) }, high(e.who, 0.75), 14, COLOURS.plain, { from: 10 });

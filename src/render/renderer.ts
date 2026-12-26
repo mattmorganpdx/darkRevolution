@@ -3,8 +3,18 @@ import { backdrops } from './backdrop';
 import { drawDebug } from './debug';
 import { createFighterPainter, drawShadow } from './fighters';
 import { createFx } from './fx';
+import { VIEW } from '../data/tuning';
+import { drawGround } from './props/patches';
 import { drawPrompts, standingProps, type Standing } from './props';
 import type { Camera, Ctx, Renderer, RoadFrame } from './types';
+
+/** The light of the place, on everybody and everything on the road. What shines by itself is drawn after it. */
+function lightAll(ctx: Ctx, colour: string): void {
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = colour;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.globalCompositeOperation = 'source-over';
+}
 
 export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { debug?: boolean; label?: RoadFrame['label'] } = {}): Renderer {
   const camera: Camera = { x: 0, shakeX: 0, shakeY: 0 };
@@ -16,12 +26,15 @@ export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { 
       camera.x = Math.round(state.stage.scroll);
       const frame: RoadFrame = { ctx, state, events, camera, marks: new Map(), time: time++, options, label };
       for (const layer of fx) layer.update?.(frame);
-      const backdrop = backdrops.get(stages.get(state.stage.id).backdrop);
+      const { backdrop: behind, colours } = stages.get(state.stage.id);
+      const backdrop = backdrops.get(behind);
       backdrop.behind(frame);
       for (const layer of fx) layer.under?.(frame);
+      drawGround(frame);
       for (const f of state.fighters) drawShadow(frame, f);
-      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => figures.draw(frame, f) }))];
+      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.flatMap((f) => figures.standing(frame, f))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();
+      if (colours) lightAll(ctx, colours.light);
       for (const layer of fx) layer.draw(frame);
       backdrop.inFront?.(frame);
       drawPrompts(frame);

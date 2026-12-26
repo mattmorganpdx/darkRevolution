@@ -1,4 +1,4 @@
-import { ROLL } from '../../data/tuning';
+import { AFTER_ROLL, ROLL } from '../../data/tuning';
 import { idle } from '../fighter';
 import type { ActionRule } from './types';
 
@@ -13,6 +13,7 @@ export const roll: ActionRule<'roll'> = {
     const slant = dirX && dirZ ? Math.SQRT1_2 : 1;
     f.vx = dirX * ROLL.along * slant * part;
     f.vz = dirZ * ROLL.across * slant * part;
+    f.rolled = AFTER_ROLL;
     if (step >= length - 1) idle(f);
   },
 };

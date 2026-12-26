@@ -87,7 +87,7 @@ export const grusk: Scene[] = [
       fighting(118, (f, w) => {
         Object.assign(f, { health: 0, action: { kind: 'dead', step: 0, length: 600 } });
         bones(w, 0);
-        w.events.push({ type: 'died', who: f.id, def: f.def, team: f.team, by: w.elf().id, kind: 'cut', at: { x: f.x, y: 0, z: f.z }, dir: 1 });
+        w.events.push({ type: 'died', who: f.id, def: f.def, team: f.team, by: w.elf().id, kind: 'cut', forGood: false, at: { x: f.x, y: 0, z: f.z }, dir: 1 });
       }),
     ),
   ),

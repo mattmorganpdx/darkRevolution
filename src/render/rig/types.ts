@@ -1,3 +1,4 @@
+import type { Gifts } from '../../data/gifts';
 import type { FighterDef } from '../../data/types';
 import type { Fighter } from '../../sim/types';
 import type { Vec } from '../pixels';
@@ -20,6 +21,8 @@ export interface LookContext {
   /** `PlayerSlot.colour`, or null for an enemy. */
   colour: number | null;
   lessFlashing: boolean;
+  /** What the player's weapons hold, by weapon id. */
+  gifts?: Gifts;
   memory?: Memory;
 }
 

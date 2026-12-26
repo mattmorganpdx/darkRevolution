@@ -20,8 +20,8 @@ export const seats = (): Screen => {
   let time = 0;
   /** Phase it came from: the pause goes back there. */
   let paused = false;
-  /** Going on from a Beacon, the second player need not be there today. */
-  const mayGoAlone = (game: Game) => !paused && game.draft.beacon !== null && taken.length === 1;
+  /** Going on with a journey, the second player need not be there today. */
+  const mayGoAlone = (game: Game) => !paused && !game.draft.fresh && taken.length === 1;
   return {
     phase: 'seats',
     enter(_, from) {
@@ -48,7 +48,7 @@ export const seats = (): Screen => {
       if (taken.length < 2) game.draft.players[1] = null;
       game.seat([taken[0], taken[1] ?? null]);
       if (paused) game.go('paused');
-      else if (game.draft.beacon) game.startStage();
+      else if (!game.draft.fresh) game.setOut();
       else game.go('name');
     },
     update() {
@@ -61,7 +61,7 @@ export const seats = (): Screen => {
       if (next < 2) {
         const who = (game.state?.players ?? game.draft.players)[next]?.name;
         drawForged(ctx, `PLAYER ${next + 1}: PRESS A BUTTON`, MIDDLE, 52, { align: 'center', height: 14, metal: next ? METALS.ember : METALS.gold });
-        if (who && game.draft.beacon) line(ctx, who, 68, PLAYER_COLOURS[next]);
+        if (who && !game.draft.fresh) line(ctx, who, 68, PLAYER_COLOURS[next]);
       } else drawForged(ctx, 'READY!', MIDDLE, 52, { align: 'center', height: 16, metal: METALS.gold });
       CARDS.forEach((card, i) => {
         const x = MIDDLE + (i - 1) * (CARD.width + 10) - CARD.width / 2;

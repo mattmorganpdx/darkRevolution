@@ -2,6 +2,9 @@
 //   pnpm balance [--bot masher] [--stage cinder-road] [--difficulty squire|knight] [--players 2] [--games 20] [--seed 1] [--tries 5]
 //   pnpm balance --foes knifer,knifer,blade [--bot masher] ...   one fight on an empty screen instead of a stage
 //   pnpm balance --beacon gate --tries 0 ...   from a Beacon on: this one is the boss alone, at full health and flasks
+//   pnpm balance --revolution 2 ...   a later pass through the game
+//   pnpm balance --gifts sword:toll,spear:toll ...   weapons that hold gifts from the start
+//   pnpm balance --road [--gifts sword:toll] ...   the stages in a row; there --gifts says where each gift goes once it is won. --all takes in the unfinished ones
 //   pnpm balance --table [--games 200] [--bot a,b]   every bot, both difficulties, one and two playing, as a table
 // `--tries` is how many times they go back to a Beacon before they give up. Without `--difficulty`, both.
 import { parseArgs } from 'node:util';
@@ -17,14 +20,21 @@ const { values } = parseArgs({
     games: { type: 'string', default: '20' },
     seed: { type: 'string', default: '1' },
     beacon: { type: 'string' },
+    revolution: { type: 'string', default: '1' },
+    gifts: { type: 'string', default: '' },
+    road: { type: 'boolean', default: false },
+    all: { type: 'boolean', default: false },
     tries: { type: 'string', default: '5' },
     table: { type: 'boolean', default: false },
   },
 });
-const { runStage, runFights, bots, difficulties, FIRST_STAGE } = await loadModule('src/bots/balance.ts');
+const { runStage, runRoad, runFights, readGifts, bots, difficulties, stages, FIRST_STAGE } = await loadModule('src/bots/balance.ts');
 const stage = values.stage ?? FIRST_STAGE;
 const [games, seed, tries] = [values.games, values.seed, values.tries].map(Number);
-const players = Array.from({ length: Number(values.players ?? 1) }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric' }));
+const revolution = Number(values.revolution);
+const gifts = readGifts(values.gifts);
+const party = (many, held = gifts) => Array.from({ length: many }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric', gifts: held }));
+const players = party(Number(values.players ?? 1));
 const mean = (list) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
 
 const wanted = difficulties.all.filter((d) => !values.difficulty || d.id === values.difficulty);
@@ -36,7 +46,7 @@ if (values.table) {
       console.log(`\n**${name}, ${many === 1 ? 'one player' : 'two players'}** (${games} games, up to ${tries} times back to a Beacon)\n`);
       let headed = false;
       for (const bot of some) {
-        const setup = { stage, beacon: values.beacon, difficulty, players: Array.from({ length: many }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric' })) };
+        const setup = { stage, beacon: values.beacon, difficulty, revolution, players: party(many) };
         const runs = Array.from({ length: games }, (_, i) => runStage({ ...setup, seed: seed + i }, bot, { tries }));
         const share = (test) => `${Math.round((100 * runs.filter(test).length) / games)}%`;
         const cleared = runs.filter((r) => r.end === 'cleared');
@@ -62,19 +72,34 @@ const bot = values.bot ?? 'masher';
 if (values.foes) {
   console.log(`${bot} against ${values.foes}, ${games} fights, ${players.length} playing`);
   for (const { id } of wanted) {
-    const r = runFights({ foes: values.foes.split(','), difficulty: id, seed, bot, players: players.length }, games);
+    const r = runFights({ foes: values.foes.split(','), difficulty: id, seed, bot, players: players.length, gifts, revolution }, games);
     console.log(`${id.padEnd(8)} won ${r.won}, lost ${r.lost}, unfinished ${r.unfinished}   hits taken ${r.taken.toFixed(1)}   health left ${Math.round(r.health * 100)}%   seconds ${r.seconds.toFixed(0)}`);
   }
   process.exit();
 }
 
+if (values.road) {
+  const rule = Object.fromEntries(values.gifts.split(',').filter(Boolean).map((pair) => pair.split(':').reverse()));
+  console.log(`${bot} on the whole road, ${games} games, ${players.length} playing, Revolution ${revolution}`);
+  for (const { id } of wanted) {
+    const walks = Array.from({ length: games }, (_, i) => runRoad({ difficulty: id, revolution, seed: seed + i, players: party(players.length, {}) }, bot, { tries, rule, all: values.all }));
+    for (const at of [...new Set(walks.flat().map((w) => w.stage))]) {
+      const here = walks.flat().filter((w) => w.stage === at);
+      const cleared = here.filter((w) => w.run.end === 'cleared');
+      console.log(`${id.padEnd(8)} ${at.padEnd(22)} reached ${here.length}, cleared ${cleared.length}, stuck ${here.filter((w) => w.run.end === 'stuck').length}   falls ${mean(here.map((w) => w.run.falls)).toFixed(1)}   seconds ${mean(cleared.map((w) => w.run.steps / 60)).toFixed(0)}   gifts ${JSON.stringify(here[0].gifts)}`);
+    }
+  }
+  process.exit();
+}
+
+const bosses = stages.get(stage).encounters.flatMap((e) => e.boss ?? []);
 console.log(`${bot} on ${stage}, ${games} games, ${players.length} playing, ${tries} tries after the first`);
 for (const { id } of wanted) {
-  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, beacon: values.beacon, difficulty: id, seed: seed + i, players }, bot, { tries }));
+  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, beacon: values.beacon, difficulty: id, revolution, seed: seed + i, players }, bot, { tries }));
   const ended = (end) => runs.filter((r) => r.end === end);
   console.log(
     `${id.padEnd(8)} cleared ${ended('cleared').length}, gave up ${ended('fallen').length}, stuck ${ended('stuck').length}` +
-      `   falls ${mean(runs.map((r) => r.falls)).toFixed(1)}   get-ups left ${mean(runs.map((r) => r.state.getUps)).toFixed(1)}   boss left ${Math.round(100 * mean(runs.map((r) => Math.max(0, ...r.state.fighters.map((f) => (f.def === 'grusk' ? f.health / f.maxHealth : 0))))))}%   reached ${mean(runs.map((r) => r.reached)).toFixed(0)}` +
+      `   falls ${mean(runs.map((r) => r.falls)).toFixed(1)}   get-ups left ${mean(runs.map((r) => r.state.getUps)).toFixed(1)}   boss left ${Math.round(100 * mean(runs.map((r) => Math.max(0, ...r.state.fighters.map((f) => (bosses.includes(f.def) ? f.health / f.maxHealth : 0))))))}%   reached ${mean(runs.map((r) => r.reached)).toFixed(0)}` +
       `   seconds to clear ${ended('cleared').length ? mean(ended('cleared').map((r) => r.steps / 60)).toFixed(0) : '-'}`,
   );
   const parts = Object.keys(runs[0].parts).map((part) => `${part} ${mean(runs.map((r) => r.parts[part] / 60)).toFixed(0)}`);

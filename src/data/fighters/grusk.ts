@@ -74,6 +74,7 @@ const attacks: AttackDef[] = [
     moves: [{ from: 58, to: 100, speed: 5.4 }, { from: 100, to: 110, speed: 1.5 }],
     passes: true,
     charges: true,
+    onRock: 'staggers',
     cancelFrom: 142,
     pose: 'grusk.charge',
     hold: 8,

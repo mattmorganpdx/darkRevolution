@@ -1,10 +1,24 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { stages } from '../data/stages';
 import { FALLS } from '../data/tuning';
-import { coldBeaconBy, elfOf, isAlive } from '../sim';
+import { fighters } from '../data/fighters';
+import { coldBeaconBy, elfOf, hurtBoxes, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 
-/** Enemies worth fighting: not the toll-dummy by the road, nor a pile. */
+/** Whether a blow would do anything to it now. */
+export const canHurt = (f: Fighter): boolean => hurtBoxes(f).some(({ part }) => !f.warded || (part !== null && f.parts.find((p) => p.id === part)?.health != null));
+
+/** Where to hit somebody: their body, or the nearest part that can be hurt. */
+export function aimAt(me: Fighter, f: Fighter): { x: number; z: number; width: number } {
+  if (!f.parts.length) return { x: f.x, z: f.z, width: fighters.get(f.def).size.width };
+  const places = hurtBoxes(f)
+    .filter(({ part }) => !f.warded || f.parts.find((p) => p.id === part)?.health != null)
+    .map(({ box }) => ({ x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2, width: box.x1 - box.x0 }));
+  const far = (p: { x: number; z: number }) => Math.abs(p.x - me.x) + 2 * Math.abs(p.z - me.z);
+  return places.length ? places.reduce((a, b) => (far(b) < far(a) ? b : a)) : { x: f.x, z: f.z, width: fighters.get(f.def).size.width };
+}
+
+/** Enemies worth fighting: not the toll-dummy by the road, nor a pile. One that nothing can hurt now is only there to be kept away from. */
 export function foesOf(state: SimState): Fighter[] {
   const { standing } = stages.get(state.stage.id);
   return state.fighters.filter((f) => f.team === 'crown' && isAlive(f) && !standing.some((s) => s.fighter === f.def));

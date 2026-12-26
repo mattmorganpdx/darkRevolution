@@ -1,9 +1,9 @@
 import { isRecord, type Store } from './storage';
-import type { BestResult, SaveData, SavedRun, Tally } from './types';
+import type { BestResult, Journey, SaveData, SavedRun, Tally, Traveller } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
-export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', run: null, best: {} });
+export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', run: null, journey: null, best: {} });
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -34,6 +34,22 @@ function readRun(raw: unknown): SavedRun | null {
   };
 }
 
+const words = (v: unknown): string[] => list(v).filter((each) => typeof each === 'string');
+
+function readTraveller(raw: Record<string, unknown>): Traveller {
+  const gifts: Traveller['gifts'] = {};
+  if (isRecord(raw.gifts)) for (const [weapon, held] of Object.entries(raw.gifts)) gifts[weapon] = words(held);
+  return { name: word(raw.name, ''), cls: word(raw.cls, newSave().cls), gifts, given: words(raw.given), owed: words(raw.owed) };
+}
+
+function readJourney(raw: unknown): Journey | null {
+  if (!isRecord(raw)) return null;
+  const players = list(raw.players).filter(isRecord).map(readTraveller);
+  if (!players.length) return null;
+  const revolution = count(raw.revolution) ? Math.max(1, Math.floor(raw.revolution)) : 1;
+  return { revolution, difficulty: word(raw.difficulty, newSave().difficulty), finished: words(raw.finished), players, together: raw.together === true };
+}
+
 /** From whatever was stored. What is missing or makes no sense is as in a new one. Ids are not checked against the game's data. */
 export function readSave(raw: unknown): SaveData {
   const save = newSave();
@@ -42,6 +58,7 @@ export function readSave(raw: unknown): SaveData {
   save.cls = word(raw.cls, save.cls);
   save.difficulty = word(raw.difficulty, save.difficulty);
   save.run = readRun(raw.run);
+  save.journey = readJourney(raw.journey);
   if (isRecord(raw.best)) for (const [key, best] of Object.entries(raw.best)) if (isBest(best)) save.best[key] = best;
   return save;
 }
@@ -53,6 +70,21 @@ const MIGRATIONS: Record<number, (old: Record<string, unknown>) => unknown> = {
     ...rest,
     run: isRecord(beacon) ? { ...beacon, sparks, difficulty: rest.difficulty, players: [{ name: list(rest.names)[0], cls: rest.cls }] } : null,
   }),
+  // 2 knew of one stage. Whoever has finished it is owed what its boss leaves now.
+  2: (old) => {
+    const best = isRecord(old.best) ? Object.keys(old.best) : [];
+    const finished = best.some((key) => key.startsWith('cinder-road:')) ? ['cinder-road'] : [];
+    const run = isRecord(old.run) ? old.run : null;
+    if (!finished.length && !run) return { ...old, journey: null };
+    const names = run ? list(run.players).map((p) => (isRecord(p) ? p.name : '')) : list(old.names).slice(0, 1);
+    return {
+      ...old,
+      journey: {
+        revolution: 1, difficulty: old.difficulty, finished, together: names.length > 1,
+        players: (names.length ? names : ['']).map((name) => ({ name, cls: old.cls, gifts: {}, given: [], owed: finished.length ? ['toll'] : [] })),
+      },
+    };
+  },
 };
 
 export function loadSave(store: Store): SaveData {

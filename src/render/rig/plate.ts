@@ -55,9 +55,9 @@ export function shade(hex: string, by: number): string {
 }
 
 const WIDTH = 420;
-const HEIGHT = 320;
+const HEIGHT = 380;
 /** Where the figure's feet are on it. */
-const FEET = { x: 210, y: 240 };
+const FEET = { x: 210, y: 300 };
 const OUTLINE = '#08060a';
 
 export interface Finish {
@@ -89,6 +89,64 @@ export interface Plate {
   print(ctx: Ctx, x: number, y: number, finish?: Finish, zoom?: number): void;
   /** Whether anything solid is there, in pixels from the feet, y up. For tests. */
   solidAt(x: number, y: number): boolean;
+}
+
+const words = new Map<string, number>([['', 0]]);
+/** A colour, `#rrggbb` or `rgba(r, g, b, a)`, as a pixel of an `ImageData`. */
+function wordOf(colour: string): number {
+  const known = words.get(colour);
+  if (known !== undefined) return known;
+  const [r, g, b, a = 1] = colour[0] === '#' ? [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)) : colour.slice(5, -1).split(',').map(Number);
+  const word = ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  words.set(colour, word);
+  return word;
+}
+
+/** Small canvases to put pixels on, by size, a few of each in turn: one that has just been drawn from is slow to change. */
+interface Stamp {
+  on: CanvasRenderingContext2D;
+  image: ImageData;
+  words: Uint32Array;
+}
+const stamps = new Map<string, { all: Stamp[]; next: number }>();
+const IN_TURN = 6;
+const GRAIN = 32;
+
+function stampOf(wide: number, high: number): Stamp {
+  const [w, h] = [Math.ceil(wide / GRAIN) * GRAIN, Math.ceil(high / GRAIN) * GRAIN];
+  const key = `${w},${h}`;
+  let of = stamps.get(key);
+  if (!of) stamps.set(key, (of = { all: [], next: 0 }));
+  const i = of.next;
+  of.next = (i + 1) % IN_TURN;
+  if (!of.all[i]) {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [w, h];
+    const on = canvas.getContext('2d', { willReadFrequently: true })!;
+    const image = on.createImageData(w, h);
+    of.all[i] = { on, image, words: new Uint32Array(image.data.buffer) };
+  }
+  return of.all[i];
+}
+
+/** Puts pixels on the picture all at once: thousands of small boxes cost several times as much. Where there is no page, as in tests, it is a box for each run of one colour. */
+function stamp(ctx: Ctx, pixels: Uint32Array, wide: number, high: number, x: number, y: number, zoom: number): void {
+  if (typeof document === 'undefined') {
+    for (let v = 0; v < high; v++) {
+      for (let u = 0, from = 0; u < wide; from = u) {
+        const is = pixels[v * wide + u];
+        while (u < wide && pixels[v * wide + u] === is) u++;
+        if (!is) continue;
+        ctx.fillStyle = `rgba(${is & 255}, ${(is >> 8) & 255}, ${(is >> 16) & 255}, ${(is >>> 24) / 255})`;
+        ctx.fillRect(x + from * zoom, y + v * zoom, (u - from) * zoom, zoom);
+      }
+    }
+    return;
+  }
+  const { on, image, words: to } = stampOf(wide, high);
+  for (let v = 0; v < high; v++) to.set(pixels.subarray(v * wide, (v + 1) * wide), v * image.width);
+  on.putImageData(image, 0, 0, 0, 0, wide, high);
+  ctx.drawImage(on.canvas, 0, 0, wide, high, x, y, wide * zoom, high * zoom);
 }
 
 export function createPlate(): Plate {
@@ -124,6 +182,8 @@ export function createPlate(): Plate {
     if (y + 1 > bottom) bottom = y + 1;
   };
 
+  const sheet = new Uint32Array(WIDTH * HEIGHT);
+  const shades = new Uint32Array(MOST * 4);
   const xs = new Float64Array(32);
   const ys = new Float64Array(32);
   const cuts: number[] = [];
@@ -217,41 +277,35 @@ export function createPlate(): Plate {
     },
     print(ctx, x, y, { flat, dark = 0, gone = 0 } = {}, zoom = 1) {
       if (right <= left) return;
-      const runs = new Map<string, number[]>();
       const at = (i: number) => solid[colour[i]];
       const line = (i: number) => lined[colour[i]];
-      for (let v = Math.max(1, top - 1); v < Math.min(HEIGHT - 1, bottom + 1); v++) {
-        let from = 0;
-        let now = '';
-        const end = Math.min(WIDTH - 1, right + 1);
-        for (let u = Math.max(1, left - 1); u <= end; u++) {
-          let is = '';
-          if (u < end) {
-            const i = v * WIDTH + u;
-            const it = inks[colour[i]];
-            if (it.air) {
-              is = it.base;
-              if (v < lowest && (line(i - 1) || line(i + 1) || line(i - WIDTH) || line(i + WIDTH))) is = OUTLINE;
-            } else if (flat) is = flat;
-            else if (!at(i - WIDTH) || !at(i + 1)) is = it.rim;
-            else if (owner[i - WIDTH] < owner[i] || owner[i + 1] < owner[i]) is = it.light;
-            else if (!at(i - 1) || !at(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = it.dark;
-            else is = it.base;
-            if (gone && is && grain(u, v) < gone) is = '';
-          }
-          if (is === now) continue;
-          if (now) {
-            const list = runs.get(now) ?? [];
-            if (!list.length) runs.set(now, list);
-            list.push(from, v, u - from);
-          }
-          [now, from] = [is, u];
+      const seen = (hex: string) => wordOf(dark && hex[0] === '#' && !glowing.has(hex) ? shade(hex, 1 - dark) : hex);
+      const outline = seen(OUTLINE);
+      const whole = flat ? seen(flat) : 0;
+      // The shades of each ink as numbers, worked out once for each print it is in.
+      shades.fill(0);
+      const shadeOf = (c: Ink, which: 0 | 1 | 2 | 3) => (shades[c * 4 + which] ||= seen([inks[c].base, inks[c].light, inks[c].dark, inks[c].rim][which]));
+      const [x0, y0, x1, y1] = [Math.max(1, left - 1), Math.max(1, top - 1), Math.min(WIDTH - 1, right + 1), Math.min(HEIGHT - 1, bottom + 1)];
+      const [wide, high] = [x1 - x0, y1 - y0];
+      const pixels = sheet.subarray(0, wide * high);
+      let to = 0;
+      for (let v = y0; v < y1; v++) {
+        for (let u = x0; u < x1; u++) {
+          const i = v * WIDTH + u;
+          const c = colour[i];
+          let is = 0;
+          if (!solid[c]) {
+            if (v < lowest && (line(i - 1) || line(i + 1) || line(i - WIDTH) || line(i + WIDTH))) is = outline;
+            else if (c) is = shadeOf(c, 0);
+          } else if (flat) is = whole;
+          else if (!at(i - WIDTH) || !at(i + 1)) is = shadeOf(c, 3);
+          else if (owner[i - WIDTH] < owner[i] || owner[i + 1] < owner[i]) is = shadeOf(c, 1);
+          else if (!at(i - 1) || !at(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = shadeOf(c, 2);
+          else is = shadeOf(c, 0);
+          pixels[to++] = gone && is && grain(u, v) < gone ? 0 : is;
         }
       }
-      for (const [fill, list] of runs) {
-        ctx.fillStyle = dark && fill[0] === '#' && !glowing.has(fill) ? shade(fill, 1 - dark) : fill;
-        for (let i = 0; i < list.length; i += 3) ctx.fillRect(x + (list[i] - FEET.x) * zoom, y + (list[i + 1] - FEET.y) * zoom, list[i + 2] * zoom, zoom);
-      }
+      stamp(ctx, pixels, wide, high, x + (x0 - FEET.x) * zoom, y + (y0 - FEET.y) * zoom, zoom);
     },
     solidAt: (x, y) => !!solid[colour[(FEET.y - 1 - y) * WIDTH + FEET.x + x]],
   };

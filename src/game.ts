@@ -5,18 +5,20 @@ import { loadOptions, storeOptions } from './core/options';
 import { createPhases, ON_THE_ROAD } from './core/phase';
 import { loadSave, newTally, storeSave } from './core/save';
 import type { Store } from './core/storage';
-import { NOTHING_PRESSED, type BestResult, type MenuInput, type Phase, type SavedRun } from './core/types';
+import { NOTHING_PRESSED, type BestResult, type Journey, type MenuInput, type Phase, type SavedRun, type Traveller } from './core/types';
 import { classes } from './data/classes';
 import { difficulties } from './data/difficulties';
+import type { Gifts } from './data/gifts';
 import { FIRST_STAGE, stages } from './data/stages';
 import { PLAYERS, VIEW } from './data/tuning';
 import type { AudioEngine, GameEvent } from './audio/types';
+import { finish, give, hasCome, newJourney, nextOf, offered, owedTo, reachedOf, takers, traveller, turnWheel } from './journey';
 import { PALETTE } from './render/palette';
 import type { Ctx, Renderer } from './render/types';
 import { createSim, joinPlayer, leavePlayer, returnToBeacon, step } from './sim';
 import type { PlayerSetup, SimEvent, SimState } from './sim/types';
 import { createHud } from './ui/hud';
-import { addTallies, resultsOf, tallyOf } from './ui/readout';
+import { addTallies, bestKey, resultsOf, tallyOf } from './ui/readout';
 import { createScreens } from './ui/screens';
 import type { Draft, Game } from './ui/types';
 
@@ -29,6 +31,8 @@ export interface Parts {
   store: Store;
   /** For each new game. */
   seed: () => number;
+  /** For trying things out, from the address (`src/core/flags.ts`). With `practice`, how far one has come is not saved. */
+  trial?: { gifts?: Gifts; revolution?: number; all?: boolean; practice?: boolean };
 }
 
 export interface RunningGame extends Game {
@@ -49,6 +53,8 @@ export interface Moment {
   players?: 1 | 2;
   /** Said to be saved, but not written. */
   run?: SavedRun;
+  /** How far they have come. */
+  travels?: Journey;
   best?: Record<string, BestResult>;
   /** Which of the results are new bests. */
   records?: readonly string[];
@@ -60,7 +66,7 @@ export interface Moment {
   runs?: number;
 }
 
-export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Parts, first: Phase = 'title'): RunningGame {
+export function createGame({ ctx, renderer, input, audio, bus, store, seed, trial = {} }: Parts, first: Phase = 'title'): RunningGame {
   const save = loadSave(store);
   let options = loadOptions(store);
   let state: SimState | null = null;
@@ -71,6 +77,10 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
   let records: string[] = [];
   /** The stage a new game begins on, while the draft is of a saved one. */
   let homeStage: string | null = null;
+  /** The one being played. What is saved is a copy, so that a trial leaves that alone. */
+  let journey: Journey | null = structuredClone(save.journey);
+  /** Whether the gifts lead to a stage, or were all there was to go on to. */
+  let bound = true;
 
   const somebody = (player: number): PlayerSetup => ({
     name: save.names[player] || PLAYERS.names[player],
@@ -83,6 +93,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
     sparks: 0,
     before: { steps: 0, tallies: [] },
     players: [somebody(0), null],
+    fresh: true,
   };
 
   const happened = (events: readonly SimEvent[]) => {
@@ -90,13 +101,38 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
     for (const event of events) {
       if (state) hud.hear(event, state);
       if (event.type === 'beaconLit') keepRun(event.beacon);
-      if (event.type === 'stageCleared') keepBest();
+      if (event.type === 'stageCleared') keepBest(), finishStage();
       bus.emit(event);
     }
   };
+  const present = () => [0, 1].filter((player) => game.hasPlayer(player));
+  const keepJourney = () => {
+    if (!journey) return;
+    journey.together = game.hasPlayer(1);
+    if (!trial.practice && !(state && stages.get(state.stage.id).unfinished)) save.journey = structuredClone(journey);
+    storeSave(store, save);
+  };
+  const finishStage = () => {
+    if (!journey || !state) return;
+    finish(journey, stages.get(state.stage.id), present());
+    keepJourney();
+  };
+  /** Whoever plays has a place on the journey, and those who have been here before keep theirs. */
+  const travellerFor = (player: number, { name, cls }: PlayerSetup): Traveller => {
+    const who = (journey!.players[player] ??= traveller(name, cls, trial.gifts));
+    return Object.assign(who, { name, cls });
+  };
+  /** As they set out, with their gifts. */
+  const setupOf = (who: PlayerSetup | null, player: number): PlayerSetup | null => who && { ...who, gifts: travellerFor(player, who).gifts };
+  const travellers = (): Draft['players'] => {
+    const [one, two] = journey?.players ?? [];
+    const back = (who: Traveller, player: number): PlayerSetup => ({ name: who.name || PLAYERS.names[player], cls: classes.has(who.cls) ? who.cls : classes.all[0].id });
+    return [one ? back(one, 0) : somebody(0), journey?.together && two ? back(two, 1) : null];
+  };
+  const owes = () => [0, 1].some((player) => game.owed(player));
   /** What Continue goes on from. */
   const keepRun = (beacon: string) => {
-    if (!state) return;
+    if (!state || stages.get(state.stage.id).unfinished) return;
     const { players, stage, difficulty, sparks, step: steps } = state;
     const there = players.flatMap((slot, player) => (slot.joined ? [{ slot, tally: addTallies(draft.before.tallies[player], tallyOf(state!, player)) }] : []));
     save.run = {
@@ -106,12 +142,13 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
       tallies: there.map(({ tally }) => tally),
     };
     storeSave(store, save);
+    keepJourney();
   };
   /** At the end of a road: the best of each number, and nothing left to go on from. */
   const keepBest = () => {
     const card = game.results();
     if (!card || !state) return;
-    const key = `${state.stage.id}:${state.difficulty}`;
+    const key = bestKey(state.stage.id, state.difficulty, state.revolution);
     const { time, falls, combo, sparks } = card;
     const old = save.best[key];
     const best = old ? { time: Math.min(old.time, time), falls: Math.min(old.falls, falls), combo: Math.max(old.combo, combo), sparks: Math.max(old.sparks, sparks) } : { time, falls, combo, sparks };
@@ -150,33 +187,106 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
     draftNew(players) {
       if (homeStage) draft.stage = homeStage;
       homeStage = null;
-      Object.assign(draft, { beacon: null, sparks: 0, before: { steps: 0, tallies: [] }, players: [draft.players[0] ?? somebody(0), players === 2 ? (draft.players[1] ?? somebody(1)) : null] });
+      Object.assign(draft, { beacon: null, sparks: 0, before: { steps: 0, tallies: [] }, fresh: true, players: [draft.players[0] ?? somebody(0), players === 2 ? (draft.players[1] ?? somebody(1)) : null] });
       if (players === 1) input.seat([input.last, null]);
     },
     get savedRun() {
       const { run } = save;
-      return run && stages.has(run.stage) && difficulties.has(run.difficulty) && stages.get(run.stage).beacons.some((b) => b.id === run.beacon) ? run : null;
+      return run && stages.has(run.stage) && !stages.get(run.stage).unfinished && difficulties.has(run.difficulty) && stages.get(run.stage).beacons.some((b) => b.id === run.beacon) ? run : null;
     },
     draftSaved() {
       const run = game.savedRun;
-      if (!run) return;
       homeStage ??= draft.stage;
+      if (!run) {
+        const { next } = game;
+        if (next) return game.draftNext();
+        game.draftStage(game.reached[0]);
+        bound = false;
+        return;
+      }
+      bound = true;
       const players = Array.from({ length: PLAYERS.most }, (_, player) => {
         const who = run.players[player];
         return who ? { name: who.name || PLAYERS.names[player], cls: classes.has(who.cls) ? who.cls : classes.all[0].id } : null;
       });
-      Object.assign(draft, { stage: run.stage, difficulty: run.difficulty, beacon: run.beacon, sparks: run.sparks, before: { steps: run.steps, tallies: run.tallies.length ? run.tallies : [newTally()] }, players });
+      Object.assign(draft, { stage: run.stage, difficulty: run.difficulty, beacon: run.beacon, sparks: run.sparks, before: { steps: run.steps, tallies: run.tallies.length ? run.tallies : [newTally()] }, players, fresh: false });
     },
+    get journey() {
+      return journey;
+    },
+    get next() {
+      return journey ? nextOf(journey, trial.all) : null;
+    },
+    get reached() {
+      return journey ? reachedOf(journey, trial.all) : [];
+    },
+    get offered() {
+      return offered(trial.all);
+    },
+    get canContinue() {
+      return !!game.savedRun || (hasCome(journey) && (game.next !== null || owes()));
+    },
+    draftStage(stage, difficulty = journey?.difficulty ?? draft.difficulty) {
+      homeStage ??= draft.stage;
+      Object.assign(draft, {
+        stage, beacon: null, sparks: 0, before: { steps: 0, tallies: [] }, fresh: false,
+        difficulty: difficulties.has(difficulty) ? difficulty : difficulties.all[0].id,
+        // From the road, whoever is on it. From the title, whoever was last.
+        players: state ? draft.players.map((who, player) => (game.hasPlayer(player) ? who : null)) : travellers(),
+      });
+      bound = true;
+    },
+    draftNext() {
+      const { next } = game;
+      if (!journey || !next) return;
+      if (next === 'wheel') {
+        turnWheel(journey);
+        keepJourney();
+      }
+      game.draftStage(next === 'wheel' ? game.offered[0].id : next);
+    },
+    setOut() {
+      if (owes()) phases.go('gift');
+      else if (bound) game.startStage();
+      else phases.go('stages');
+    },
+    owed(player) {
+      const who = game.hasPlayer(player) ? journey?.players[player] : undefined;
+      const gift = owedTo(who);
+      return who && gift ? { gift, weapons: takers(who, gift.id) } : null;
+    },
+    giftsOf: (player) => journey?.players[player]?.gifts ?? {},
+    give(player, weapon) {
+      const owed = game.owed(player);
+      if (!owed) return;
+      give(journey!.players[player], weapon);
+      keepJourney();
+      bus.emit({ type: 'giftGiven', player, weapon, gift: owed.gift.id });
+    },
+    leaveGifts() {
+      if (state) phases.go('results');
+      else if (bound) game.startStage();
+      else phases.go('stages');
+    },
+    held: () => input.frames(),
     startStage() {
       save.names = draft.players.map((p, player) => p?.name ?? save.names[player] ?? '');
       save.cls = draft.players[0]?.cls ?? save.cls;
       save.difficulty = draft.difficulty;
-      game.keepSave();
-      state = createSim({ ...draft, seed: seed() });
+      if (draft.fresh || !journey) journey = newJourney(draft.difficulty, [], trial.revolution);
+      const began = !draft.fresh && !draft.beacon && journey.revolution > 1 && !journey.finished.length;
+      draft.fresh = false;
+      journey.difficulty = draft.difficulty;
+      state = createSim({ ...draft, players: draft.players.map(setupOf), revolution: journey.revolution, seed: seed() });
+      keepJourney();
       unseen = [];
       records = [];
       renderer.reset();
       hud.reset();
+      if (began) {
+        hud.announce('THE WHEEL TURNS');
+        bus.emit({ type: 'wheelTurned', revolution: journey.revolution });
+      }
       if (!draft.beacon) hud.announce(stages.get(draft.stage).name);
       phases.go('stage');
     },
@@ -185,7 +295,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
       happened(step(state, input.frames()));
       hud.step(state);
       if (state.outcome === 'fallen') phases.go('fallen');
-      if (state.outcome === 'cleared') phases.go('results');
+      if (state.outcome === 'cleared') phases.go(owes() ? 'gift' : 'results');
     },
     returnToBeacon() {
       if (!state) return;
@@ -199,10 +309,11 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
     hasPlayer: (player) => (state ? !!state.players[player]?.joined : !!draft.players[player]),
     join(how) {
       if (game.hasPlayer(1)) return;
-      const who = (draft.players[1] = somebody(1));
+      const known = journey?.players[1];
+      const who = (draft.players[1] = known?.name ? { name: known.name, cls: known.cls } : somebody(1));
       const [first] = input.seated;
       input.seat(how === 'keys' ? [isPad(first) ? first : 'left', 'right'] : [first, how]);
-      if (state) happened(joinPlayer(state, 1, who));
+      if (state) happened(joinPlayer(state, 1, setupOf(who, 1)!));
     },
     leave(player) {
       // Only the second can: the first player's keys are the game's.
@@ -239,14 +350,16 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
       if (phases.current === 'stage' || phases.current === 'paused') hud.draw(game, ctx);
       screens[phases.current].draw(game, ctx);
     },
-    show({ phase, state: shown = null, events = [], players = 1, run, best, records: fresh = [], presses = [], waits = 60, runs = 0 }) {
+    show({ phase, state: shown = null, events = [], players = 1, run, travels, best, records: fresh = [], presses = [], waits = 60, runs = 0 }) {
       state = shown;
       if (run) save.run = run;
+      journey = travels ? structuredClone(travels) : null;
       if (best) save.best = best;
       records = [...fresh];
       if (shown) shown.players.forEach((slot, player) => (draft.players[player] = slot.joined ? { name: slot.name, cls: slot.cls } : player === 0 ? somebody(0) : null));
       else game.draftNew(players);
       if (draft.players[1]) input.seat(['left', 'right']);
+      if (travels && !shown) draft.players = travellers();
       unseen = [...events];
       renderer.reset();
       hud.reset();

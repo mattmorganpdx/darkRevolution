@@ -30,11 +30,22 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E 
   const { elf, bone } = ids;
   return {
     attackStarted: { type: 'attackStarted', who: bone, def: 'blade', attack: 'blade.overhead', weapon: null, windup: 46, at },
-    hit: { type: 'hit', who: elf, whom: bone, attack: 'sword.light1', weapon: 'sword', kind: 'cut', fit: 'plain', harm: 7, hold: 2, knocksDown: false, fells: false, at, dir: 1 },
+    hit: { type: 'hit', who: elf, whom: bone, part: null, attack: 'sword.light1', weapon: 'sword', kind: 'cut', fit: 'plain', harm: 7, hold: 2, knocksDown: false, fells: false, at, dir: 1 },
     guarded: { type: 'guarded', who: elf, whom: bone, attack: 'sword.light1', at, dir: 1 },
+    turned: { type: 'turned', who: elf, whom: ids.boss, attack: 'sword.light1', at, dir: 1 },
+    partBroken: { type: 'partBroken', who: ids.boss, part: 'foot', at },
+    partCame: { type: 'partCame', who: ids.boss, part: 'head', at },
+    burned: { type: 'burned', who: bone, harm: 3, at },
+    missileThrown: { type: 'missileThrown', id: 90, missile: 'arrow', who: bone, at },
+    missileEnded: { type: 'missileEnded', id: 90, missile: 'arrow', how: 'rock', at },
+    patchLaid: { type: 'patchLaid', id: 91, patch: 'skyfire', warns: 66, at },
+    patchLit: { type: 'patchLit', id: 91, patch: 'skyfire', at },
+    rammed: { type: 'rammed', who: ids.boss, thing: 92, def: 'stone', broken: false, at, dir: 1 },
+    giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
+    wheelTurned: { type: 'wheelTurned', revolution: 2 },
     staggered: { type: 'staggered', who: bone, at },
     knockedDown: { type: 'knockedDown', who: bone, at },
-    died: { type: 'died', who: bone, def: 'blade', team: 'crown', by: elf, kind: 'cut', at, dir: 1 },
+    died: { type: 'died', who: bone, def: 'blade', team: 'crown', by: elf, kind: 'cut', forGood: false, at, dir: 1 },
     becamePile: { type: 'becamePile', who: bone, rises: true, at },
     roseAgain: { type: 'roseAgain', who: bone, at },
     pileDestroyed: { type: 'pileDestroyed', who: bone, dust: false, at },
@@ -88,7 +99,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   const add = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, hearing) });
 
   add('hit, on the elf', { ...all.hit, whom: ids.elf, hold: 5 });
-  add('died, crushed', { ...all.died, kind: 'crush' });
+  add('died, crushed', { ...all.died, kind: 'crush', forGood: true });
   add('died, the boss', { ...all.died, who: ids.boss, def: 'grusk' });
   add('staggered, the boss', { ...all.staggered, who: ids.boss });
   add('encounterBegan, the boss', { ...all.encounterBegan, boss: 'grusk' });
@@ -99,7 +110,11 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('pickedUp, health', { ...all.pickedUp, kind: 'health' });
   for (const weapon of ['sword', 'spear']) add(`swapStrike, ${weapon}`, { ...all.swapStrike, weapon });
 
-  const holds = { cut: 2, crush: 10, pierce: 3 };
+  add('missileThrown, gob', { ...all.missileThrown, missile: 'gob' });
+  for (const patch of ['embers', 'shock', 'crawl']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  add('rammed, broken', { ...all.rammed, broken: true });
+
+  const holds = { cut: 2, crush: 10, pierce: 3, fire: 3 };
   for (const on of ['bone', 'flesh', 'wood'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
     list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck }) });
   }

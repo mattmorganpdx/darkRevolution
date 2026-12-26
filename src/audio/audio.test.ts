@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Phase } from '../core/types';
 import { attacks } from '../data/attacks';
 import { sizeOf } from '../data/blows';
@@ -107,8 +107,15 @@ describe('the music', () => {
     expect(second.notes.length).toBeGreaterThan(first.notes.length);
   });
 
-  it('has a track for every stage that names one', () => {
-    for (const { music } of stages.all) if (music !== 'none') expect(TRACKS[music], music).toBeDefined();
+  it('has a track for every stage the game offers, and a quiet one for a stage whose own is not written', () => {
+    for (const { music, unfinished } of stages.all) if (music !== 'none' && !unfinished) expect(TRACKS[music], music).toBeDefined();
+    const { state } = makeWorld();
+    expect(wantedMusic('stage', state, false).track).toBeNull();
+    state.stage.id = 'lost';
+    const { get } = stages;
+    const lost = vi.spyOn(stages, 'get').mockImplementation((id) => (id === 'lost' ? { ...get('yard'), music: 'unwritten' } : get(id)));
+    expect(wantedMusic('stage', state, false).track).toBe(TRACKS.quiet);
+    lost.mockRestore();
   });
 
   it('follows where the game is', () => {

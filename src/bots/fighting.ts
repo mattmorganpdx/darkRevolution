@@ -6,7 +6,8 @@ import { weapons } from '../data/weapons';
 import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
-import { errand, foesOf } from './errands';
+import { reachesIn, wayOut } from './dangers';
+import { aimAt, canHurt, errand, foesOf } from './errands';
 import type { Bot } from './types';
 
 export interface Habits {
@@ -65,12 +66,23 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
 
   const foes = foesOf(state);
   if (!foes.length) return errand(state, player);
-  const far = (f: Fighter) => Math.abs(f.x - me.x) + 2 * Math.abs(f.z - me.z);
-  const foe = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
-  const [dx, dz] = [foe.x - me.x, foe.z - me.z];
+  const far = (f: Fighter) => {
+    const at = aimAt(me, f);
+    return Math.abs(at.x - me.x) + 2 * Math.abs(at.z - me.z);
+  };
+  const hurtable = foes.filter(canHurt);
+  const foe = (hurtable.length ? hurtable : foes).reduce((a, b) => (far(b) < far(a) ? b : a));
+  const aim = aimAt(me, foe);
+  const [dx, dz] = [aim.x - me.x, aim.z - me.z];
   const towards: Axis = dx < 0 ? -1 : 1;
   const soonest = Math.min(...foes.map((f) => (goesUnseen(state, f, misses) ? null : blowIn(f, me)) ?? Infinity));
 
+  if (rolls && (state.missiles.length || state.patches.length)) {
+    const coming = reachesIn(state, me, LATE);
+    if (coming && soonest > LATE) return { ...press('roll'), moveX: coming.from };
+    const out = wayOut(state, me);
+    if (out) return { ...NO_INPUT, ...out };
+  }
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
   if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
   if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
@@ -84,8 +96,10 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
     if (swaps && last && action.struck.length) return now.at >= now.def.windup ? press('swap') : out;
     if (swaps && last) return out;
   }
-  const { width } = fighters.get(foe.def).size;
+  const { width } = aim;
   const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
+  // Nothing to be done but to stay out of its way.
+  if (!hurtable.length) return out;
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.

@@ -1,0 +1,48 @@
+// What flies, by `MissileDef.look`.
+import { missiles } from '../../data/missiles';
+import type { Missile } from '../../sim/types';
+import { glow } from '../light';
+import { drawLine } from '../pixels';
+import type { RoadFrame } from '../types';
+import { project } from '../view';
+
+type Painter = (frame: RoadFrame, x: number, y: number, m: Missile) => void;
+
+const arrow: Painter = ({ ctx }, x, y, m) => {
+  const fast = Math.hypot(m.vx, m.vy) || 1;
+  const [ux, uy] = [m.vx / fast, -m.vy / fast];
+  const at = (u: number): [number, number] => [x + ux * u, y + uy * u];
+  drawLine(ctx, at(-30), at(-14), 'rgba(217, 230, 240, 0.35)');
+  drawLine(ctx, at(-11), at(7), '#1c1210', 3);
+  drawLine(ctx, at(-11), at(6), '#b98757');
+  drawLine(ctx, at(-13), at(-9), '#d9d0bd', 3);
+  drawLine(ctx, at(7), at(10), '#e6edf2', 2);
+};
+
+const gob: Painter = ({ ctx, time, options }, x, y, m) => {
+  glow(ctx, x, y, 26, '#e8783c', 0.6);
+  // A tail of what it has let go of.
+  for (let i = 5; i > 0; i--) {
+    const size = 7 - i;
+    ctx.fillStyle = i > 3 ? '#8c3a26' : '#e8783c';
+    ctx.fillRect(Math.round(x - m.vx * i * 1.6 - size / 2), Math.round(y + m.vy * i * 1.6 - size / 2 + (options.lessFlashing ? 0 : Math.sin(time / 2 + i))), size, size);
+  }
+  for (const [half, colour] of [[6, '#a83c24'], [5, '#e8783c'], [3, '#ffd07a'], [1, '#fff8e0']] as const) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x - half, y - half + 1, half * 2, half * 2 - 2);
+    ctx.fillRect(x - half + 1, y - half, half * 2 - 2, half * 2);
+  }
+};
+
+const painters: Record<string, Painter> = { arrow, gob };
+
+/** Its shadow is on the road under it, so that one can see how deep it flies. */
+export function drawMissile(frame: RoadFrame, m: Missile): void {
+  const { ctx, camera } = frame;
+  const { look, size } = missiles.get(m.missile);
+  const ground = project(camera, m.x, 0, m.z);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(Math.round(ground.x - size.width / 2), ground.y - 1, size.width, 3);
+  const { x, y } = project(camera, m.x, m.y, m.z);
+  painters[look]?.(frame, x, y, m);
+}

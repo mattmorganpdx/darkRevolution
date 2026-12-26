@@ -1,11 +1,12 @@
 import { ENTRANCE } from '../data/crowd';
 import { fighters } from '../data/fighters';
 import { ROAD } from '../data/tuning';
-import { playerOf } from '../sim';
+import { hurtBoxes, playerOf } from '../sim';
 import type { Fighter } from '../sim/types';
 import { clipToArch, drawBars } from './backdrop/cinder/gate';
 import { glow } from './light';
 import { PALETTE } from './palette';
+import { giants, piecesOf } from './giants';
 import { rigs } from './rig';
 import { markOf } from './fx/marks';
 import { onWeapon, solve, turned } from './rig/body';
@@ -17,10 +18,16 @@ import type { Standing } from './props';
 import type { RoadFrame } from './types';
 import { isInGate, project } from './view';
 
-export function drawShadow({ ctx, camera }: RoadFrame, f: Fighter): void {
+export function drawShadow(frame: RoadFrame, f: Fighter): void {
   if (isInGate(f)) return;
-  const { width } = fighters.get(f.def).size;
-  const { x, y } = project(camera, f.x, 0, f.z);
+  const { size, bodiless } = fighters.get(f.def);
+  if (!bodiless) return shadowAt(frame, f.x, f.z, size.width);
+  // Only of what is near the ground.
+  for (const { part, box } of hurtBoxes(f)) if (part && box.y0 < 60) shadowAt(frame, (box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2, box.x1 - box.x0);
+}
+
+function shadowAt({ ctx, camera }: RoadFrame, at: number, z: number, width: number): void {
+  const { x, y } = project(camera, at, 0, z);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.fillRect(x - width / 2 - 2, y - 1, width + 4, 3);
   ctx.fillRect(x - width / 2, y - 2, width, 5);
@@ -59,6 +66,8 @@ interface Remains {
 const DUST = 36;
 
 export interface FighterPainter {
+  /** All there is to draw of a fighter, each piece with its own depth: one for most, and as many as it likes for a giant (`src/render/giants`). */
+  standing(frame: RoadFrame, f: Fighter): Standing[];
   draw(frame: RoadFrame, f: Fighter): void;
   /** What is left of those who have gone since the last frame, to be drawn among the rest by depth. Once a frame. */
   remains(frame: RoadFrame): Standing[];
@@ -68,7 +77,11 @@ export interface FighterPainter {
 export function createFighterPainter(): FighterPainter {
   const seen = new Map<number, Seen>();
   let dust: Remains[] = [];
-  return {
+  const painter: FighterPainter = {
+    standing(frame, f) {
+      const { rig } = fighters.get(f.def);
+      return giants.has(rig) ? piecesOf(giants.get(rig), frame, f) : [{ z: f.z, draw: () => painter.draw(frame, f) }];
+    },
     draw({ ctx, state, camera, marks, time, options }, f) {
       const def = fighters.get(f.def);
       const was = seen.get(f.id);
@@ -78,6 +91,7 @@ export function createFighterPainter(): FighterPainter {
         def,
         time,
         colour: state.players[playerOf(state, f.id)]?.colour ?? null,
+        gifts: state.players[playerOf(state, f.id)]?.gifts,
         lessFlashing: options.lessFlashing,
         memory: { drawn: state.step - swapped < 60 ? state.step - swapped : null },
       };
@@ -128,4 +142,5 @@ export function createFighterPainter(): FighterPainter {
       });
     },
   };
+  return painter;
 }

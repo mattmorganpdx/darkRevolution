@@ -71,7 +71,29 @@ const cart: Painter = (rect, ctx, x, y, hurt) => {
   rect(-10, 14, 4, 4, W.iron);
 };
 
-const painters: Record<string, Painter> = { barrel, crate, cart };
+/** Taller than the elf, leaning a little, with a mark on it older than the Crown. Hit by a charge, it cracks. */
+const stone: Painter = (rect, ctx, x, y, hurt) => {
+  const S = { line: '#14131a', dark: '#383d47', mid: '#5b6470', light: '#93a0ab', moss: '#4a6152' };
+  for (let up = 1; up <= 52; up++) {
+    const half = up > 49 ? 7 : up > 45 ? 9 : up > 30 ? 10 : up > 8 ? 11 : 12;
+    const lean = Math.round(up / 18);
+    rect(lean - half - 1, up, half * 2 + 2, 1, S.line);
+    rect(lean - half, up, half * 2, 1, S.mid);
+    rect(lean - half, up, 3, 1, S.light);
+    rect(lean + half - 5, up, 5, 1, S.dark);
+  }
+  rect(-4, 53, 13, 1, S.line);
+  for (const [dx, up, wide] of [[-9, 12, 6], [-8, 9, 9], [2, 6, 7], [-3, 49, 8]]) rect(dx, up, wide, 2, S.moss);
+  // A ring and a stroke through it.
+  for (const [dx, up, w, h] of [[-3, 38, 6, 1], [-4, 37, 1, 6], [3, 37, 1, 6], [-3, 31, 6, 1], [0, 41, 1, 14]]) rect(dx + 1, up, w, h, S.dark);
+  if (!hurt) return;
+  for (const [a, b] of [[[7, 48], [-2, 36]], [[-2, 36], [5, 25]], [[5, 25], [-4, 13]], [[-2, 36], [-9, 31]]]) {
+    drawLine(ctx, [x + a[0], y - a[1]], [x + b[0], y - b[1]], S.line, 2);
+    drawLine(ctx, [x + a[0] + 1, y - a[1]], [x + b[0] + 1, y - b[1]], S.light);
+  }
+};
+
+const painters: Record<string, Painter> = { barrel, crate, cart, stone };
 
 export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
   const { x, y } = project(camera, thing.x, 0, thing.z);
@@ -84,5 +106,5 @@ export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
     ctx.fillStyle = colour;
     ctx.fillRect(x + dx, y - up, w, h);
   };
-  painters[def.id]?.(rect, ctx, x, y, thing.health < def.health);
+  painters[def.id]?.(rect, ctx, x, y, (thing.rams ?? 0) > 0 || (thing.health ?? 0) < (def.health ?? 0));
 }

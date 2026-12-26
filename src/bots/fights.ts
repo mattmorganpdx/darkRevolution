@@ -1,4 +1,5 @@
 import { NO_INPUT } from '../core/types';
+import type { Gifts } from '../data/gifts';
 import { arrive, createSim, isAlive, step, willRise } from '../sim';
 import { worldOf } from '../sim/create';
 import type { SimEvent, SimState } from '../sim/types';
@@ -12,6 +13,8 @@ export interface FightSetup {
   /** Bot id. */
   bot: string;
   players?: number;
+  gifts?: Gifts;
+  revolution?: number;
   /** Gives up after this many steps. */
   most?: number;
   /** Looks at every step, for tests. */
@@ -28,9 +31,9 @@ export interface FightResult {
 }
 
 /** One fight on an empty screen, without a stage round it: for balance, and for tests of the enemies. */
-export function runFight({ foes, difficulty, seed, bot, players = 1, most = 60 * 120, watch }: FightSetup): FightResult {
+export function runFight({ foes, difficulty, seed, bot, players = 1, gifts, revolution, most = 60 * 120, watch }: FightSetup): FightResult {
   const { play } = bots.get(bot);
-  const state = createSim({ stage: 'yard', difficulty, seed, players: Array.from({ length: players }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric' })) });
+  const state = createSim({ stage: 'yard', difficulty, revolution, seed, players: Array.from({ length: players }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric', gifts })) });
   state.stage.locked = true;
   let taken = 0;
   let come = 0;

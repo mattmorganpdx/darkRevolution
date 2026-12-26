@@ -3,7 +3,9 @@ import { NOTHING_PRESSED, type MenuInput } from '../core/types';
 import { classes } from '../data/classes';
 import { difficulties } from '../data/difficulties';
 import { fighters } from '../data/fighters';
+import { gifts } from '../data/gifts';
 import { stages } from '../data/stages';
+import { measureText } from '../render/font';
 import { canForge } from '../render/forge';
 import { makeWorld } from '../sim/test-kit';
 import { drawWeapon } from './icons';
@@ -35,8 +37,12 @@ describe('a name', () => {
 });
 
 it('has a large letter for everything it writes large', () => {
-  const words = [...classes.all, ...difficulties.all, ...stages.all, ...fighters.all.filter((f) => f.boss)].map((d) => d.name);
+  const words = [...[...classes.all, ...difficulties.all, ...stages.all, ...gifts.all, ...fighters.all.filter((f) => f.boss)].map((d) => d.name), ...fighters.all.flatMap((f) => f.epitaph ?? [])];
   for (const text of [...words, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 ?!:']) expect(canForge(text), text).toBe(true);
+});
+
+it('has room for what a gift does, with two choosing side by side', () => {
+  for (const { line } of gifts.all) expect(measureText(line).width, line).toBeLessThanOrEqual(216);
 });
 
 it('has a picture of every weapon the elf carries', () => {

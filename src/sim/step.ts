@@ -1,12 +1,16 @@
 import { BUTTONS, NO_INPUT, type InputFrame } from '../core/types';
 import { PUSH, ROAD } from '../data/tuning';
 import { ruleFor } from './actions';
+import { make } from './making';
 import { minds } from './ai';
 import { tendBeacon } from './beacons';
 import { roadFor } from './bounds';
 import { command, listen } from './commands';
 import { worldOf } from './create';
-import { dealHits } from './hits';
+import { burnOn, dealHits } from './hits';
+import { fly } from './missiles';
+import { scorch } from './patches';
+import { goRound, stopAtRocks } from './rocks';
 import { systems } from './systems';
 import { upkeep } from './upkeep';
 import type { Fighter, Intent, PlayerSlot, SimEvent, SimState, World } from './types';
@@ -39,7 +43,11 @@ export function step(state: SimState, inputs: readonly InputFrame[]): SimEvent[]
   for (const f of state.fighters) if (f.mind) wants.set(f.id, askMind(world, f));
   for (const f of [...state.fighters]) act(world, f, wants.get(f.id) ?? NOTHING);
   for (const f of state.fighters) travel(world, f);
+  for (const f of state.fighters) make(world, f);
   dealHits(world);
+  fly(world);
+  scorch(world);
+  burnOn(world);
   for (const system of systems) system(world, events);
   return events;
 }
@@ -57,7 +65,8 @@ function askMind(world: World, f: Fighter): Intent {
   const { target, remember, ...intent } = minds.get(f.mind!).think({ state: world.state, me: f, difficulty: world.difficulty, rng: world.rng });
   if (target !== undefined) f.target = target;
   if (remember) Object.assign(f.memory, remember);
-  return { ...NOTHING, ...intent };
+  const wants = { ...NOTHING, ...intent };
+  return world.state.things.length ? { ...wants, ...goRound(world, f, wants, world.state.fighters.find((each) => each.id === f.target)) } : wants;
 }
 
 function act(world: World, f: Fighter, intent: Intent): void {
@@ -69,12 +78,15 @@ function act(world: World, f: Fighter, intent: Intent): void {
 }
 
 function travel(world: World, f: Fighter): void {
+  const was = { x: f.x, z: f.z };
   f.x += f.vx;
   f.z = Math.max(0, Math.min(ROAD.depth, f.z + f.vz));
   if (f.y > 0 || f.vy > 0) {
     f.y = Math.max(0, f.y + f.vy);
     f.vy = f.y > 0 ? f.vy - PUSH.gravity : 0;
   }
+  const rock = world.state.things.length ? stopAtRocks(world.state, f, was) : null;
+  if (rock) ruleFor(f.action).blocked?.(world, f, f.action, rock);
   const [from, to] = roadFor(world, f);
   f.x = Math.max(from, Math.min(to, f.x));
 }

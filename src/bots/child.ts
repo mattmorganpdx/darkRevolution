@@ -3,7 +3,7 @@ import { classes } from '../data/classes';
 import { stages } from '../data/stages';
 import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
-import { errand, foesOf } from './errands';
+import { aimAt, errand, foesOf } from './errands';
 import { blowIn } from './fighting';
 import type { BotEntry } from './types';
 
@@ -63,7 +63,7 @@ export const child: BotEntry = {
 
     const kind = luck(7);
     if (kind < CHILD.stands) return { ...NO_INPUT };
-    const near = foes.reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
+    const near = foes.map((f) => aimAt(me, f)).reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
     const [dx, dz] = [near.x - me.x, near.z - me.z];
     // Lines up only roughly, and swings from too far off.
     const go = { ...NO_INPUT, moveX: Math.sign(dx) as Axis, moveZ: (Math.abs(dz) > 9 ? Math.sign(dz) : 0) as Axis };
@@ -73,7 +73,7 @@ export const child: BotEntry = {
   },
 };
 
-const far = (f: Fighter, me: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.z - me.z);
+const far = (f: { x: number; z: number }, me: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.z - me.z);
 /** With nobody to fight: does what a sign says, breaks what is near, and else what any player does. */
 function idling(state: SimState, player: number, me: Fighter, press: boolean): InputFrame {
   const { signs } = stages.get(state.stage.id);
@@ -82,7 +82,7 @@ function idling(state: SimState, player: number, me: Fighter, press: boolean): I
   const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < 30);
   if (sign?.action === 'swap') return { ...NO_INPUT, light: press && !attackOf(me), swap: press && !!attackOf(me) };
   if (sign) return { ...NO_INPUT, [sign.action!]: press, moveX: sign.action === 'roll' ? 1 : 0 };
-  const thing = state.things.find((t) => Math.abs(t.x - me.x) < CHILD.breaks && t.x > state.stage.scroll + 20);
+  const thing = state.things.find((t) => t.health !== null && Math.abs(t.x - me.x) < CHILD.breaks && t.x > state.stage.scroll + 20);
   const pickup = state.pickups.find((p) => p.kind === 'sparks' && Math.abs(p.x - me.x) < CHILD.breaks && p.x > state.stage.scroll + 20);
   const goal = pickup ?? thing;
   if (!goal) return errand(state, player);

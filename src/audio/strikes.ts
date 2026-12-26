@@ -87,6 +87,12 @@ export function impact({ kind, on, fit, hold, luck }: { kind: HarmKind; on: Matt
         { voice: 'triangle', at: 0, length: 0.08, level: 0.34 * loud, hz: 980 * by, to: 280 },
       );
       break;
+    case 'fire':
+      notes.push(
+        { voice: 'noise', at: 0, length: 0.2 + 0.1 * weight, level: 0.5 * loud, attack: 0.015, filter: { type: 'bandpass', hz: 1500 * by, to: 480, q: 0.9 } },
+        { voice: 'noise', at: 0.02, length: 0.12, level: 0.3 * loud, filter: { type: 'bandpass', hz: 3400 * by, q: 1.6 } },
+      );
+      break;
   }
   switch (on) {
     case 'bone':
@@ -110,6 +116,13 @@ export function impact({ kind, on, fit, hold, luck }: { kind: HarmKind; on: Matt
   // A blow is over almost before it is heard, so it has to be the loudest thing there is.
   return { notes: louder(notes, 1.3), family: 'impact' };
 }
+
+/** Fire taking hold: a breath of it, and a thump under that for a great one. */
+export const blaze = (size: number, luck: () => number): Note[] => [
+  { voice: 'noise', at: 0, length: 0.3 + 0.35 * size, level: 0.24 + 0.24 * size, attack: 0.03, filter: { type: 'bandpass', hz: 1300 * about(luck), to: 420, q: 0.8 }, wet: 0.2 },
+  { voice: 'noise', at: 0.03, length: 0.2, level: 0.14 + 0.1 * size, filter: { type: 'highpass', hz: 3600 } },
+  ...(size > 0.5 ? thump(52, 0.4, 0.45 * size) : []),
+];
 
 /** Held off: steel on steel, and nothing under it. */
 export const clang = (luck: () => number): Sound => ({
