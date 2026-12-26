@@ -57,7 +57,7 @@ export function takeHarm({ emit }: World, blow: Blow, harm: number): boolean {
   whom.health = Math.max(0, whom.health - harm);
   if (whom.health > 0) return false;
   push(whom, blow);
-  begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls ?? LENGTHS.dead });
+  begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls?.steps ?? LENGTHS.dead });
   emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by.id, kind: def.kind, at: at(whom), dir: dirOf(blow) });
   return true;
 }

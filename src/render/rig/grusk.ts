@@ -35,7 +35,6 @@ const EYE_RED = ink('#ff5a3c');
 const MOUTH = ink('#2a0f14');
 const HAIR = ink('#1d1820', { light: '#372f3c', dark: '#120f15', rim: '#6d6074' });
 const DUST = ink('#5a4c50', { light: '#75656a', dark: '#40363a', rim: '#8f7d80' });
-const FLARE = ink('#ffffff');
 
 /** Steps into a roar at which it goes out. */
 const roarAt = () => fighters.get('grusk').roar!.at;
@@ -322,34 +321,18 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   if (p.under <= 0.5 && !(dead && action.step >= 38)) paintAxe(plate, axe, sheen, null);
   arm(plate, b.nearArm, true);
   shoulder(plate, b.nearArm);
-  if (flash) glint(plate, onAxe(axe), now!.step);
-  if (now?.def.id === 'grusk.stamp') dirt(plate, 9, now.at - now.def.windup, 24);
-  if (now?.def.id === 'grusk.chop') dirt(plate, 46, now.at - now.def.windup, 13);
   if (now?.def.charges && !lying) dirt(plate, -12, now.winding ? ((now.at / now.def.windup) * 58 - 20) % 13 : (now.step * 1.5) % 22, now.winding ? 6 : 9);
   if (dead) {
-    dirt(plate, 0, action.step - FALL.knees, 16);
-    dirt(plate, 16, action.step - FALL.lands, 30);
     plate.floor(-5);
     scatter(plate, [6, 12], action.step - FALL.lands);
   }
   plate.bend(null);
 }
 
-const onAxe = ({ at, turn }: Held): Vec => beside(at, turn, 20, 8);
-
 /** The axe, and the coins on its butt. `stuck` is where it goes into the road, if it does. */
 function paintAxe(plate: Plate, held: Held, sheen: Sheen, stuck: Vec | null): void {
   paintWeapon(plate, tollAxe, held, sheen);
   if (stuck) dirt(plate, stuck[0], 9, 3);
-}
-
-/** A four-pointed star on the blade: the warning. */
-function glint(plate: Plate, [x, y]: Vec, step: number): void {
-  const r = 2.5 + 5 * Math.sin((Math.min(step + 1, 12) / 12) * Math.PI);
-  plate.together(() => {
-    plate.polygon([[x - r, y], [x, y + 0.9], [x + r, y], [x, y - 0.9]], FLARE);
-    plate.polygon([[x, y - r], [x + 0.9, y], [x, y + r], [x - 0.9, y]], FLARE);
-  });
 }
 
 const eyes = (p: Pose): Vec => {
@@ -358,4 +341,4 @@ const eyes = (p: Pose): Vec => {
   return [x * BUILD.scale, y * BUILD.scale];
 };
 
-export const grusk: RigDef = { id: 'grusk', build: BUILD, pose: poseOf, eyes, paint };
+export const grusk: RigDef = { id: 'grusk', build: BUILD, glint: 20, pose: poseOf, eyes, paint };

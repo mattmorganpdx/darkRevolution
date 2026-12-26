@@ -45,6 +45,7 @@ export function createShake(pulse: Pulse): Layer {
       }
       for (const e of events) {
         if (e.type === 'hit') shake(shakeOf(e.hold, options.shake), e.dir);
+        if (e.type === 'roared') shake(4 * options.shake);
         if (e.type === 'bossPhase') shake(6 * options.shake);
         if (e.type === 'thingHit' || e.type === 'thingBroken') shake(1.5 * options.shake);
         if (e.type === 'powerCast') shake(3 * options.shake);

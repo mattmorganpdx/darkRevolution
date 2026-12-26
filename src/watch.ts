@@ -1,7 +1,7 @@
 // What can be seen in the state from one look to the next but no event says: a weapon coming round, a foot on the
 // ground. The picture and the sound each have a watch of their own, and read nothing else of a fighter's timing.
 import { sizeOf, slamOf } from './data/blows';
-import { PILES } from './data/crowd';
+import { ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
 import { attackOf } from './sim';
 import type { AttackDef } from './data/types';
@@ -18,7 +18,7 @@ export type Sight =
   /** A blow has struck the road, whoever it hit. */
   | (Seen & { type: 'slam'; size: number; dir: Side })
   | (Seen & { type: 'footfall'; heavy: boolean })
-  /** Came down: knocked off its feet, or off a wall. */
+  /** Came down: knocked off its feet, off a wall, or felled. */
   | (Seen & { type: 'landed'; heavy: boolean; knocked: boolean })
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
   | (Seen & { type: 'stirred'; near: number });
@@ -27,6 +27,8 @@ export type Sight =
 const LEAD = 3;
 /** A pile stirs for this long before it rises, every so many steps. */
 export const STIRS = { from: 70, every: 9 };
+/** Steps to a footfall of one who walks out of a gate. */
+const GATE_STRIDE = 29;
 /** From this height on, a body shakes the ground. */
 const GIANT = 70;
 
@@ -91,6 +93,11 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
     const steps = (step: number) => Math.floor((step * speed * 2) / def.size.height);
     if (steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
   }
+  if (action.kind === 'enter' && action.from === 'gate') {
+    const steps = (step: number) => Math.floor(Math.min(ENTRANCE.walks, Math.max(0, step - ENTRANCE.opens)) / GATE_STRIDE);
+    if (steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
+  }
+  if (action.kind === 'dead') for (const at of def.falls?.lands ?? []) if (before < at && is.step >= at) sights.push({ ...one, type: 'landed', heavy, knocked: false });
   if (was.y > 0 && is.y === 0) sights.push({ ...one, type: 'landed', heavy, knocked: action.kind !== 'enter' });
   if (action.kind === 'pile' && action.rises) {
     const left = PILES.knits - is.step;

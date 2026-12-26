@@ -1,4 +1,5 @@
 // Every pose of Grusk. As `elf.ts`, in his own units: twice as large in pixels.
+import { fighters } from '../../../data/fighters';
 import type { Key, Pose } from '../pose';
 import type { Strike } from '../timing';
 
@@ -117,17 +118,18 @@ export const PLANTS: readonly Key[] = [
 ];
 
 /** How many steps his fall takes until he lies still, and when he hits the ground. */
-export const FALL = { steps: 140, knees: 34, lands: 112 };
+const [knees, lands] = fighters.get('grusk').falls!.lands;
+export const FALL = { steps: 140, knees, lands };
 const SAGS: Partial<Pose> = { lean: 10, bend: 14, nod: 26, y: -10, both: 0, arm: -84, reach: 0.9, off: -96, offReach: 0.9, nearX: -12, farX: -9 };
 const FACE_DOWN: Partial<Pose> = { spin: -87, y: -9, x: 6, loose: 1, lean: 0, bend: 0, nod: -14, both: 0, arm: 60, reach: 0.9, off: 30, offReach: 0.9, nearX: -2, farX: 2, farY: 2 };
 /** Struck upright, to his knees, a long sway, and then like a tree. */
 export const FALLS: readonly Key[] = [
   [0, { lean: -22, bend: -12, nod: -30, x: -3, both: 0, arm: 30, reach: 1, off: 60, offReach: 1, nearX: -9, farX: 8 }],
   [12 / 140, { lean: -16, bend: -8, nod: -24, x: -4, both: 0, arm: 10, reach: 1, off: 40, offReach: 1, nearX: -9, farX: 8 }],
-  [34 / 140, SAGS],
+  [knees / 140, SAGS],
   [56 / 140, { ...SAGS, lean: 2, nod: 14, x: -1 }],
   [80 / 140, { ...SAGS, lean: 16, nod: 30, x: 1 }],
-  [112 / 140, FACE_DOWN],
-  [118 / 140, { ...FACE_DOWN, y: -7.4 }],
-  [126 / 140, FACE_DOWN],
+  [lands / 140, FACE_DOWN],
+  [(lands + 6) / 140, { ...FACE_DOWN, y: -7.4 }],
+  [(lands + 14) / 140, FACE_DOWN],
 ];

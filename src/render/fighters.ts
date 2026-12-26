@@ -8,7 +8,7 @@ import { glow } from './light';
 import { PALETTE } from './palette';
 import { rigs } from './rig';
 import { markOf } from './fx/marks';
-import { onWeapon, solve } from './rig/body';
+import { onWeapon, solve, turned } from './rig/body';
 import { drawFigure, FLASH } from './rig/figure';
 import { clamp, settle, smooth, type Pose } from './rig/pose';
 import type { Look } from './rig/types';
@@ -46,7 +46,8 @@ interface Seen {
 function glintOf({ fighter, def }: Look, pose: Pose): [number, number] {
   const { build, glint } = rigs.get(def.rig);
   const along = glint ?? (weaponArt[fighter.weapon ?? '']?.tip ?? 40) * 0.72;
-  const [x, y] = onWeapon(solve(build, pose).weapon, along, 0);
+  const body = solve(build, pose);
+  const [x, y] = turned(onWeapon(body.weapon, along, 0), body.hips[0], pose.yaw);
   return [x * build.scale, y * build.scale];
 }
 

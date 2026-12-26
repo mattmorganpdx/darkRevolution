@@ -116,8 +116,8 @@ export interface FighterDef {
   roar?: { steps: number; at: number; radius: number; push: number };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
-  /** Steps it takes to fall. `LENGTHS.dead` if left out. */
-  falls?: number;
+  /** For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road. */
+  falls?: { steps: number; lands: number[] };
   /** Sparks it leaves. */
   sparks: number;
 }

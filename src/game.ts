@@ -56,6 +56,8 @@ export interface Moment {
   presses?: ReadonlyArray<Partial<MenuInput>>;
   /** Steps the words and bars have had to settle. */
   waits?: number;
+  /** Steps it is played for first, with nobody at the keys, so that what the effects make of them is in the picture. */
+  runs?: number;
 }
 
 export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Parts, first: Phase = 'title'): RunningGame {
@@ -237,7 +239,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
       if (phases.current === 'stage' || phases.current === 'paused') hud.draw(game, ctx);
       screens[phases.current].draw(game, ctx);
     },
-    show({ phase, state: shown = null, events = [], players = 1, run, best, records: fresh = [], presses = [], waits = 60 }) {
+    show({ phase, state: shown = null, events = [], players = 1, run, best, records: fresh = [], presses = [], waits = 60, runs = 0 }) {
       state = shown;
       if (run) save.run = run;
       if (best) save.best = best;
@@ -253,6 +255,10 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed }: Pa
       for (const event of events) if (shown) hud.hear(event, shown);
       for (let i = 0; i < waits; i++) shown && phase === 'stage' ? hud.step(shown) : screens[phase].update?.(game);
       for (const press of presses) screens[phases.current].input(game, { ...NOTHING_PRESSED, ...press });
+      for (let i = 0; i < runs; i++) {
+        game.draw();
+        game.stepSim();
+      }
     },
   };
   entered(null, first);

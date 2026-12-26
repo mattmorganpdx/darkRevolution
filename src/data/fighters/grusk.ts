@@ -19,7 +19,7 @@ export const GRUSK = {
 
 const his = { through: true, stamina: 0, knocksDown: true } as const;
 /** Shorter than the spear: from its longest reach nothing of him but the axe's own length comes this far. */
-const wide = { x0: -30, x1: 66, y0: 0, y1: 56, z: 22 };
+const wide = { x0: -30, x1: 66, y0: 6, y1: 56, z: 22 };
 const sweep = { ...his, kind: 'cut', harm: 24, poiseHarm: 30, knockback: 44, hold: 7 } as const;
 
 /** Each hits for fewer steps than a roll is safe for, so that a roll always gets through. */
@@ -115,6 +115,7 @@ export const grusk: FighterDef = {
   boss: true,
   roar: { steps: 100, at: 46, radius: 170, push: 80 },
   phases: [{ below: 0.5, speed: 1.35, windup: 0.85, rest: 0.55 }],
-  falls: 600,
+  // To his knees, and then on his face.
+  falls: { steps: 600, lands: [34, 112] },
   sparks: 200,
 };
