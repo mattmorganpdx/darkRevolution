@@ -1,0 +1,187 @@
+// The weapons. The stars of the game (GDD §1): larger than life, each a real shape, in the brightest metal on the road.
+// Drawn in pixels along the weapon (`u`, from the main grip) and across it (`v`, on the side of its edge).
+import type { Vec } from '../pixels';
+import { ink, shade, type Ink, type Plate } from './plate';
+import { onWeapon, type Held } from './body';
+
+type At = (u: number, v: number) => Vec;
+
+interface Metals {
+  /** A blade or a head. */
+  steel: Ink;
+  /** The ground edge of a blade. */
+  edge: Ink;
+  /** A groove, or a line cut into it. */
+  groove: Ink;
+  /** The side of a blade that is turned from the light. */
+  shadow: Ink;
+  /** Guards, sockets, langets, the hammer. */
+  iron: Ink;
+  brass: Ink;
+  wood: Ink;
+  leather: Ink;
+}
+
+const metals = (by: number): Metals => {
+  const s = (hex: string) => shade(hex, by);
+  return {
+    steel: ink(s('#b9c6d2'), { light: s('#e4edf3'), dark: s('#8796a6'), rim: s('#ffffff') }),
+    edge: ink(s('#f4f9fc'), { rim: s('#ffffff') }),
+    groove: ink(s('#5d6b7c')),
+    shadow: ink(s('#8fa0b0')),
+    iron: ink(s('#7d8a9a'), { light: s('#aab7c4'), dark: s('#535d6b'), rim: s('#d8e2ea') }),
+    brass: ink(s('#c99b45'), { light: s('#e8c274'), dark: s('#8a6426'), rim: s('#ffe9ab') }),
+    wood: ink(s('#7a5230'), { light: s('#98693f'), dark: s('#54361f'), rim: s('#b98757') }),
+    leather: ink(s('#4a2f22'), { light: s('#6a4632'), dark: s('#33201a'), rim: s('#80563d') }),
+  };
+};
+const BRIGHT = metals(1);
+/** On the back and the hip, so that the one in hand stands out. */
+const DULL = metals(0.6);
+
+const all = (colour: string): Metals => {
+  const one = ink(colour);
+  return { steel: one, edge: one, groove: one, shadow: one, iron: one, brass: one, wood: one, leather: one };
+};
+const FLASH = all('#fff6d8');
+const HOLY: Metals = { ...BRIGHT, steel: ink('#f3dc9a', { light: '#fff3cf', dark: '#d1a856', rim: '#ffffff' }), edge: ink('#fff8e2'), groove: ink('#c0903a'), shadow: ink('#dcb766'), iron: ink('#d9b870', { light: '#f5dda0', dark: '#a37d3c', rim: '#fff3cf' }) };
+
+export type Sheen = 'bright' | 'dull' | 'flash' | 'holy';
+const SHEENS: Record<Sheen, Metals> = { bright: BRIGHT, dull: DULL, flash: FLASH, holy: HOLY };
+
+export interface WeaponArt {
+  id: string;
+  paint(plate: Plate, at: At, metal: Metals): void;
+  /** The part that leaves a trail, as a shape. */
+  striking: readonly Vec[];
+  /** The line of it that sweeps. For a two-sided head, on the side of the edge; `back` is the other. */
+  sweep: readonly [Vec, Vec];
+  back?: { striking: readonly Vec[]; sweep: readonly [Vec, Vec] };
+  /** The line of it that leaves a trail when it goes all the way round: across it, so that the trail is a ribbon. */
+  round?: readonly [Vec, Vec];
+  /** How far along its point is. */
+  tip: number;
+}
+
+const mirror = (half: readonly Vec[]): Vec[] => [...half, ...half.toReversed().map(([u, v]): Vec => [u, -v])];
+
+/** The lower half of a blade, for its bevel. */
+const lower = (half: readonly Vec[]): Vec[] => [...half, [half.at(-1)![0], 0], [half[0][0], 0]];
+
+const SWORD_HALF: readonly Vec[] = [[3, 2.6], [27, 2.4], [30, 1.7], [34, 0]];
+const SWORD_BLADE = mirror(SWORD_HALF);
+export const sword: WeaponArt = {
+  id: 'sword',
+  tip: 34,
+  striking: SWORD_BLADE,
+  sweep: [[4, 0], [34, 0]],
+  paint(plate, at, m) {
+    plate.line(at(-7, 0), at(2, 0), m.leather, 2);
+    plate.disc(at(-8.5, 0), 2.1, m.brass);
+    plate.polygon(SWORD_BLADE.map(([u, v]) => at(u, v)), m.steel);
+    // The fuller: a groove down the middle that stops short of the point.
+    plate.inlay(() => {
+      plate.polygon(lower(SWORD_HALF).map(([u, v]) => at(u, v)), m.shadow);
+      plate.line(at(5, 0), at(22, 0), m.groove);
+    });
+    plate.polygon(([[1, -7], [4.4, -7.4], [3.6, 0], [4.4, 7.4], [1, 7]] as Vec[]).map(([u, v]) => at(u, v)), m.brass);
+  },
+};
+
+const AXE_BLADE: readonly Vec[] = [[38, 1], [39, 5], [43.5, 11.5], [42.5, 14], [39, 16.2], [34, 17], [29, 16.4], [24, 14.4], [20.5, 11.8], [25, 10], [28.5, 7], [30, 1]];
+const AXE_EDGE: readonly Vec[] = [[43.5, 11.5], [42.5, 14], [39, 16.2], [34, 17], [29, 16.4], [24, 14.4], [20.5, 11.8], [24.5, 12.6], [29.5, 14.2], [34, 14.6], [38.5, 13.8]];
+const HAMMER: readonly Vec[] = [[28.5, -4], [39.5, -4], [39.5, -12], [28.5, -12]];
+export const twinhead: WeaponArt = {
+  id: 'twinhead',
+  tip: 42,
+  striking: AXE_BLADE,
+  sweep: [[16, 8], [43, 14]],
+  round: [[36, -8], [36, 16.5]],
+  back: { striking: HAMMER, sweep: [[17, -8], [41, -10]] },
+  paint(plate, at, m) {
+    const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
+    plate.line(at(-17, 0), at(40, 0), m.wood, 2);
+    plate.inlay(() => {
+      plate.line(at(-5, 0), at(4, 0), m.leather, 2);
+      plate.line(at(-15, 0), at(-10, 0), m.leather, 2);
+    });
+    plate.disc(at(-18, 0), 1.8, m.iron);
+    // Langets: straps that keep the haft from being cut through.
+    plate.inlay(() => plate.line(at(19, 0), at(30, 0), m.iron, 2));
+    shape(AXE_BLADE, m.steel);
+    plate.inlay(() => shape(AXE_EDGE, m.edge));
+    // The hammer: a neck, a square block, and a wider face.
+    shape([[31, 0], [37, 0], [37, -5], [31, -5]], m.iron);
+    shape(HAMMER, m.iron);
+    shape([[27, -11.4], [41, -11.4], [41, -14.6], [27, -14.6]], m.steel);
+    shape([[29.5, 2.4], [39, 2.4], [39, -2.4], [29.5, -2.4]], m.iron);
+    shape([[39, 1.8], [44, 0], [39, -1.8]], m.steel);
+  },
+};
+
+const LEAF_HALF: readonly Vec[] = [[38, 1.2], [42, 3.6], [46, 4.6], [51, 3.4], [60, 0]];
+const LEAF = mirror(LEAF_HALF);
+export const spear: WeaponArt = {
+  id: 'spear',
+  tip: 60,
+  striking: LEAF,
+  sweep: [[36, 0], [60, 0]],
+  round: [[50, -4], [50, 4]],
+  paint(plate, at, m) {
+    plate.line(at(-32, 0), at(37, 0), m.wood, 2);
+    plate.inlay(() => {
+      plate.line(at(-4, 0), at(4, 0), m.leather, 2);
+      plate.line(at(-32, 0), at(-28, 0), m.iron, 2);
+      // Langets, from the socket down the shaft.
+      plate.line(at(24, 0), at(36, 0), m.iron, 2);
+    });
+    plate.polygon(([[33, 2], [38, 1.6], [38, -1.6], [33, -2]] as Vec[]).map(([u, v]) => at(u, v)), m.iron);
+    plate.polygon(LEAF.map(([u, v]) => at(u, v)), m.steel);
+    plate.inlay(() => {
+      plate.polygon(lower(LEAF_HALF).map(([u, v]) => at(u, v)), m.shadow);
+      plate.line(at(40, 0), at(54, 0), m.groove);
+    });
+    // A collar with two short wings under the leaf.
+    plate.polygon(([[34.5, -4], [36.5, -4], [36.5, 4], [34.5, 4]] as Vec[]).map(([u, v]) => at(u, v)), m.brass);
+  },
+};
+
+const KNIFE: readonly Vec[] = [[2, -1.5], [2, 1.9], [15, 2.1], [20, 1], [24, -1.5], [17, -1.5]];
+/** The Knifer's: one edge, a clipped point. */
+export const knife: WeaponArt = {
+  id: 'knife',
+  tip: 24,
+  striking: KNIFE,
+  sweep: [[4, 0], [24, 0]],
+  paint(plate, at, m) {
+    plate.line(at(-4, 0), at(1, 0), m.leather, 2);
+    plate.polygon(KNIFE.map(([u, v]) => at(u, v)), m.steel);
+    plate.polygon(([[0.5, -3], [2.5, -3], [2.5, 3.4], [0.5, 3.4]] as Vec[]).map(([u, v]) => at(u, v)), m.iron);
+  },
+};
+
+const LONG_HALF: readonly Vec[] = [[3, 2.1], [34, 1.8], [40, 1.2], [45, 0]];
+const LONG_BLADE = mirror(LONG_HALF);
+/** The Blade's: long, thin and clean, with a grip for two hands. */
+export const longsword: WeaponArt = {
+  id: 'longsword',
+  tip: 45,
+  striking: LONG_BLADE,
+  sweep: [[6, 0], [45, 0]],
+  paint(plate, at, m) {
+    plate.line(at(-11, 0), at(2, 0), m.leather, 2);
+    plate.disc(at(-12, 0), 1.9, m.iron);
+    plate.polygon(LONG_BLADE.map(([u, v]) => at(u, v)), m.steel);
+    plate.inlay(() => {
+      plate.polygon(lower(LONG_HALF).map(([u, v]) => at(u, v)), m.shadow);
+      plate.line(at(5, 0), at(18, 0), m.groove);
+    });
+    plate.polygon(([[1, -8], [3, -8], [3, 8], [1, 8]] as Vec[]).map(([u, v]) => at(u, v)), m.iron);
+  },
+};
+
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword };
+
+export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright'): void {
+  art.paint(plate, (u, v) => onWeapon(held, u, v), SHEENS[sheen]);
+}

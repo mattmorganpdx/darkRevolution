@@ -1,7 +1,7 @@
 import { stages } from '../data/stages';
 import { backdrops } from './backdrop';
 import { drawDebug } from './debug';
-import { drawFighter, drawShadow } from './fighters';
+import { createFighterPainter, drawShadow } from './fighters';
 import { createFx } from './fx';
 import { standingProps, type Standing } from './props';
 import type { Camera, Ctx, Renderer, RoadFrame } from './types';
@@ -9,6 +9,7 @@ import type { Camera, Ctx, Renderer, RoadFrame } from './types';
 export function createRenderer(ctx: Ctx, { debug = false } = {}): Renderer {
   const camera: Camera = { x: 0, shakeX: 0, shakeY: 0 };
   let fx = createFx();
+  let figures = createFighterPainter();
   let time = 0;
   return {
     draw(state, events, options) {
@@ -18,7 +19,7 @@ export function createRenderer(ctx: Ctx, { debug = false } = {}): Renderer {
       const backdrop = backdrops.get(stages.get(state.stage.id).backdrop);
       backdrop.behind(frame);
       for (const f of state.fighters) drawShadow(frame, f);
-      const standing: Standing[] = [...standingProps(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => drawFighter(frame, f) }))];
+      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => figures.draw(frame, f) }))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();
       for (const layer of fx) layer.draw(frame);
       backdrop.inFront?.(frame);
@@ -26,6 +27,7 @@ export function createRenderer(ctx: Ctx, { debug = false } = {}): Renderer {
     },
     reset() {
       fx = createFx();
+      figures = createFighterPainter();
     },
   };
 }

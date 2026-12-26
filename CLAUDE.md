@@ -8,6 +8,7 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm check`: typecheck, tests, build, download budget. Must pass before a PR.
 - `pnpm test`: vitest only
 - `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
+- `?scene=gallery` in the dev server: every figure and animation, step by step, with hit boxes. Its keys are at the top of `src/testing/scenes/gallery.ts`
 - `pnpm e2e`: the built game played by keyboard in headless Chrome
 - `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead
 - `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies
@@ -25,7 +26,7 @@ Each is a file, and a line in the `index.ts` beside it:
 | What a class's power does | `src/sim/powers`; its numbers are with the class |
 | A rule over the whole road (combo, falling, encounters) | `src/sim/systems`. They run in the order listed |
 | An enemy's mind | `src/sim/ai` |
-| A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx` |
+| A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx`. Poses are in `rig/moves`, weapons in `rig/weapons.ts` |
 | A screen, a sound, a bot | `src/ui/screens`, `src/audio/cues.ts`, `src/bots` |
 | A number the HUD or the results show | `src/ui/readout.ts`, the one place the screens read the sim from |
 | A state to take a picture of | `src/testing/scenes` |

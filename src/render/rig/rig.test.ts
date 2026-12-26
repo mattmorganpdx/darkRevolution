@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest';
+import { fighters } from '../../data/fighters';
+import type { AttackDef } from '../../data/types';
+import { weapons } from '../../data/weapons';
+import { defaultOptions } from '../../core/options';
+import { makeWorld, type TestWorld } from '../../sim/test-kit';
+import type { Action, Fighter } from '../../sim/types';
+import { createFighterPainter } from '../fighters';
+import type { RoadFrame } from '../types';
+import { rigs } from '.';
+import { ANKLE, bendTo, distance, onWeapon, solve, turned, type Build } from './body';
+import { STANCES } from './moves/elf';
+import { createPlate, ink } from './plate';
+import { strikeFor } from './motion';
+import { mix, pose, sample, settle, type Pose } from './pose';
+import { blowsOf, evenStep, strikePose, type Strike } from './timing';
+import type { Look } from './types';
+import { weaponArt } from './weapons';
+
+const { build } = rigs.get('elf');
+
+const lookAt = (def: string, action: Action, more: Partial<Fighter> = {}): Look => {
+  const f = Object.assign(makeWorld().put(def, { mind: null }), { facing: 1, action, weapon: fighters.get(def).weapons[0] ?? null }, more);
+  return { fighter: f, def: fighters.get(def), time: 10, colour: null, lessFlashing: false, memory: { drawn: null } };
+};
+const inAttack = (a: AttackDef, step: number, by: 'light' | 'heavy' | 'swap' | 'own' = 'own', windup = a.windup): Action => ({ kind: 'attack', attack: a.id, by, link: 0, windup, struck: [], step });
+
+describe('blending', () => {
+  it('goes through every number of two poses evenly', () => {
+    const [a, b] = [pose({ aim: 100, x: -4 }), pose({ aim: -20, x: 4 })];
+    expect(mix(a, b, 0)).toEqual(a);
+    expect(mix(a, b, 1)).toEqual(b);
+    expect(mix(a, b, 0.25)).toMatchObject({ aim: 70, x: -2, reach: a.reach });
+  });
+
+  it('goes the short way round between poses that know nothing of each other', () => {
+    expect(settle(pose({ spin: -360 }), pose({ spin: 0 }), 0.5).spin).toBeCloseTo(0);
+    expect(settle(pose({ aim: 170 }), pose({ aim: -170 }), 0.5).aim).toBeCloseTo(-180);
+  });
+
+  it('is at each key when it is due, and in the stance for what a key leaves out', () => {
+    const stance = pose({ lean: 9 });
+    const keys = [[0, { aim: 10 }], [0.5, { aim: 50, lean: 0 }], [1, {}]] as const;
+    expect(sample(keys, stance, 0)).toMatchObject({ aim: 10, lean: 9 });
+    expect(sample(keys, stance, 0.5)).toMatchObject({ aim: 50, lean: 0 });
+    expect(sample(keys, stance, 1)).toEqual(stance);
+  });
+});
+
+describe('the body', () => {
+  it('bends an arm to reach a place, and keeps its lengths', () => {
+    const { root, joint, end } = bendTo([0, 30], [9, 26], 8, 7, -1);
+    expect(distance(end, [9, 26])).toBeCloseTo(0);
+    expect(distance(root, joint)).toBeCloseTo(8);
+    expect(distance(joint, end)).toBeCloseTo(7);
+    expect(joint[1]).toBeLessThan(28);
+  });
+
+  it('stretches towards what is out of reach', () => {
+    const { end } = bendTo([0, 0], [100, 0], 8, 7, -1);
+    expect(end[0]).toBeCloseTo(15, 1);
+  });
+
+  it.each(Object.keys(STANCES))('holds the %s in the hands', (weapon) => {
+    const p = pose(STANCES[weapon]);
+    const b = solve(build, p);
+    expect(distance(onWeapon(b.weapon, p.grip, 0), b.nearArm.end)).toBeCloseTo(0);
+    if (p.both) {
+      const along = [-30, -20, -10, 0, 10, 20, 30].map((u) => onWeapon(b.weapon, u, 0));
+      const [from, to] = [along[0], along.at(-1)!];
+      const hand = b.farArm.end;
+      const off = Math.abs((to[0] - from[0]) * (from[1] - hand[1]) - (from[0] - hand[0]) * (to[1] - from[1])) / distance(from, to);
+      expect(off).toBeLessThan(0.5);
+    }
+  });
+
+  it('stands on the ground, however low it crouches', () => {
+    for (const y of [0, -4, -9]) {
+      const b = solve(build, pose({ y }));
+      expect(b.nearLeg.end[1]).toBeCloseTo(ANKLE);
+      expect(b.farLeg.end[1]).toBeCloseTo(ANKLE);
+    }
+  });
+
+  it('can have other proportions: the same pose on a body twice as large', () => {
+    const giant: Build = { ...build, hips: 40, thigh: 21, shin: 20, torso: 30, upper: 16, fore: 16 };
+    const b = solve(giant, pose({ arm: 0, reach: 1, aim: 0 }));
+    expect(b.nearLeg.end[1]).toBeCloseTo(ANKLE);
+    expect(b.nearArm.end[0] - b.nearArm.root[0]).toBeCloseTo(32, 0);
+  });
+});
+
+describe('timing', () => {
+  const box = { x0: 0, x1: 1, y0: 0, y1: 1, z: 1 };
+  const def = { windup: 10, steps: 40, spans: [{ from: 10, to: 14, box }, { from: 20, to: 24, box, blow: 1 }] };
+  const strike: Strike = { wind: [[0.5, { aim: 150 }]], blows: [[[0, { aim: 0 }], [1, { aim: -40 }]], [[0, { aim: 10 }], [1, { aim: 90 }]]] };
+  const stance = pose({ aim: 45 });
+  const aim = (at: number, d: Pick<AttackDef, 'windup' | 'steps' | 'spans'> = def) => strikePose(strike, d, stance, at).aim;
+
+  it('puts each blow where the data says it can hit', () => {
+    expect(aim(0)).toBe(45);
+    expect(aim(5)).toBe(150);
+    expect(aim(10)).toBe(0);
+    expect(aim(20)).toBeCloseTo(10);
+    expect(aim(40)).toBe(45);
+  });
+
+  it('follows other data', () => {
+    const slow = { windup: 30, steps: 90, spans: [{ from: 30, to: 34, box }] };
+    expect(aim(15, slow)).toBe(150);
+    expect(aim(30, slow)).toBe(0);
+    expect(aim(90, slow)).toBe(45);
+  });
+
+  it('counts spans of the same number as one blow', () => {
+    expect(blowsOf({ spans: [{ from: 5, to: 8, box }, { from: 5, to: 12, box }, { from: 20, to: 22, box, blow: 2 }] })).toEqual([{ from: 5, to: 12 }, { from: 20, to: 22 }]);
+  });
+
+  it('goes evenly through a stretched wind-up', () => {
+    expect(evenStep(9, 15, { windup: 10 })).toBe(6);
+    expect(evenStep(15, 15, { windup: 10 })).toBe(10);
+    expect(evenStep(17, 15, { windup: 10 })).toBe(12);
+  });
+});
+
+describe('the plate', () => {
+  it('draws the same figure both ways round', () => {
+    const plate = createPlate();
+    const c = ink('#ffffff');
+    const at = (facing: -1 | 1) => {
+      plate.begin(facing);
+      plate.polygon([[2, 0], [10, 0], [10, 6], [2, 6]], c);
+      return [plate.solidAt(5, 3), plate.solidAt(-6, 3)];
+    };
+    expect(at(1)).toEqual([true, false]);
+    expect(at(-1)).toEqual([false, true]);
+  });
+
+  it('forgets the last figure', () => {
+    const plate = createPlate();
+    plate.begin(1);
+    plate.disc([0, 20], 8, ink('#ffffff'));
+    expect(plate.solidAt(0, 20)).toBe(true);
+    plate.begin(1);
+    expect(plate.solidAt(0, 20)).toBe(false);
+  });
+});
+
+/** Where the point of the weapon is, from the feet, in pixels. */
+function pointOf(def: string, p: Pose, art: string, off = false) {
+  const b = solve(rigs.get(def).build, p);
+  return turned(onWeapon(off ? b.offWeapon : b.weapon, weaponArt[art].tip, 0), b.hips[0], p.yaw);
+}
+
+const elfAttacks = weapons.all.flatMap((w) => [...w.light.map((a) => [a, w.id, 'light'] as const), [w.heavy, w.id, 'heavy'] as const, [w.swapStrike, w.id, 'swap'] as const]);
+describe.each(elfAttacks.map((x) => [x[0].id, x] as const))('%s', (_, [a, weapon, by]) => {
+  const poseAt = (step: number) => rigs.get('elf').pose(lookAt('elf', inAttack(a, step, by), { weapon }));
+  it('has the weapon in the box at the moment it hits', () => {
+    const { from, box } = a.spans[0];
+    const [x, y] = pointOf('elf', poseAt(from), weapon);
+    expect(x).toBeGreaterThan(box.x1 - 4);
+    expect(x).toBeLessThan(box.x1 + 12);
+    expect(y).toBeGreaterThan(box.y0 - 3);
+    expect(y).toBeLessThan(box.y1 + 3);
+  });
+});
+
+describe.each(rigs.all.map((r) => [r.id, r] as const))('the rig %s', (id, rig) => {
+  const def = fighters.all.find((f) => f.rig === id)!;
+  const lasting = (['hurt', 'stagger', 'down', 'rise', 'dead', 'drink'] as const).flatMap((kind) => [0, 10, 20].map((step): Action => ({ kind, step, length: 20 })));
+  const own = def.weapons.length ? elfAttacks.map(([a, weapon, by]) => ({ a, weapon, by })) : def.attacks.map((a) => ({ a, weapon: undefined, by: 'own' as const }));
+  const actions: Array<[Action, Partial<Fighter>?]> = [
+    [{ kind: 'idle', step: 3 }],
+    [{ kind: 'move', step: 9 }],
+    [{ kind: 'roll', step: 9, length: 24, dirX: 1, dirZ: 0 }],
+    [{ kind: 'guard', step: 1 }],
+    [{ kind: 'pile', step: 230, length: 240, rises: true }],
+    [{ kind: 'rise', step: 5, length: 20 }, { hasRisen: true }],
+    ...(['ground', 'wall', 'left'] as const).map((from): [Action] => [{ kind: 'enter', step: 30, length: 40, from }]),
+    [{ kind: 'cast', step: 20, length: 40, power: 'dawnburst' }],
+    // Something nobody has told the rig about.
+    [{ kind: 'juggle', step: 4 } as unknown as Action],
+    ...lasting.map((a): [Action] => [a]),
+    ...own.flatMap(({ a, weapon, by }) => [0, a.windup, a.spans[0].to, a.steps - 1].map((step): [Action, Partial<Fighter>?] => [inAttack(a, step, by), weapon ? { weapon } : {}])),
+  ];
+  const plate = createPlate();
+  const drawn = () => {
+    let count = 0;
+    plate.print({ set fillStyle(_: string) {}, fillRect: () => count++ } as unknown as CanvasRenderingContext2D, 0, 0);
+    return count;
+  };
+
+  it('has a figure for everything a fighter can be doing', () => {
+    for (const [action, more] of actions) {
+      const look = lookAt(def.id, action, more);
+      const p = rig.pose(look);
+      for (const [key, value] of Object.entries(p)) expect(Number.isFinite(value), `${key} in ${JSON.stringify(action)}`).toBe(true);
+      plate.begin(1, rig.build.scale);
+      rig.paint(plate, p, look);
+      expect(drawn(), JSON.stringify(action)).toBeGreaterThan(20);
+    }
+  });
+});
+
+it('draws an attack it has no poses for as the nearest it has', () => {
+  const a = weapons.get('spear').heavy;
+  const known = rigs.get('elf').pose(lookAt('elf', inAttack(a, 10, 'heavy'), { weapon: 'spear' }));
+  expect(known.yaw).not.toBe(0);
+  expect(strikeFor({ 'x.light1': { wind: [], blows: [[[0, {}]]] } }, 'x.light9', ['x.light8', 'x.light1'])).toBeDefined();
+});
+
+describe('Blackbones’ blades', () => {
+  const cases = fighters.all.filter((f) => f.leavesPile).flatMap((f) => f.attacks.map((a) => [a.id, f.id, a] as const));
+  it.each(cases)('%s is in its box when it hits', (_, def, a) => {
+    blowsOf(a).forEach(({ from }, i) => {
+      const { box } = a.spans.find((s) => s.from === from)!;
+      const [x, y] = pointOf(def, rigs.get(def).pose(lookAt(def, inAttack(a, from))), def === 'knifer' ? 'knife' : 'longsword', i % 2 === 1);
+      expect(x).toBeGreaterThan(box.x1 - 4);
+      expect(x).toBeLessThan(box.x1 + 20);
+      expect(y).toBeGreaterThan(box.y0 - 3);
+      expect(y).toBeLessThan(box.y1 + 6);
+    });
+  });
+});
+
+describe('what the picture remembers', () => {
+  const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
+  const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions() });
+
+  it('leaves dust where a pile was taken away, for a while', () => {
+    const w = makeWorld();
+    const pile = w.put('knifer', { mind: null, action: { kind: 'pile', step: 60, length: 240, rises: true } });
+    const painter = createFighterPainter();
+    painter.draw(frameOf(w), pile);
+    expect(painter.remains(frameOf(w))).toHaveLength(0);
+    w.state.fighters = w.state.fighters.filter((f) => f !== pile);
+    expect(painter.remains(frameOf(w))).toHaveLength(1);
+    w.run(60);
+    expect(painter.remains(frameOf(w))).toHaveLength(0);
+  });
+});

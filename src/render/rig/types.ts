@@ -1,37 +1,16 @@
 import type { FighterDef } from '../../data/types';
 import type { Fighter } from '../../sim/types';
-import type { Vec } from '../pixels';
+import type { Build } from './body';
+import type { Plate } from './plate';
+import type { Pose } from './pose';
 
-// A figure is a rig in a pose. x is forward, the way the fighter faces, and y is up, from the feet. Angles are in
-// degrees, and turn from forward towards up.
+// A figure is drawn in two steps: the pose for what the fighter is doing (`pose`), then the body in that pose (`paint`).
+// Between them `src/render/fighters.ts` blends the pose with the one before it. `drawFigure` does both.
 
-export interface Joint {
-  name: string;
-  /** Null for the one the rest hang from. Parents come before their children. */
-  parent: string | null;
-  /** Where it is on its parent, when the parent is not turned. */
-  at: Vec;
-}
-
-/** A shape fixed to a joint, with points from the joint. Drawn in the order they are listed. */
-export type Part = { joint: string; colour: string } & ({ shape: 'polygon'; points: readonly Vec[] } | { shape: 'line'; from: Vec; to: Vec; thick?: number });
-
-export interface Rig {
-  joints: readonly Joint[];
-  parts: readonly Part[];
-}
-
-export interface Pose {
-  /** How far each joint is turned. 0 for one that is left out. */
-  angles: Readonly<Record<string, number>>;
-  /** Moves the whole figure. For the picture only: where a fighter is, is the sim's. */
-  x?: number;
-  y?: number;
-}
-
-export interface Figure {
-  rig: Rig;
-  pose: Pose;
+/** What the picture remembers of a fighter, which the sim does not say. */
+export interface Memory {
+  /** Steps since the weapon in hand was swapped to, or null if it was long ago. */
+  drawn: number | null;
 }
 
 export interface LookContext {
@@ -40,10 +19,26 @@ export interface LookContext {
   /** `PlayerSlot.colour`, or null for an enemy. */
   colour: number | null;
   lessFlashing: boolean;
+  memory?: Memory;
 }
 
-/** What to draw for a fighter as it is now. `attackOf` in `src/sim` says how far through an attack it is. */
-export interface RigEntry {
+/** All `paint` needs besides the pose. */
+export interface Look extends LookContext {
+  fighter: Fighter;
+  def: FighterDef;
+}
+
+/** What a rig is made of: a file each. */
+export interface RigDef {
   id: string;
-  look(fighter: Fighter, def: FighterDef, context: LookContext): Figure;
+  build: Build;
+  pose(look: Look): Pose;
+  /** Draws it on a plate, feet at 0, 0. */
+  paint(plate: Plate, pose: Pose, look: Look): void;
+}
+
+/** What to draw for a fighter as it is now. */
+export interface RigEntry extends RigDef {
+  /** All that `drawFigure` in `figure.ts` needs. */
+  look(fighter: Fighter, def: FighterDef, context: LookContext): Look;
 }
