@@ -16,7 +16,7 @@ export const piles: System = (world, events) => {
   for (const event of events) {
     if (event.type !== 'died' || !fighters.get(event.def).leavesPile) continue;
     const f = state.fighters.find((other) => other.id === event.who)!;
-    const rises = difficulty.pilesRise && !f.hasRisen && event.kind !== 'crush';
+    const rises = !f.hasRisen && event.kind !== 'crush' && (difficulty.pilesRise || knitsHere(world));
     begin(f, { kind: 'pile', step: 0, rises, length: rises ? PILES.knits : PILES.lies });
     emit({ type: 'becamePile', who: f.id, rises, at: at(f) });
   }
@@ -26,6 +26,14 @@ export const piles: System = (world, events) => {
   for (const f of state.fighters.filter(isPile)) if (f.action.rises && f.action.step >= f.action.length) raise(world, f);
   if (!bossIsHere(world)) state.fighters = state.fighters.filter((f) => !isPile(f) || f.action.step < f.action.length);
 };
+
+/** Where piles stay down, the encounter may let a few knit all the same. Each asked for is counted. */
+function knitsHere({ state, stage }: World): boolean {
+  const now = state.stage.encounter;
+  if (!now || now.knit >= (stage.encounters.find((e) => e.id === now.id)?.knits ?? 0)) return false;
+  now.knit++;
+  return true;
+}
 
 /** A boss may call any of them up again, so while there is one they all stay. */
 function bossIsHere({ state, stage }: World): boolean {

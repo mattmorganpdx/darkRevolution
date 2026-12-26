@@ -24,7 +24,8 @@ export function threatens(f: Fighter): boolean {
  * A boss is no part of that count. It has a clock of its own, and from the moment it is due until its blow is over
  * nobody else begins, so that a player never has to read two attacks at once.
  */
-export const turns: System = ({ state, difficulty, rng }) => {
+export const turns: System = ({ state, stage, difficulty, rng }) => {
+  const attackers = Math.min(difficulty.attackers, stage.encounters.find((e) => e.id === state.stage.encounter?.id)?.attackers ?? Infinity);
   const minded = state.fighters.filter((f) => f.team === 'crown' && f.mind);
   const isBoss = (f: Fighter) => !!fighters.get(f.def).boss;
   const [bosses, enemies] = [minded.filter(isBoss), minded.filter((f) => !isBoss(f))];
@@ -74,7 +75,7 @@ export const turns: System = ({ state, difficulty, rng }) => {
       boss.turn = { mine: true, left: TURNS.patience };
       pace.gap = TURNS.gap;
     }
-    if (heldBack || after.filter((f) => f.turn.mine).length >= difficulty.attackers) return;
+    if (heldBack || after.filter((f) => f.turn.mine).length >= attackers) return;
     const next = after
       .filter((f) => !f.turn.mine && (f.turn.left === 0 || pace.quiet > TURNS.quiet) && ['idle', 'move', 'guard'].includes(f.action.kind) && inSight(state, f))
       .sort((a, b) => Math.abs(a.x - elf.x) - Math.abs(b.x - elf.x))[0];

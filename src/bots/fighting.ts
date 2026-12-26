@@ -16,6 +16,10 @@ export interface Habits {
   heavies?: boolean;
   /** Ends every light chain with a swap strike. */
   swaps?: boolean;
+  /** Swaps after every hit of a chain, and not only the last. */
+  juggles?: boolean;
+  /** Fights with this weapon and no other. */
+  only?: string;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
 }
@@ -25,7 +29,7 @@ const LATE = 6;
 const HURRY = 0.4;
 
 /** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
-function blowIn(foe: Fighter, me: Fighter): number | null {
+export function blowIn(foe: Fighter, me: Fighter): number | null {
   const now = attackOf(foe);
   if (!now) return null;
   for (const { from, to, box } of now.def.spans) {
@@ -49,7 +53,7 @@ function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
 /** Whether there is time for all of this player's next light before the first blow lands. */
 const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
 
-export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
+export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
@@ -71,9 +75,10 @@ export const fighting = ({ rolls, heavies, swaps, misses = 0 }: Habits): Bot => 
 
   const weapon = weapons.get(me.weapon!);
   const { action } = me;
+  if (only && weapon.id !== only) return press('swap');
   if (action.kind === 'attack') {
     const now = attackOf(me)!;
-    const last = action.by === 'light' && action.link === weapon.light.length - 1;
+    const last = action.by === 'light' && (juggles || action.link === weapon.light.length - 1);
     if (swaps && last && action.struck.length) return now.at >= now.def.windup ? press('swap') : out;
     if (swaps && last) return out;
   }

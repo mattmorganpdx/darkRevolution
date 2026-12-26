@@ -38,13 +38,14 @@ export const ENTRANCE = {
   /** He plants himself, and shouts so many steps into it. */
   stands: 60,
   shouts: 26,
-  /** How many times as fast it all goes once a player has rolled. */
+  /** Steps a player holds Roll to have it over with, and how many times as fast it all goes then. A roll by habit is not enough. */
+  holds: 30,
   hurry: 6,
 };
 
 export const BOSS = {
   /** Health for each player after the first, as a share of its own. */
-  perPlayer: 0.5,
+  perPlayer: 0.8,
   /** How far inside the screen it stays. */
   inside: 30,
   /** Steps the game holds when it falls. */

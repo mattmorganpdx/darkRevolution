@@ -119,7 +119,7 @@ describe('the music', () => {
     expect(now('stage')).toBe('cinder-road');
     expect(now('fallen')).toBeNull();
     expect(wantedMusic('paused', state, false).level).toBeLessThan(0.5);
-    state.stage.encounter = { id: last.id, wave: 0, step: 0, come: 0 };
+    state.stage.encounter = { id: last.id, wave: 0, step: 0, knit: 0, come: 0 };
     expect(now('stage')).toBe('boss');
     expect(now('stage', true)).toBeNull();
     state.stage.encounter = null;

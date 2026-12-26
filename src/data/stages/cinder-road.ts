@@ -18,20 +18,29 @@ export const cinderRoad: StageDef = {
     { id: 'toll-road', name: 'The toll road', from: 5150 },
     { id: 'gate', name: 'The Tollgate', from: 6320 },
   ],
+  // `more: 1` comes on Squire, where they are weak and wait their turn, or against two; `more: 2` against two Squires.
   encounters: [
-    // Knifers, two at a time, then three.
-    { id: 'first', at: 960, waves: [{ spawns: [{ fighter: 'knifer', from: 'right', z: 40 }, { fighter: 'knifer', from: 'right', z: 18, at: 100 }] }] },
+    // Knifers, two at a time, then three. The first two fights are one attack at a time on Knight too.
     {
-      id: 'houses', at: 1420,
+      id: 'first', at: 960, attackers: 1,
+      waves: [
+        { spawns: [{ fighter: 'knifer', from: 'right', z: 40 }, { fighter: 'knifer', from: 'right', z: 18, at: 100 }] },
+        { spawns: [{ fighter: 'knifer', from: 'left', z: 30, more: 1 }, { fighter: 'knifer', from: 'right', z: 48, at: 30, more: 2 }], whenLeft: 1 },
+      ],
+    },
+    {
+      id: 'houses', at: 1420, attackers: 1,
       waves: [
         { spawns: [{ fighter: 'knifer', from: 'ground', x: 380, z: 30 }, { fighter: 'knifer', from: 'left', z: 46, at: 80 }] },
-        { spawns: [{ fighter: 'knifer', from: 'wall', x: 330, z: 54 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'knifer', from: 'wall', x: 330, z: 54, more: 1 }, { fighter: 'knifer', from: 'ground', x: 130, z: 16, at: 50, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'knifer', from: 'right', z: 38, more: 1 }, { fighter: 'knifer', from: 'left', z: 20, at: 40, more: 2 }], whenLeft: 1 },
       ],
     },
     {
       id: 'lane', at: 1920,
       waves: [
-        { spawns: [{ fighter: 'knifer', from: 'right', z: 20 }, { fighter: 'knifer', from: 'left', z: 44, at: 40 }, { fighter: 'knifer', from: 'wall', x: 300, z: 56, at: 140 }] },
+        { spawns: [{ fighter: 'knifer', from: 'right', z: 20 }, { fighter: 'knifer', from: 'left', z: 44, at: 40 }, { fighter: 'knifer', from: 'ground', x: 240, z: 34, at: 90, more: 1 }] },
+        { spawns: [{ fighter: 'knifer', from: 'wall', x: 300, z: 56 }, { fighter: 'knifer', from: 'right', z: 50, at: 40, more: 1 }, { fighter: 'knifer', from: 'left', z: 12, at: 60, more: 2 }], whenLeft: 1 },
       ],
     },
     // One Blade alone, so that its guard can be learned, then two and a Knifer.
@@ -40,24 +49,25 @@ export const cinderRoad: StageDef = {
       id: 'well-two', at: 2880,
       waves: [
         { spawns: [{ fighter: 'blade', from: 'ground', x: 370, z: 44 }, { fighter: 'knifer', from: 'left', z: 20, at: 60 }] },
-        { spawns: [{ fighter: 'blade', from: 'right', z: 24 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'right', z: 24 }, { fighter: 'knifer', from: 'wall', x: 140, z: 56, at: 50, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'left', z: 40, more: 1 }, { fighter: 'knifer', from: 'right', z: 14, at: 40, more: 1 }, { fighter: 'knifer', from: 'ground', x: 250, z: 52, at: 80, more: 1 }, { fighter: 'blade', from: 'right', z: 30, at: 120, more: 2 }], whenLeft: 1 },
       ],
     },
     // The big fight, in two halves with a breath between.
     {
-      id: 'mill-yard', at: 3960,
+      id: 'mill-yard', at: 3960, knits: 1,
       waves: [
-        { spawns: [{ fighter: 'knifer', from: 'right', z: 44 }, { fighter: 'knifer', from: 'left', z: 20, at: 30 }] },
-        { spawns: [{ fighter: 'blade', from: 'right', z: 30 }, { fighter: 'knifer', from: 'ground', x: 110, z: 48, at: 60 }], whenLeft: 1 },
-        { spawns: [{ fighter: 'blade', from: 'left', z: 40 }, { fighter: 'knifer', from: 'wall', x: 360, z: 56, at: 60 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'knifer', from: 'right', z: 44 }, { fighter: 'knifer', from: 'left', z: 20, at: 30 }, { fighter: 'knifer', from: 'right', z: 14, at: 90, more: 1 }] },
+        { spawns: [{ fighter: 'blade', from: 'right', z: 30 }, { fighter: 'knifer', from: 'ground', x: 110, z: 48, at: 60, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'left', z: 40 }, { fighter: 'knifer', from: 'wall', x: 360, z: 56, at: 60 }, { fighter: 'knifer', from: 'left', z: 12, at: 90, more: 2 }], whenLeft: 1 },
       ],
     },
     {
-      id: 'mill', at: 4520,
+      id: 'mill', at: 4520, knits: 2,
       waves: [
-        { spawns: [{ fighter: 'blade', from: 'right', z: 46 }, { fighter: 'knifer', from: 'left', z: 18, at: 40 }] },
-        { spawns: [{ fighter: 'knifer', from: 'wall', x: 300, z: 56 }, { fighter: 'knifer', from: 'right', z: 16, at: 40 }], whenLeft: 1 },
-        { spawns: [{ fighter: 'blade', from: 'ground', x: 120, z: 30 }, { fighter: 'blade', from: 'ground', x: 380, z: 30, at: 90 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'right', z: 46 }, { fighter: 'knifer', from: 'left', z: 18, at: 40 }, { fighter: 'knifer', from: 'left', z: 50, at: 90, more: 1 }] },
+        { spawns: [{ fighter: 'knifer', from: 'wall', x: 300, z: 56 }, { fighter: 'knifer', from: 'right', z: 16, at: 40, more: 1 }, { fighter: 'knifer', from: 'wall', x: 180, z: 56, at: 80, more: 2 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'ground', x: 120, z: 30 }, { fighter: 'blade', from: 'ground', x: 380, z: 30, at: 90 }, { fighter: 'knifer', from: 'right', z: 50, at: 150, more: 1 }], whenLeft: 1 },
       ],
     },
     // Grusk comes out of the gate, and his guard is there by the time he has shouted (`ENTRANCE` in `crowd.ts`).

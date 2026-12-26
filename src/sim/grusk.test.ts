@@ -7,7 +7,7 @@ import { fighters } from '../data/fighters';
 import { stages } from '../data/stages';
 import { ROAD, ROLL, VIEW } from '../data/tuning';
 import { weapons } from '../data/weapons';
-import { raiseAllPiles, step } from '.';
+import { joinPlayer, leavePlayer, raiseAllPiles, step } from '.';
 import { worldOf } from './create';
 import { beginAttack, isAlive, paceOf } from './fighter';
 import { isPile } from './systems/piles';
@@ -291,11 +291,13 @@ describe('at the gate', () => {
     expect(w.state.fighters.filter((f) => f.team === 'crown').map((f) => f.def).sort()).toEqual(['blade', 'blade', 'grusk', 'knifer']);
   });
 
-  it('a roll has it over with', () => {
+  it('holding Roll has it over with, and a roll by habit does not', () => {
     const w = atGate();
     w.run(20).press({ roll: true });
     const grusk = w.state.fighters.find((f) => f.def === 'grusk')!;
     w.run(35);
+    expect(grusk.action.kind).toBe('enter');
+    w.hold({ roll: true }, ENTRANCE.holds + 35);
     expect(grusk.action.kind).not.toBe('enter');
     expect(grusk.z).toBeCloseTo(ROAD.depth - ENTRANCE.depth);
     expect(w.count('roared')).toBe(1);
@@ -319,9 +321,16 @@ describe('at the gate', () => {
     expect(w.count('roseAgain')).toBe(0);
   });
 
-  it('has half as much health again for a second player', () => {
+  it('has more health for a second player, whenever they come, and gives it back when they go', () => {
     const health = (players: number) => atGate({ players }).run(5).state.fighters.find((f) => f.def === 'grusk')!.maxHealth;
-    expect(health(2)).toBe(health(1) * 1.5);
+    expect(health(2)).toBe(health(1) * (1 + BOSS.perPlayer));
+    const w = atGate().run(5);
+    const grusk = w.state.fighters.find((f) => f.def === 'grusk')!;
+    grusk.health = grusk.maxHealth / 2;
+    joinPlayer(w.state, 1, { name: 'TWO', cls: 'cleric' });
+    expect(grusk).toMatchObject({ maxHealth: health(2), health: health(2) / 2 });
+    leavePlayer(w.state, 1);
+    expect(grusk).toMatchObject({ maxHealth: health(1), health: health(1) / 2 });
   });
 
   /** GDD §4.1 and §4.4, whatever happens. */

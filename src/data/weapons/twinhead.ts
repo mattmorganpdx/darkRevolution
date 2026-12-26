@@ -38,7 +38,7 @@ export const twinhead: WeaponDef = {
       { from: 36, to: 40, box: { x0: 4, x1: 46, y0: 0, y1: 60, z: 10 } },
       { from: 36, to: 42, box: { x0: -20, x1: 78, y0: 0, y1: 6, z: 26 }, gives: { harm: 8, poiseHarm: 14, knockback: 12, knocksDown: false } },
     ],
-    harm: 36, poiseHarm: 45, knockback: 26, knocksDown: true, stamina: 40, moves: [{ from: 30, to: 37, speed: 1.5 }], hold: 10,
+    harm: 36, poiseHarm: 45, knockback: 26, knocksDown: true, stamina: 40, moves: [{ from: 30, to: 37, speed: 1.5 }], hold: 8,
   },
   /** A spinning axe blow, all the way round. */
   swapStrike: {

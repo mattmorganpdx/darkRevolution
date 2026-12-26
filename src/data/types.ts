@@ -143,14 +143,17 @@ export interface DifficultyDef {
   dropsSparks: boolean;
   /** Bone piles knit back together, once. */
   pilesRise: boolean;
-  /** Multiplies enemies' health. */
+  /** Multiplies enemies' health, and a boss's. */
   enemyHealth: number;
+  bossHealth: number;
   /** Multiplies enemies' wind-ups. */
   enemyWindup: number;
   /** Multiplies a boss's rest between attacks. */
   bossRest: number;
   /** Enemies that may be attacking one player at once. */
   attackers: number;
+  /** How large its crowds are: see `Spawn.more`. */
+  crowd: number;
 }
 
 /** Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a boss, and takes a while. */
@@ -165,6 +168,8 @@ export interface Spawn {
   z: number;
   /** Steps after its wave begins. */
   at?: number;
+  /** Comes only where the crowd is at least this large: the difficulty's `crowd`, and one more for a second player. */
+  more?: number;
 }
 
 export interface Wave {
@@ -180,6 +185,10 @@ export interface EncounterDef {
   waves: Wave[];
   /** Fighter id of a boss in it. */
   boss?: string;
+  /** Enemies that may attack one player at once here, where the difficulty would allow more: for the first fights. */
+  attackers?: number;
+  /** On a difficulty where bone piles stay down, how many knit back together here all the same, so that everybody meets it. */
+  knits?: number;
 }
 
 export interface ThingDef {

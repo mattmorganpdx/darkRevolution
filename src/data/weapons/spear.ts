@@ -7,7 +7,7 @@ const thrust: Omit<AttackDef, 'id' | 'pose'> = {
   steps: 30,
   windup: 12,
   spans: [{ from: 12, to: 16, box: LINE }],
-  harm: 8,
+  harm: 9,
   kind: 'pierce',
   poiseHarm: 8,
   knockback: 12,
@@ -28,7 +28,7 @@ export const spear: WeaponDef = {
     {
       ...thrust, id: 'spear.light3', pose: 'spear.light3',
       steps: 38, windup: 13, spans: [{ from: 13, to: 18, box: { ...LINE, x1: 64 } }], cancelFrom: 26,
-      harm: 13, poiseHarm: 14, knockback: 26, moves: [{ from: 9, to: 14, speed: 2 }], hold: 4,
+      harm: 15, poiseHarm: 14, knockback: 26, moves: [{ from: 9, to: 14, speed: 2 }], hold: 4,
     },
   ],
   /** A low sweep all round that trips whatever is near. */

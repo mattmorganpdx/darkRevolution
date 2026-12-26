@@ -9,6 +9,8 @@ export const DAWNBURST = {
   radius: 90,
   /** Share of full health. */
   heals: 1 / 3,
+  /** The share of a boss's poise it takes. Anybody else staggers outright. */
+  shakes: 0.5,
   /** How long the elf's weapons glow after it, and what their harm to the dead is multiplied by. */
   glow: { steps: 480, harm: 1.5 },
 };

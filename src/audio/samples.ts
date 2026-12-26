@@ -30,7 +30,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E 
   const { elf, bone } = ids;
   return {
     attackStarted: { type: 'attackStarted', who: bone, def: 'blade', attack: 'blade.overhead', weapon: null, windup: 46, at },
-    hit: { type: 'hit', who: elf, whom: bone, attack: 'sword.light1', weapon: 'sword', kind: 'cut', fit: 'plain', harm: 7, hold: 2, knocksDown: false, at, dir: 1 },
+    hit: { type: 'hit', who: elf, whom: bone, attack: 'sword.light1', weapon: 'sword', kind: 'cut', fit: 'plain', harm: 7, hold: 2, knocksDown: false, fells: false, at, dir: 1 },
     guarded: { type: 'guarded', who: elf, whom: bone, attack: 'sword.light1', at, dir: 1 },
     staggered: { type: 'staggered', who: bone, at },
     knockedDown: { type: 'knockedDown', who: bone, at },
@@ -47,7 +47,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E 
     powerCast: { type: 'powerCast', player: 0, power: 'dawnburst', radius: 90, at },
     flaskDrunk: { type: 'flaskDrunk', player: 0, at },
     pickedUp: { type: 'pickedUp', player: 0, kind: 'sparks', amount: 5, at },
-    thingHit: { type: 'thingHit', who: elf, thing: 'barrel', weapon: 'sword', at, dir: 1 },
+    thingHit: { type: 'thingHit', who: elf, thing: 'barrel', attack: 'sword.light1', weapon: 'sword', at, dir: 1 },
     thingBroken: { type: 'thingBroken', thing: 'barrel', at },
     sparksGained: { type: 'sparksGained', player: 0, amount: 10, at },
     enemyEntered: { type: 'enemyEntered', who: bone, def: 'blade', from: 'ground', at },
@@ -127,7 +127,7 @@ export function* mayhem(seconds: number): Generator<{ t: number; state: SimState
   const road = stages.get(FIRST_STAGE);
   const last = road.encounters.find((e) => e.boss)!;
   Object.assign(state.stage, { scroll: last.at, locked: true, cleared: road.encounters.filter((e) => e !== last).map((e) => e.id), lit: road.beacons.map((b) => b.id) });
-  state.stage.encounter = { id: last.id, wave: last.waves.length - 1, step: 9999, come: 99 };
+  state.stage.encounter = { id: last.id, wave: last.waves.length - 1, step: 9999, come: 99, knit: 0 };
   state.fighters = state.fighters.filter((f) => f.team === 'elves');
   [0, 1].forEach((i) => Object.assign(w.elf(i), { x: last.at + 200 + i * 60, z: 20 + i * 24 }));
   for (let i = 0; i < 9; i++) w.put(i % 2 ? 'blade' : 'knifer', { ahead: (i % 2 ? 1 : -1) * (30 + i * 12), beside: (i % 4) * 9 - 10 });

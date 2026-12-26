@@ -20,6 +20,12 @@ const fell = (w: TestWorld, player = 0) => {
   w.elf(player).health = 0;
   kill(w.elf(player));
 };
+/** Felled by the sword, in one cut. */
+const hitDown = (w: TestWorld, f: Fighter) => {
+  Object.assign(f, { health: 1, x: w.elf().x + 26, z: w.elf().z, vx: 0 });
+  Object.assign(w.elf(), { facing: 1, weapon: 'sword', chain: null, action: { kind: 'idle', step: 0 } });
+  w.press({ light: true }).run(12);
+};
 const winFight = (w: TestWorld) => {
   for (let i = 0; i < 60 && w.state.stage.locked; i++) {
     for (const f of crown(w)) kill(f);
@@ -35,7 +41,7 @@ describe('an encounter', () => {
     w.elf().maxHealth = w.elf().health = 1e6;
     winFight(w);
     expect(w.state.stage.cleared).toEqual([FIRST.id]);
-    expect(w.count('enemyEntered')).toBe(FIRST.waves.flatMap((v) => v.spawns).length);
+    expect(w.count('enemyEntered')).toBe(FIRST.waves.flatMap((v) => v.spawns).filter((s) => (s.more ?? 0) <= 1).length);
     expect(pointsOn(w.state)).toBe(true);
     w.hold({ moveX: 1 }, 200);
     expect(pointsOn(w.state)).toBe(false);
@@ -58,8 +64,32 @@ describe('an encounter', () => {
     w.run(60);
     expect(w.state.stage.locked).toBe(true);
     for (const f of w.state.fighters) if (f.action.kind === 'pile') f.action.rises = false;
-    w.run(2);
+    // One step for each wave, though nobody comes in the second here.
+    w.run(3);
     expect(w.state.stage.locked).toBe(false);
+  });
+
+  it('brings larger crowds on Squire, and for a second player', () => {
+    const come = (difficulty: string, players: number) => {
+      const w = onRoad({ difficulty, players });
+      for (let i = 0; i < 1500 && !w.state.stage.locked; i++) w.both([{ moveX: 1 }, { moveX: 1 }].slice(0, players) as Array<{ moveX: 1 }>, 1);
+      winFight(w);
+      return w.count('enemyEntered');
+    };
+    expect([come('knight', 1), come('knight', 2), come('squire', 1), come('squire', 2)]).toEqual([2, 3, 3, 4]);
+  });
+
+  it('may let a few piles knit where they would stay down', () => {
+    const w = onRoad({ difficulty: 'squire', beacon: SQUARE.id });
+    w.until('encounterBegan', 1200, { moveX: 1 });
+    w.elf().maxHealth = w.elf().health = 1e6;
+    const { knits } = ROADS.encounters.find((e) => e.id === w.state.stage.encounter!.id)!;
+    for (let i = 0; i < 40 && w.state.stage.locked; i++) {
+      for (const f of crown(w)) if (f.action.kind === 'idle' || f.action.kind === 'move') Object.assign(f, { health: 1 }), hitDown(w, f);
+      w.run(30);
+    }
+    expect(w.state.stage.locked).toBe(false);
+    expect(w.count('roseAgain')).toBe(knits);
   });
 
   it('is not held by the toll-dummy, who is left behind', () => {
@@ -348,6 +378,24 @@ describe('things and Sparks', () => {
     expect(left(best.from)).toBe(Math.round(sparks * best.felled) + best.sparks);
     expect(left(0, true)).toBe(0);
   });
+});
+
+it('an enemy who comes back after a fall has no more Sparks to leave', () => {
+  const w = onRoad({ difficulty: 'squire' });
+  const fight = () => {
+    w.until('encounterBegan', 1200, { moveX: 1 });
+    const foe = w.state.fighters.find((f) => f.spawn)!;
+    foe.action = { kind: 'idle', step: 0 };
+    hitDown(w, foe);
+    return w.state.sparks;
+  };
+  const once = fight();
+  expect(once).toBeGreaterThan(0);
+  w.state.getUps = 0;
+  fell(w);
+  w.until('allFell');
+  returnToBeacon(w.state);
+  expect(fight()).toBe(once);
 });
 
 it('a sign goes once somebody does what it says, in sight of it', () => {

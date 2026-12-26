@@ -41,7 +41,7 @@ export function runFight({ foes, difficulty, seed, bot, players = 1, most = 60 *
   while (state.step < most) {
     const events: SimEvent[] = [];
     if (come < foes.length && state.step >= come * 60) arrive(worldOf(state, events), { fighter: foes[come], from: come % 2 ? 'left' : 'right', z: 12 + ((come * 20 + seed * 7) % 41) }), come++;
-    events.push(...step(state, state.players.map((slot, player) => (slot.joined ? play(state, player) : NO_INPUT))));
+    events.push(...step(state, state.players.map((slot, player) => (slot.joined ? play(state, player, seed) : NO_INPUT))));
     taken += events.filter((e) => e.type === 'hit' && state.players.some((p) => p.fighter === e.whom)).length;
     watch?.(state, events);
     if (state.outcome === 'fallen') return result('lost');

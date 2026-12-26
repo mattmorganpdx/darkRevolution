@@ -5,7 +5,7 @@ import { difficulties } from '../data/difficulties';
 import { stages } from '../data/stages';
 import { things } from '../data/things';
 import { PLAYERS, ROAD, VIEW } from '../data/tuning';
-import { addFighter, at, elfOf, idle, isAlive } from './fighter';
+import { addFighter, at, bossShare, elfOf, idle, isAlive, resizeBosses } from './fighter';
 import { fighters } from '../data/fighters';
 import type { PlayerSetup, PlayerSlot, SimEvent, SimSetup, SimState, World } from './types';
 
@@ -30,7 +30,7 @@ export function createSim(setup: SimSetup): SimState {
     hold: 0,
     fighters: [],
     players: Array.from({ length: PLAYERS.most }, (_, player) => emptySlot(player)),
-    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null, heeded: stage.signs.map(() => null), quiet: 0 },
+    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null, heeded: stage.signs.map(() => null), quiet: 0, paid: [] },
     things: [],
     pickups: [],
     sparks: setup.sparks ?? 0,
@@ -82,12 +82,14 @@ export function joinPlayer(state: SimState, player: number, who: PlayerSetup): S
   const slot = state.players[player];
   if (!slot || slot.joined) return [];
   const events: SimEvent[] = [];
+  const before = bossShare(state);
   const other = state.players.map((_, i) => elfOf(state, i)).find((f) => f && isAlive(f));
   const elf = addFighter(worldOf(state, events), 'elf', 'elves', { x: other?.x ?? restartX(state), z: startZ(player), facing: other?.facing ?? 1 });
   // Players' elves come first, in order.
   state.fighters.pop();
   state.fighters.splice(state.players.slice(0, player).filter((p) => p.joined).length, 0, elf);
   state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player };
+  resizeBosses(state, before);
   events.push({ type: 'playerJoined', player });
   return events;
 }
@@ -96,8 +98,10 @@ export function joinPlayer(state: SimState, player: number, who: PlayerSetup): S
 export function leavePlayer(state: SimState, player: number): SimEvent[] {
   const slot = state.players[player];
   if (!slot?.joined || state.players.filter((p) => p.joined).length < 2) return [];
+  const before = bossShare(state);
   state.fighters = state.fighters.filter((f) => f.id !== slot.fighter);
   state.players[player] = emptySlot(player);
+  resizeBosses(state, before);
   return [{ type: 'playerLeft', player }];
 }
 

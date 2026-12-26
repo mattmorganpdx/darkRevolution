@@ -8,7 +8,7 @@ const held = (attack: string, fit: 'right' | 'plain' | 'wrong' = 'plain', fells 
 
 it('is barely there for a cut, long for the hammer, longest for the right kind and for the blow that fells', () => {
   expect(held('sword.light1')).toBeLessThanOrEqual(2);
-  expect(held('twinhead.heavy')).toBeGreaterThanOrEqual(10);
+  expect(held('twinhead.heavy')).toBeGreaterThanOrEqual(8);
   expect(held('twinhead.heavy', 'right')).toBeGreaterThan(held('twinhead.heavy'));
   expect(held('twinhead.heavy', 'right', true)).toBeGreaterThan(held('twinhead.heavy', 'right'));
   expect(held('sword.light1', 'plain', true)).toBeGreaterThan(held('sword.light4'));

@@ -9,11 +9,12 @@ import type { ActionRule } from './types';
 /** On his way out of a gate, and not yet planted before the players. */
 export const isComing = ({ action }: Pick<Fighter, 'action'>): boolean => action.kind === 'enter' && action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks;
 
-/** Out of a gate behind the road: waits while it opens, walks out, plants itself and shouts. A player who rolls has it over with. */
+/** Out of a gate behind the road: waits while it opens, walks out, plants itself and shouts. A player who holds Roll has it over with. */
 function comeOut(world: World, f: Fighter, action: Extract<Action, { kind: 'enter' }>): void {
-  const { opens, walks, depth, shouts, hurry } = ENTRANCE;
+  const { opens, walks, depth, shouts, holds, hurry } = ENTRANCE;
   const elves = world.state.fighters.filter((e) => e.team !== f.team && isAlive(e));
-  if (action.step > 0 && elves.some((e) => e.action.kind === 'roll')) f.memory.hurry = 1;
+  f.memory.held = world.state.players.some((p) => p.joined && !p.fallen && p.last.roll) ? (f.memory.held ?? 0) + 1 : 0;
+  if (f.memory.held >= holds) f.memory.hurry = 1;
   const before = action.step - 1;
   if (f.memory.hurry) action.step = Math.min(action.length, action.step + hurry - 1);
   const { step, length } = action;

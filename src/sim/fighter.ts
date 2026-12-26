@@ -8,8 +8,7 @@ import type { Action, Fighter, Point, Side, SimState, Team, World } from './type
 export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: string, team: Team, place: Partial<Point> & { facing?: Side }): Fighter {
   const { state, difficulty } = world;
   const from = fighters.get(def);
-  const many = from.boss ? 1 + BOSS.perPlayer * Math.max(0, state.players.filter((p) => p.joined).length - 1) : 1;
-  const health = team === 'crown' ? Math.round(from.health * difficulty.enemyHealth * many) : from.health;
+  const health = team === 'crown' ? Math.round(from.health * (from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth)) : from.health;
   const fighter: Fighter = {
     id: state.nextId++,
     def,
@@ -34,9 +33,23 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     memory: {},
     hasRisen: false,
     phase: 1,
+    spawn: null,
   };
   state.fighters.push(fighter);
   return fighter;
+}
+
+/** How many times its own health a boss has against as many as are playing. */
+export const bossShare = (state: SimState): number => 1 + BOSS.perPlayer * Math.max(0, state.players.filter((p) => p.joined).length - 1);
+
+/** After somebody has joined or left: a boss has as much more or less health as if they had been there or not, in proportion to what it has left. */
+export function resizeBosses(state: SimState, before: number): void {
+  const times = bossShare(state) / before;
+  for (const f of state.fighters) {
+    if (!fighters.get(f.def).boss || f.health <= 0) continue;
+    f.maxHealth = Math.round(f.maxHealth * times);
+    f.health = Math.max(1, Math.round(f.health * times));
+  }
 }
 
 /** Drops what the fighter was doing for something else. */

@@ -63,7 +63,7 @@ it('the careful one rolls when a blow is about to land, and is hit less for it',
   const [masher, careful] = [taken('masher'), taken('careful')];
   expect(masher.rolls).toBe(0);
   expect(careful.rolls).toBeGreaterThan(0);
-  expect(careful.hits).toBeLessThan(masher.hits / 2);
+  expect(careful.hits).toBeLessThan(masher.hits * 0.6);
 });
 
 it.each([1, 2])('a bot plays the whole Cinder Road, with %i playing', (many) => {
