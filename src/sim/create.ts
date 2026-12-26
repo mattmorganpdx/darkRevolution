@@ -35,6 +35,7 @@ export function createSim(setup: SimSetup): SimState {
     pickups: [],
     sparks: setup.sparks ?? 0,
     flame: null,
+    pace: Array.from({ length: PLAYERS.most }, () => ({ gap: 0, quiet: 0 })),
     getUps: difficulties.get(setup.difficulty).getUps,
     outcome: 'playing',
   };

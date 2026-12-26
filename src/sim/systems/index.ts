@@ -4,9 +4,11 @@ import { combo } from './combo';
 import { encounters } from './encounters';
 import { ending } from './ending';
 import { falling } from './falling';
+import { piles } from './piles';
 import { scroll } from './scroll';
+import { turns } from './turns';
 
 /** `events` is what has happened so far this step. */
 export type System = (world: World, events: readonly SimEvent[]) => void;
 
-export const systems: readonly System[] = [combo, falling, scroll, encounters, ending];
+export const systems: readonly System[] = [combo, piles, falling, scroll, encounters, turns, ending];

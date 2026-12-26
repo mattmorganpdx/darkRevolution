@@ -1,0 +1,32 @@
+import { ARRIVE } from '../data/crowd';
+import { fighters } from '../data/fighters';
+import { PUSH, VIEW } from '../data/tuning';
+import type { Spawn } from '../data/types';
+import { addFighter, at, begin, elfOf, isAlive } from './fighter';
+import type { Fighter, World } from './types';
+
+/** Brings an enemy onto the road the way its `Spawn` says. Until it has arrived it is in the action `enter`. */
+export function arrive(world: World, { fighter, from, x, z }: Spawn): Fighter {
+  const { scroll } = world.state.stage;
+  const { along } = fighters.get(fighter).speed;
+  const walks = from === 'left' || from === 'right';
+  const place = {
+    left: () => scroll - ARRIVE.outside,
+    right: () => scroll + VIEW.width + ARRIVE.outside,
+    ground: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
+    wall: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
+  }[from]();
+  const length = walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
+  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : 0, z, facing: place < scroll + VIEW.width / 2 ? 1 : -1 });
+  begin(f, { kind: 'enter', step: 0, length, from });
+  world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
+  return f;
+}
+
+/** The nearest place to `x` on the screen that is not on top of a player. */
+function clearOf({ state }: World, x: number): number {
+  const elves = state.players.flatMap((_, player) => elfOf(state, player) ?? []).filter(isAlive);
+  const { scroll } = state.stage;
+  const free = (place: number) => place >= scroll + ARRIVE.inside && place <= scroll + VIEW.width - ARRIVE.inside && elves.every((e) => Math.abs(e.x - place) >= ARRIVE.clear);
+  return [x, ...elves.flatMap((e) => [e.x - ARRIVE.clear, e.x + ARRIVE.clear])].filter(free).toSorted((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] ?? x;
+}

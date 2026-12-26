@@ -5,7 +5,7 @@ import type { MindEntry } from './types';
 
 const REST = 50;
 
-// PLACEHOLDER: walks at the nearest player and attacks. It takes no turns. Blackbones (M1) replaces it.
+// PLACEHOLDER: walks at the nearest player and attacks. Only Grusk still has it, until his own (M1).
 export const stub: MindEntry = {
   id: 'stub',
   think({ state, me, rng }) {
@@ -21,7 +21,7 @@ export const stub: MindEntry = {
     const face = dx < 0 ? -1 : 1;
     const moveZ: Axis = Math.abs(dz) < 2 ? 0 : dz < 0 ? -1 : 1;
     if (Math.abs(dx) > reach - 4 || !inSight) return { moveX: face, moveZ, target: nearest.id, remember: { wait } };
-    if (Math.abs(dz) > 6 || wait > 0) return { moveZ, face, target: nearest.id, remember: { wait } };
+    if (Math.abs(dz) > 6 || wait > 0 || !me.turn.mine) return { moveZ, face, target: nearest.id, remember: { wait } };
     return { attack: attack.id, face, target: nearest.id, remember: { wait: attack.steps + REST + rng.int(30) } };
   },
 };

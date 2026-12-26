@@ -132,7 +132,7 @@ describe('a hit', () => {
 
   it('kills, and the dead leave the road', () => {
     const w = makeWorld();
-    const foe = w.put('knifer', { ahead: 30, mind: null, health: 1 });
+    const foe = w.put('dummy', { ahead: 30, mind: null, health: 1 });
     w.press({ light: true });
     expect(w.until('died')).toMatchObject({ who: foe.id, by: w.elf().id, team: 'crown' });
     w.run(100);

@@ -89,6 +89,11 @@ export interface Fighter extends Point {
   mind: string | null;
   /** Who its mind is after. */
   target: number | null;
+  /**
+   * For enemies: its turn to attack its target, given out by `systems/turns.ts`. `left` is the steps it has to begin
+   * if it is its turn, and otherwise the steps until it may have another.
+   */
+  turn: { mine: boolean; left: number };
   /** For its mind to remember numbers in. */
   memory: Record<string, number>;
   /** It has knit back together once. */
@@ -203,6 +208,8 @@ export interface SimState {
   sparks: number;
   /** Sparks left where the players fell, to be reclaimed. */
   flame: { x: number; z: number; amount: number } | null;
+  /** By player, for `systems/turns.ts`: steps until another enemy may have its turn, and steps since one was last attacking. */
+  pace: Array<{ gap: number; quiet: number }>;
   /** Get-ups left until the next Beacon, shared. */
   getUps: number;
   /** Once it is not `playing`, `step` does nothing. `returnToBeacon` goes on from `fallen`. */
@@ -253,7 +260,8 @@ export type SimEvent =
   | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; at: Point; dir: Side }
   | { type: 'becamePile'; who: number; rises: boolean; at: Point }
   | { type: 'roseAgain'; who: number; at: Point }
-  | { type: 'pileDestroyed'; who: number; at: Point }
+  /** It will not get up by itself. Hit, and its bones still lie there; or `dust`, and it is gone. */
+  | { type: 'pileDestroyed'; who: number; dust: boolean; at: Point }
   | { type: 'rolled'; who: number; at: Point }
   | { type: 'swapped'; who: number; weapon: string }
   /** Wanted to, and had no stamina left. */

@@ -37,7 +37,6 @@ export const LENGTHS = {
   stagger: 60,
   down: 46,
   rise: 22,
-  enter: 40,
   drink: 44,
   dead: 50,
 };

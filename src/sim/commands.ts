@@ -7,6 +7,7 @@ import { LENGTHS, PLAYERS, ROLL, STAMINA } from '../data/tuning';
 import { weapons } from '../data/weapons';
 import { isFree } from './actions';
 import { drinkers } from './actions/drink';
+import { raiseGuard } from './actions/guard';
 import { attackOf } from './attack-clock';
 import { at, begin, beginAttack, idle, playerOf } from './fighter';
 import { powers } from './powers';
@@ -111,11 +112,12 @@ export function listen(f: Fighter, intent: Intent): void {
 }
 
 export function command(world: World, f: Fighter, intent: Intent): void {
-  if (intent.attack && isFree(f) && fighters.get(f.def).attacks.some((a) => a.id === intent.attack)) {
+  if (intent.attack && f.turn.mine && isFree(f) && fighters.get(f.def).attacks.some((a) => a.id === intent.attack)) {
     if (intent.face) f.facing = intent.face;
     beginAttack(world, f, intent.attack, 'own');
     return;
   }
+  if (isFree(f)) raiseGuard(f, intent);
   if (!f.waiting) return;
   if (commands[f.waiting.button](world, f, intent) || --f.waiting.steps <= 0) f.waiting = null;
 }

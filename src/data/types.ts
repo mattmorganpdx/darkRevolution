@@ -96,6 +96,8 @@ export interface FighterDef {
   weapons: string[];
   /** Id in `src/sim/ai`. Null for players and for things that only stand there. */
   mind: string | null;
+  /** For enemies: how far from its target it waits for its turn, and the steps it rests between turns (up to half as long again). */
+  waits?: { ring: number; rest: number };
   /** Id in `src/render/rig`. */
   rig: string;
   /** Holding a weapon across itself (GDD §4.2). Left out if it cannot. */

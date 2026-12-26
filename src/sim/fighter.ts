@@ -28,6 +28,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     waiting: null,
     mind: from.mind,
     target: null,
+    turn: { mine: false, left: 0 },
     memory: {},
     hasRisen: false,
   };
