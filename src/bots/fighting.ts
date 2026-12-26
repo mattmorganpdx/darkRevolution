@@ -27,7 +27,7 @@ export interface Habits {
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
 const HURRY = 0.4;
-/** Steps of the same wave after which it swings anyway. */
+/** Steps of the same wave after which it swings anyway. A boss takes as long as it takes. */
 const IMPATIENT = 60 * 60;
 
 /** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
@@ -89,7 +89,7 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
-  const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT;
+  const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
   if (rolls && !impatient && !hasTime(soonest, me)) return out;
   const turn = me.facing === towards ? 0 : towards;
   const { action: theirs } = foe;

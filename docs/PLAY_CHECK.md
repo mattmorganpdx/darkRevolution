@@ -1,6 +1,6 @@
 # Play check: ten minutes at one keyboard
 
-For a parent and a child. No person has played this build from end to end yet, only bots, so whatever you notice is news. Sound on, please: nobody has heard it.
+For a parent and a child. As far as we know only bots have played this build from end to end, so whatever you notice is news. Sound on, please: whoever made it could only measure it, not hear it.
 
 https://mattmorganpdx.github.io/darkRevolution/
 
