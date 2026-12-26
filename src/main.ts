@@ -13,7 +13,7 @@ import { scenes } from './testing/scenes';
 const flags = readFlags(location.search);
 const ctx = setUpCanvas(document.querySelector<HTMLCanvasElement>('#game')!);
 const bus = createBus<GameEvent>();
-const audio = createAudio(bus, () => game.options);
+const audio = createAudio(bus, () => game.options, () => game.state);
 const input = createInput(window, {
   inStage: () => game.phase === 'stage',
   lostFocus: () => game.phase === 'stage' && !flags.scene && game.go('paused'),
@@ -41,8 +41,13 @@ if (flags.probe) {
   // A copy, so that nothing outside can change the game.
   Object.assign(window, { darkRevolution: () => ({ phase: game.phase, state: structuredClone(game.state), draft: structuredClone(game.draft) }) });
 }
+document.addEventListener('visibilitychange', () => audio.hide(document.hidden));
+const draw = () => {
+  game.draw();
+  audio.look(game.state, game.phase);
+};
 const still = !!flags.scene && !flags.live;
-startLoop(still || scene?.paint ? () => {} : game.update, scene?.paint ? () => scene.paint!(ctx, flags.live) : game.draw);
+startLoop(still || scene?.paint ? () => {} : game.update, scene?.paint ? () => scene.paint!(ctx, flags.live) : draw);
 if (scene?.press) {
   addEventListener('keydown', (e) => {
     if (scene.press!(e.code)) e.preventDefault();

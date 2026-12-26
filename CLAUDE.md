@@ -11,6 +11,8 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `?scene=gallery` in the dev server: every figure and animation, step by step, with hit boxes. Its keys are at the top of `src/testing/scenes/gallery.ts`
 - `pnpm e2e`: the built game played by keyboard in headless Chrome
 - `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead
+- `pnpm audio-check`: renders every sound, the music and a fight of twelve in headless Chrome, and fails if anything clips, is silent, or is lost under the music. `--only swish`, `--wav DIR` to listen
+- `pnpm shot strip-hammer`: a blow as frames of a film. All of them are in `src/testing/scenes/strips.ts`
 - `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies
 
 Switches in the address (`src/core/flags.ts`), in the dev server and the built game: `?stage=ID`, `?seed=N`, `?difficulty=ID`, `?players=2`, `?start` (past the menus), `?debug` (hit and hurt boxes), `?scene=ID` (a named state, held still; `&live` lets it go on), `?probe` (`window.darkRevolution()` gives a copy of the state).
@@ -28,7 +30,10 @@ Each is a file, and a line in the `index.ts` beside it:
 | An enemy's mind | `src/sim/ai` |
 | A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx`. Poses are in `rig/moves`, weapons in `rig/weapons.ts` |
 | Something to break | `src/data/things`, and its picture in `src/render/props/things.ts` |
-| A screen, a sound, a bot | `src/ui/screens`, `src/audio/cues.ts`, `src/bots` |
+| A screen, a bot | `src/ui/screens`, `src/bots` |
+| A sound | `src/audio/cues.ts`: a line for every event, null if it is silent on purpose. Weapons are in `strikes.ts`, music in `music.ts` and `phrases.ts` |
+| Something to see or hear that no event says (a footfall, a weapon coming round) | `src/watch.ts` |
+| How large an attack looks and sounds | Nowhere: `src/data/blows.ts` reads it from the attack's harm and wind-up |
 | A number the HUD or the results show | `src/ui/readout.ts`, the one place the screens read the sim from |
 | A state to take a picture of | `src/testing/scenes` |
 

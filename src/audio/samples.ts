@@ -1,0 +1,143 @@
+// One of everything that is heard, for the tests and for `pnpm audio-check`. The game does not load this.
+import { NO_INPUT } from '../core/types';
+import { rngOf } from '../core/rng';
+import { bots } from '../bots';
+import { FIRST_STAGE, stages } from '../data/stages';
+import { attacks } from '../data/attacks';
+import { sizeOf, type Matter } from '../data/blows';
+import { HARM_KINDS } from '../data/types';
+import { step } from '../sim';
+import { makeWorld } from '../sim/test-kit';
+import type { SimEvent, SimState } from '../sim/types';
+import type { Sight } from '../watch';
+import { CUES, SIGHTS, type Hearing } from './cues';
+import type { Sound } from './notes';
+import { impact, swish, warning } from './strikes';
+import type { GameEvent } from './types';
+
+const at = { x: 240, y: 20, z: 30 };
+const seeded = (seed: number) => rngOf({ rng: seed }).float;
+
+/** Somebody of each kind, by name. */
+function crowd() {
+  const w = makeWorld();
+  const [bone, wood, boss] = [w.put('blade'), w.put('dummy'), w.put('grusk')];
+  return { state: w.state, elf: w.elf().id, bone: bone.id, wood: wood.id, boss: boss.id };
+}
+
+/** An event of every type. A new type is a mistake here until it has one. */
+export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E in GameEvent['type']]: Extract<GameEvent, { type: E }> } {
+  const { elf, bone } = ids;
+  return {
+    attackStarted: { type: 'attackStarted', who: bone, def: 'blade', attack: 'blade.overhead', weapon: null, windup: 46, at },
+    hit: { type: 'hit', who: elf, whom: bone, attack: 'sword.light1', weapon: 'sword', kind: 'cut', fit: 'plain', harm: 7, hold: 2, knocksDown: false, at, dir: 1 },
+    guarded: { type: 'guarded', who: elf, whom: bone, attack: 'sword.light1', at, dir: 1 },
+    staggered: { type: 'staggered', who: bone, at },
+    knockedDown: { type: 'knockedDown', who: bone, at },
+    died: { type: 'died', who: bone, def: 'blade', team: 'crown', by: elf, kind: 'cut', at, dir: 1 },
+    becamePile: { type: 'becamePile', who: bone, rises: true, at },
+    roseAgain: { type: 'roseAgain', who: bone, at },
+    pileDestroyed: { type: 'pileDestroyed', who: bone, dust: false, at },
+    rolled: { type: 'rolled', who: elf, at },
+    swapped: { type: 'swapped', who: elf, weapon: 'spear' },
+    winded: { type: 'winded', who: elf, at },
+    swapStrike: { type: 'swapStrike', who: elf, weapon: 'twinhead', at },
+    comboChanged: { type: 'comboChanged', count: 8, player: 0 },
+    comboEnded: { type: 'comboEnded', count: 12, player: 0 },
+    powerCast: { type: 'powerCast', player: 0, power: 'dawnburst', radius: 90, at },
+    flaskDrunk: { type: 'flaskDrunk', player: 0, at },
+    pickedUp: { type: 'pickedUp', player: 0, kind: 'sparks', amount: 5, at },
+    thingHit: { type: 'thingHit', who: elf, thing: 'barrel', weapon: 'sword', at, dir: 1 },
+    thingBroken: { type: 'thingBroken', thing: 'barrel', at },
+    sparksGained: { type: 'sparksGained', player: 0, amount: 10, at },
+    enemyEntered: { type: 'enemyEntered', who: bone, def: 'blade', from: 'ground', at },
+    encounterBegan: { type: 'encounterBegan', encounter: 'first', boss: null },
+    encounterCleared: { type: 'encounterCleared', encounter: 'first' },
+    screenUnlocked: { type: 'screenUnlocked' },
+    beaconLit: { type: 'beaconLit', beacon: 'square', player: 0, at },
+    bossPhase: { type: 'bossPhase', who: ids.boss, phase: 2, at },
+    stageCleared: { type: 'stageCleared', stage: FIRST_STAGE },
+    playerFell: { type: 'playerFell', player: 0, at },
+    gotUp: { type: 'gotUp', player: 0, left: 2, at },
+    raised: { type: 'raised', player: 1, by: 0, at },
+    sparksDropped: { type: 'sparksDropped', amount: 40, at },
+    sparksReclaimed: { type: 'sparksReclaimed', amount: 40, at },
+    sparksLost: { type: 'sparksLost', amount: 40 },
+    allFell: { type: 'allFell' },
+    returnedToBeacon: { type: 'returnedToBeacon', beacon: null },
+    playerJoined: { type: 'playerJoined', player: 1 },
+    playerLeft: { type: 'playerLeft', player: 1 },
+    menuMoved: { type: 'menuMoved' },
+    menuChosen: { type: 'menuChosen' },
+    menuBack: { type: 'menuBack' },
+    phaseChanged: { type: 'phaseChanged', from: 'title', to: 'name' },
+  };
+}
+
+export const soundOf = (event: GameEvent, hearing: Hearing) => (CUES[event.type] as ((e: GameEvent, h: Hearing) => Sound | null) | null)?.(event, hearing) ?? null;
+
+/** Everything by name, as it sounds. */
+export function samples(): Array<{ name: string; sound: Sound }> {
+  const { state, ...ids } = crowd();
+  const luck = seeded(5);
+  const hearing: Hearing = { luck, state };
+  const all = eventsOfAll(ids);
+  const list: Array<{ name: string; sound: Sound | null }> = Object.values(all).map((event) => ({ name: event.type, sound: soundOf(event, hearing) }));
+  const add = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, hearing) });
+
+  add('hit, on the elf', { ...all.hit, whom: ids.elf, hold: 5 });
+  add('died, crushed', { ...all.died, kind: 'crush' });
+  add('died, the boss', { ...all.died, who: ids.boss, def: 'grusk' });
+  add('staggered, the boss', { ...all.staggered, who: ids.boss });
+  add('encounterBegan, the boss', { ...all.encounterBegan, boss: 'grusk' });
+  add('pileDestroyed, dust', { ...all.pileDestroyed, dust: true });
+  add('enemyEntered, wall', { ...all.enemyEntered, from: 'wall' });
+  add('thingBroken, cart', { ...all.thingBroken, thing: 'cart' });
+  add('pickedUp, flask', { ...all.pickedUp, kind: 'flask' });
+  add('pickedUp, health', { ...all.pickedUp, kind: 'health' });
+  for (const weapon of ['sword', 'spear']) add(`swapStrike, ${weapon}`, { ...all.swapStrike, weapon });
+
+  const holds = { cut: 2, crush: 10, pierce: 3 };
+  for (const on of ['bone', 'flesh', 'wood'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
+    list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck }) });
+  }
+  for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });
+  for (const weapon of ['sword', 'twinhead', 'spear']) list.push({ name: `swish ${weapon}`, sound: swish(weapon, 0.3, luck) });
+  for (const [name, size] of [['small', 0.4], ['great', 1]] as const) list.push({ name: `swish enemy ${name}`, sound: swish(null, size, luck) });
+
+  const seen = { who: ids.bone, team: 'crown' as const, at };
+  const sights: Array<[string, Sight]> = [
+    ['slam', { ...seen, type: 'slam', size: 1, dir: 1 }],
+    ['footfall, elf', { ...seen, team: 'elves', type: 'footfall', heavy: false }],
+    ['footfall, bone', { ...seen, type: 'footfall', heavy: false }],
+    ['footfall, giant', { ...seen, type: 'footfall', heavy: true }],
+    ['landed', { ...seen, type: 'landed', heavy: false, knocked: true }],
+    ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
+  ];
+  for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, hearing) });
+  return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
+}
+
+/** Two elves against nine Blackbones and Grusk, step by step, nobody ever falling for long. The second phase is halfway. */
+export function* mayhem(seconds: number): Generator<{ t: number; state: SimState; events: SimEvent[] }> {
+  const w = makeWorld({ stage: FIRST_STAGE, players: 2, difficulty: 'knight', seed: 3 });
+  const { state } = w;
+  const road = stages.get(FIRST_STAGE);
+  const last = road.encounters.find((e) => e.boss)!;
+  Object.assign(state.stage, { scroll: last.at, locked: true, cleared: road.encounters.filter((e) => e !== last).map((e) => e.id), lit: road.beacons.map((b) => b.id) });
+  state.stage.encounter = { id: last.id, wave: last.waves.length - 1, step: 9999, come: 99 };
+  state.fighters = state.fighters.filter((f) => f.team === 'elves');
+  [0, 1].forEach((i) => Object.assign(w.elf(i), { x: last.at + 200 + i * 60, z: 20 + i * 24 }));
+  for (let i = 0; i < 9; i++) w.put(i % 2 ? 'blade' : 'knifer', { ahead: (i % 2 ? 1 : -1) * (30 + i * 12), beside: (i % 4) * 9 - 10 });
+  const boss = w.put('grusk', { ahead: 90 });
+  for (let i = 0; i < seconds * 60; i++) {
+    state.players.forEach((slot, player) => {
+      w.elf(player).health = w.elf(player).maxHealth;
+      if (i % 400 === player * 200 + 100) slot.faith = 100;
+    });
+    boss.health = boss.maxHealth;
+    const events = step(state, state.players.map((slot, player) => ({ ...NO_INPUT, ...bots.get(player ? 'hammerer' : 'swapper').play(state, player), power: slot.faith >= 100 })));
+    if (i === seconds * 30) events.push({ type: 'bossPhase', who: boss.id, phase: 2, at: { x: boss.x, y: boss.y, z: boss.z } });
+    yield { t: 0.1 + i / 60, state, events };
+  }
+}
