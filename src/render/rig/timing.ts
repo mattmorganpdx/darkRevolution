@@ -18,8 +18,12 @@ export interface Strike {
   rest?: readonly Key[];
 }
 
-/** Steps from which and up to which each blow can hit, in order. Spans that are one blow count as one. */
-export function blowsOf(def: Pick<AttackDef, 'spans'>): Array<{ from: number; to: number }> {
+/**
+ * Steps from which and up to which each blow can hit, in order. Spans that are one blow count as one. For an attack that
+ * only throws or lays something, letting go of each is a blow.
+ */
+export function blowsOf(def: Pick<AttackDef, 'spans' | 'makes'>): Array<{ from: number; to: number }> {
+  if (!def.spans.length) return (def.makes ?? []).map(({ at }) => ({ from: at, to: at + 4 }));
   const blows = new Map<number, { from: number; to: number }>();
   for (const { from, to, blow = 0 } of def.spans) {
     const had = blows.get(blow);
@@ -29,7 +33,7 @@ export function blowsOf(def: Pick<AttackDef, 'spans'>): Array<{ from: number; to
 }
 
 /** `at` is a step of the `AttackDef` and need not be whole. */
-export function strikePose(strike: Strike, def: Pick<AttackDef, 'spans' | 'windup' | 'steps'>, stance: Pose, at: number): Pose {
+export function strikePose(strike: Strike, def: Pick<AttackDef, 'spans' | 'makes' | 'windup' | 'steps'>, stance: Pose, at: number): Pose {
   const stand = strike.stance ? pose(stance, strike.stance) : stance;
   const blows = blowsOf(def);
   const keysOf = (i: number) => strike.blows[Math.min(i, strike.blows.length - 1)];

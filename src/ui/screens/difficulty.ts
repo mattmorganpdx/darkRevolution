@@ -5,6 +5,7 @@ import { drawForged, METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
 import { drawGetUp, drawSpark } from '../icons';
 import { backing, clock, footer, heading, MIDDLE, moved, plate } from '../kit';
+import { bestKey } from '../readout';
 import type { Screen } from '../types';
 
 const CARD = { width: 196, height: 150, y: 62 };
@@ -51,7 +52,7 @@ export const difficulty = (): Screen => {
         drawSpark(ctx, x + 14, at);
         drawParagraph(ctx, sparks(d), x + 25, at, wide - 11, { colour });
         for (let up = 0; up < d.getUps; up++) drawGetUp(ctx, x + CARD.width / 2 - d.getUps * 6 + up * 12 + 3, y + CARD.height - 16, on);
-        const best = game.save.best[`${game.draft.stage}:${d.id}`];
+        const best = game.save.best[bestKey(game.draft.stage, d.id)];
         if (best) drawText(ctx, `Best time ${clock(best.time)}`, x + CARD.width / 2, CARD.y + CARD.height + 8, { align: 'center', colour: on ? PALETTE.gold : PALETTE.ash, shadow: PALETTE.soot });
       });
       footer(game, ctx, { choose: 'left and right', confirm: 'begin', back: 'back' });

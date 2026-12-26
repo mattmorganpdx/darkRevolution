@@ -1,7 +1,8 @@
 // The state of a game, and what can happen in it. The state is plain JSON: no classes, Maps, Sets or functions.
 import type { Axis, Button, InputFrame } from '../core/types';
 import type { Rng } from '../core/rng';
-import type { AttackDef, DifficultyDef, EntryWay, HarmKind, PickupKind, StageDef } from '../data/types';
+import type { Gifts } from '../data/gifts';
+import type { AttackDef, BurnDef, DifficultyDef, EntryWay, HarmKind, PickupKind, StageDef } from '../data/types';
 
 export type Side = -1 | 1;
 export type Team = 'elves' | 'crown';
@@ -38,6 +39,11 @@ export type Action =
       windup: number;
       /** Who has been hit, and by which blow. */
       struck: Array<{ id: number; blow: number }>;
+      /** How many of the things it `makes` it has made. None if left out. */
+      made?: number;
+      /** Gifts of the weapon it was begun with, and whether it came out of a roll. `attackOf` gives the attack as they make it. */
+      gifts?: string[];
+      rolled?: boolean;
     } & Timed)
   | ({ kind: 'roll'; dirX: Axis; dirZ: Axis } & Lasting)
   | ({ kind: 'guard' } & Timed)
@@ -57,6 +63,22 @@ export type Action =
   | ({ kind: 'drink' } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
+
+/** A place of its own to hit (`PartDef`), as it is now. A boss's rules may move it, take it away and bring it back: see `parts.ts`. */
+export interface PartState {
+  id: string;
+  /** From the fighter: forward, up and across, as in `PartDef`. */
+  x: number;
+  y: number;
+  z: number;
+  /** It can be hit. */
+  there: boolean;
+  /** Null if a hit on it is a hit on the fighter. */
+  health: number | null;
+  maxHealth: number;
+  /** Steps until it goes again, for one that was brought. Null if it stays. */
+  left: number | null;
+}
 
 /** A player's elf or an enemy: the same thing to every rule. */
 export interface Fighter extends Point {
@@ -85,6 +107,13 @@ export interface Fighter extends Point {
   chain: { link: number; left: number } | null;
   /** Steps its weapons still glow, after a Dawnburst. */
   glow: number;
+  /** Steps in which its next attack is still out of a roll. */
+  rolled: number;
+  /** Nothing hurts it: a hit only rings (`turned`), and costs it neither health nor poise. Parts with health of their own can be hurt all the same. */
+  warded: boolean;
+  /** Empty for all but a boss made of parts. */
+  parts: PartState[];
+  burn: (BurnDef & { by: number | null }) | null;
   /** A press waiting until the fighter is free. */
   waiting: { button: Button; steps: number } | null;
   /** Mind id, or null for a player's and for one that only stands. */
@@ -138,6 +167,8 @@ export interface PlayerSlot {
   fallen: boolean;
   /** 0 to 1, how far the other player is with raising them. */
   raising: number;
+  /** What bosses have left them, by weapon id. */
+  gifts: Gifts;
   /** The class's meter. */
   faith: number;
   flasks: number;
@@ -182,6 +213,8 @@ export interface StageState {
   quiet: number;
   /** Enemies who have left their Sparks, by `Fighter.spawn`. They come back after a fall, but pay once. */
   paid: string[];
+  /** For each of the stage's hazards, the steps until its next. */
+  hazards: number[];
 }
 
 export interface Thing {
@@ -190,7 +223,10 @@ export interface Thing {
   thing: string;
   x: number;
   z: number;
-  health: number;
+  /** Null for one no weapon can break. */
+  health: number | null;
+  /** Times something has charged into it. Left out, never. */
+  rams?: number;
   holds: { kind: PickupKind; amount: number } | null;
 }
 
@@ -202,6 +238,39 @@ export interface Pickup {
   z: number;
 }
 
+/** Something in the air. The point is its middle. */
+export interface Missile extends Point {
+  id: number;
+  /** Missile id in `src/data`. */
+  missile: string;
+  team: Team;
+  /** Who threw it, or null if nobody did. */
+  by: number | null;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Steps it has flown. */
+  step: number;
+  /** Fighters it has hit already, or who have rolled through it. */
+  passed: number[];
+}
+
+/** A patch of ground that harms. How large it is now is in `patches.ts`. */
+export interface Patch {
+  id: number;
+  /** Patch id in `src/data`. */
+  patch: string;
+  x: number;
+  z: number;
+  dir: Side;
+  by: number | null;
+  /** Steps since it was laid. It is live from `warns`. */
+  step: number;
+  warns: number;
+  /** Who was harmed, and at which step of it. */
+  struck: Array<{ id: number; at: number }>;
+}
+
 export interface SimState {
   /** Steps since the start, held ones too. */
   step: number;
@@ -209,6 +278,8 @@ export interface SimState {
   nextId: number;
   /** Difficulty id. */
   difficulty: string;
+  /** Which pass through the game this is, from 1. */
+  revolution: number;
   /** Steps left of holding still after a hit. */
   hold: number;
   /** Everybody on the road, players' elves first. */
@@ -218,6 +289,8 @@ export interface SimState {
   stage: StageState;
   things: Thing[];
   pickups: Pickup[];
+  missiles: Missile[];
+  patches: Patch[];
   /** Shared by the players. */
   sparks: number;
   /** Sparks left where the players fell, to be reclaimed. */
@@ -236,6 +309,7 @@ export interface PlayerSetup {
   cls: string;
   /** The player's own if left out. */
   colour?: number;
+  gifts?: Gifts;
 }
 
 /** All it takes to begin a game. Plain data. */
@@ -248,12 +322,15 @@ export interface SimSetup {
   /** A Beacon to begin at, already lit. */
   beacon?: string | null;
   sparks?: number;
+  /** 1 if left out. */
+  revolution?: number;
 }
 
 /** What the sim's rules are handed. */
 export interface World {
   readonly state: SimState;
   readonly stage: StageDef;
+  /** With what the Revolution makes of it. */
   readonly difficulty: DifficultyDef;
   readonly rng: Rng;
   emit(event: SimEvent): void;
@@ -267,11 +344,20 @@ export type Fit = 'right' | 'plain' | 'wrong';
 export type SimEvent =
   // The fight
   | { type: 'attackStarted'; who: number; def: string; attack: string; weapon: string | null; windup: number; at: Point }
-  | { type: 'hit'; who: number; whom: number; attack: string; weapon: string | null; kind: HarmKind; fit: Fit; harm: number; hold: number; knocksDown: boolean; /** The blow that fells its target. */ fells: boolean; at: Point; dir: Side }
-  | { type: 'guarded'; who: number; whom: number; attack: string; at: Point; dir: Side }
+  /** `who` is null for what nobody threw or laid. `attack` may be the id of a missile or a patch: `strikeOf` in `src/data/attacks.ts` finds any of them. `part` is which of a boss's parts was hit. */
+  | { type: 'hit'; who: number | null; whom: number; part: string | null; attack: string; weapon: string | null; kind: HarmKind; fit: Fit; harm: number; hold: number; knocksDown: boolean; /** The blow that fells its target. */ fells: boolean; at: Point; dir: Side }
+  /** A hit on somebody nothing can hurt now (`Fighter.warded`). It did nothing. */
+  | { type: 'turned'; who: number | null; whom: number; attack: string; at: Point; dir: Side }
+  /** One of a boss's parts has no health left. It is not there any more. */
+  | { type: 'partBroken'; who: number; part: string; at: Point }
+  /** One that was away is there. */
+  | { type: 'partCame'; who: number; part: string; at: Point }
+  /** Harm from burning on. Not a hit: it is no part of a combo. */
+  | { type: 'burned'; who: number; harm: number; at: Point }
+  | { type: 'guarded'; who: number | null; whom: number; attack: string; at: Point; dir: Side }
   | { type: 'staggered'; who: number; at: Point }
   | { type: 'knockedDown'; who: number; at: Point }
-  | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; at: Point; dir: Side }
+  | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; /** Its bones will not rise by themselves. */ forGood: boolean; at: Point; dir: Side }
   | { type: 'becamePile'; who: number; rises: boolean; at: Point }
   | { type: 'roseAgain'; who: number; at: Point }
   /** It will not get up by itself. Hit, and its bones still lie there; or `dust`, and it is gone. */
@@ -287,6 +373,15 @@ export type SimEvent =
   | { type: 'powerCast'; player: number; power: string; radius: number; at: Point }
   /** The moment the drink does its work. */
   | { type: 'flaskDrunk'; player: number; at: Point }
+  // In the air and on the ground
+  | { type: 'missileThrown'; id: number; missile: string; who: number | null; at: Point }
+  /** `struck` is out of the air, by an attack. */
+  | { type: 'missileEnded'; id: number; missile: string; how: 'hit' | 'rock' | 'ground' | 'struck'; at: Point }
+  | { type: 'patchLaid'; id: number; patch: string; warns: number; at: Point }
+  /** It has begun to harm. */
+  | { type: 'patchLit'; id: number; patch: string; at: Point }
+  /** A charge has run into a rock. `broken` if that was the end of the rock. */
+  | { type: 'rammed'; who: number; thing: number; def: string; broken: boolean; at: Point; dir: Side }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }
   | { type: 'thingHit'; who: number; thing: string; attack: string; weapon: string | null; at: Point; dir: Side }

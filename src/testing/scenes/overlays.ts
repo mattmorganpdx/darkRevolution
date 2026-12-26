@@ -1,6 +1,7 @@
 // The road with something to show on every part of the HUD, and the screens drawn over it.
-import type { Phase } from '../../core/types';
+import type { Journey, Phase } from '../../core/types';
 import { classes } from '../../data/classes';
+import type { Gifts } from '../../data/gifts';
 import { FIRST_STAGE, stages } from '../../data/stages';
 import type { Moment } from '../../game';
 import type { SimEvent, SimState } from '../../sim/types';
@@ -9,7 +10,7 @@ import { fight } from './road';
 import type { Scene } from './types';
 
 /** A fight well under way. `hurt` leaves the first elf low, and `full` fills the meters. */
-function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty = 'squire' } = {}): SimState {
+function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty = 'squire', gifts = {} }: { players?: number; combo?: number; full?: boolean; hurt?: boolean; difficulty?: string; gifts?: Gifts } = {}): SimState {
   const { state } = fight(players);
   state.stage.id = FIRST_STAGE;
   state.stage.scroll = Math.min(state.stage.scroll, stages.get(FIRST_STAGE).length - 480);
@@ -22,6 +23,7 @@ function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty 
     slot.name = ['BRAMBLE', 'DAD'][player];
     slot.faith = classes.get(slot.cls).meter.full * (full ? 1 : 0.6 - player * 0.3);
     slot.flasks = 2 - player;
+    slot.gifts = gifts;
     slot.tally.falls = 1 + player;
     slot.tally.hits = player ? { spear: 40, sword: 12 } : { sword: 30, twinhead: 62, spear: 18 };
     Object.assign(comboOf(state, player), { count: player ? 4 : combo, left: 80, best: player ? 14 : 27 });
@@ -46,6 +48,12 @@ function boss(): SimState {
   foe.action = { kind: 'idle', step: 0 };
   return state;
 }
+
+/** Grusk has just fallen. The second player has a gift from another time. */
+const owed = (players: number): Journey => ({
+  revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: players > 1,
+  players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', gifts: (i ? { sword: ['toll'] } : {}) as Gifts, given: [], owed: ['toll'] })),
+});
 
 export const overlays: Scene[] = [
   over('hud', 'stage', 1),
@@ -77,7 +85,7 @@ export const overlays: Scene[] = [
   }),
   scene('banner-beacon', banner({ type: 'beaconLit', beacon: 'b', player: 0, at })),
   scene('banner-sparks', banner({ type: 'sparksReclaimed', amount: 40, at })),
-  scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, kind: null, at, dir: 1 })),
+  scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, kind: null, forGood: false, at, dir: 1 })),
   over('paused', 'paused', 1),
   over('paused-two', 'paused', 2),
   over('paused-sure', 'paused', 1, { presses: [{ up: true }, { confirm: true }] }),
@@ -89,6 +97,9 @@ export const overlays: Scene[] = [
     state.sparks = 0;
     return { phase: 'fallen', state };
   }),
+  over('hud-gift', 'stage', 1, {}, { gifts: { sword: ['toll'], spear: ['toll'] } }),
+  over('gift', 'gift', 1, { travels: owed(1) }),
+  over('gift-two', 'gift', 2, { travels: owed(2) }),
   over('results', 'results', 1),
   over('results-two', 'results', 2, { records: ['time', 'combo'] }),
 ];

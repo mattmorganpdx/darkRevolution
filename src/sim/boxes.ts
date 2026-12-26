@@ -1,7 +1,7 @@
 import { fighters } from '../data/fighters';
 import type { StrikeBox, StrikeSpan } from '../data/types';
 import { attackOf } from './attack-clock';
-import type { Fighter } from './types';
+import type { Fighter, PartState } from './types';
 
 /** On the road, not from anybody's feet. */
 export interface WorldBox {
@@ -19,6 +19,20 @@ export function hurtBox(f: Pick<Fighter, 'def' | 'x' | 'y' | 'z'>): WorldBox {
   return { x0: f.x - width / 2, x1: f.x + width / 2, y0: f.y, y1: f.y + height, z0: f.z - depth / 2, z1: f.z + depth / 2 };
 }
 
+/** A part of a fighter, as a box on the road. */
+export function partBox(f: Pick<Fighter, 'def' | 'x' | 'y' | 'z' | 'facing'>, part: Pick<PartState, 'id' | 'x' | 'y' | 'z'>): WorldBox {
+  const { width, height, depth } = fighters.get(f.def).parts!.find((p) => p.id === part.id)!.size;
+  const [x, y, z] = [f.x + f.facing * part.x, f.y + part.y, f.z + part.z];
+  return { x0: x - width / 2, x1: x + width / 2, y0: y, y1: y + height, z0: z - depth / 2, z1: z + depth / 2 };
+}
+
+/** Everywhere a fighter can be hit now: its body, and each of its parts that is there. */
+export function hurtBoxes(f: Fighter): Array<{ part: string | null; box: WorldBox }> {
+  if (!f.parts.length) return [{ part: null, box: hurtBox(f) }];
+  const parts = f.parts.filter((p) => p.there).map((p) => ({ part: p.id, box: partBox(f, p) }));
+  return fighters.get(f.def).bodiless ? parts : [{ part: null, box: hurtBox(f) }, ...parts];
+}
+
 export function placeBox(f: Pick<Fighter, 'x' | 'y' | 'z' | 'facing'>, box: StrikeBox): WorldBox {
   const [a, b] = [f.x + f.facing * box.x0, f.x + f.facing * box.x1];
   return { x0: Math.min(a, b), x1: Math.max(a, b), y0: f.y + box.y0, y1: f.y + box.y1, z0: f.z - box.z, z1: f.z + box.z };
@@ -28,7 +42,13 @@ export function placeBox(f: Pick<Fighter, 'x' | 'y' | 'z' | 'facing'>, box: Stri
 export function strikeBoxes(f: Fighter): Array<{ blow: number; box: WorldBox; gives?: StrikeSpan['gives'] }> {
   const now = attackOf(f);
   if (!now) return [];
-  return now.def.spans.filter((s) => now.at >= s.from && now.at < s.to).map((s) => ({ blow: s.blow ?? 0, box: placeBox(f, s.box), gives: s.gives }));
+  return now.def.spans.flatMap((s) => {
+    if (now.at < s.from || now.at >= s.to) return [];
+    const part = s.part === undefined ? null : f.parts.find((p) => p.id === s.part);
+    if (part === undefined || part?.there === false) return [];
+    const from = part ? { x: f.x + f.facing * part.x, y: f.y + part.y, z: f.z + part.z, facing: f.facing } : f;
+    return [{ blow: s.blow ?? 0, box: placeBox(from, s.box), gives: s.gives }];
+  });
 }
 
 export const overlap = (a: WorldBox, b: WorldBox): boolean =>

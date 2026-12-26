@@ -26,6 +26,8 @@ It goes foundation, then features side by side, then a playtest pass.
 
 GDD §7. Stage one was played and liked; its first player asked for a boss on a horse, a colossus with fire from the sky, a monster to walk inside, and a gift from every boss. Stages land on `main` one at a time and can be played as they do. A stage that is not finished is not offered in the game; `?stage=ID` still reaches it.
 
+What the new stages are built from, and how to use each piece, is in `docs/BUILDING.md`.
+
 | Step | Issue | What |
 |---|---|---|
 | Foundation | Stages in a row, gifts, and what the new stages stand on | Stage after stage, saving and CONTINUE, the stage list, the gift screen and Grusk's gift, Revolutions. New contracts: things that fly, ground that burns, rocks that stop a fighter, bosses made of parts, a stage that ends by walking out |

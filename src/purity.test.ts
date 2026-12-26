@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 const files = import.meta.glob<string>('./**/*.ts', { query: '?raw', import: 'default', eager: true });
-const PURE = /^\.\/(sim|data|bots)\//;
+const PURE = /^\.\/((sim|data|bots)\/|journey\.ts$)/;
 const isTest = (path: string) => path.endsWith('.test.ts');
 
 /** The code without its comments and strings, but with where it imports from. */

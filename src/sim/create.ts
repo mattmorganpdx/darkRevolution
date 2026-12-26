@@ -2,21 +2,23 @@ import { NO_INPUT } from '../core/types';
 import { rngOf } from '../core/rng';
 import { classes } from '../data/classes';
 import { difficulties } from '../data/difficulties';
+import { inRevolution } from '../data/revolutions';
 import { stages } from '../data/stages';
 import { things } from '../data/things';
 import { PLAYERS, ROAD, VIEW } from '../data/tuning';
 import { addFighter, at, bossShare, elfOf, idle, isAlive, resizeBosses } from './fighter';
 import { fighters } from '../data/fighters';
+import type { ThingPlace } from '../data/types';
 import type { PlayerSetup, PlayerSlot, SimEvent, SimSetup, SimState, World } from './types';
 
 /** What the rules need besides the state. `events` gets what they say. */
 export function worldOf(state: SimState, events: SimEvent[]): World {
-  return { state, stage: stages.get(state.stage.id), difficulty: difficulties.get(state.difficulty), rng: rngOf(state), emit: (event) => void events.push(event) };
+  return { state, stage: stages.get(state.stage.id), difficulty: inRevolution(difficulties.get(state.difficulty), state.revolution), rng: rngOf(state), emit: (event) => void events.push(event) };
 }
 
 const emptySlot = (player: number): PlayerSlot => ({
   joined: false, fighter: null, name: PLAYERS.names[player], cls: classes.all[0].id, colour: player, fallen: false, raising: 0,
-  faith: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0 }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
+  gifts: {}, faith: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0 }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
 });
 
 /** Begins a game. The same setup and the same inputs give the same game to the last bit. */
@@ -27,12 +29,15 @@ export function createSim(setup: SimSetup): SimState {
     rng: setup.seed | 0,
     nextId: 1,
     difficulty: setup.difficulty,
+    revolution: setup.revolution ?? 1,
     hold: 0,
     fighters: [],
     players: Array.from({ length: PLAYERS.most }, (_, player) => emptySlot(player)),
-    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null, heeded: stage.signs.map(() => null), quiet: 0, paid: [] },
+    stage: { id: stage.id, scroll: 0, locked: false, encounter: null, cleared: [], lit: [], beacon: null, heeded: stage.signs.map(() => null), quiet: 0, paid: [], hazards: [] },
     things: [],
     pickups: [],
+    missiles: [],
+    patches: [],
     sparks: setup.sparks ?? 0,
     flame: null,
     pace: Array.from({ length: PLAYERS.most }, () => ({ gap: 0, quiet: 0 })),
@@ -46,10 +51,14 @@ export function createSim(setup: SimSetup): SimState {
     state.stage.lit = stage.beacons.filter((b) => b.x <= x).map((b) => b.id);
   }
   // Only here: what is broken stays broken, so that its Sparks are earned once.
-  for (const { thing, x, z, holds } of ahead(state, stage.things)) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
+  for (const place of ahead(state, stage.things)) if (!things.get(place.thing).solid) putThing(state, place);
   resetRoad(state);
   setup.players.forEach((who, player) => who && joinPlayer(state, player, who));
   return state;
+}
+
+function putThing(state: SimState, { thing, x, z, holds }: ThingPlace): void {
+  state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
 }
 
 const restartX = (state: SimState): number => {
@@ -69,6 +78,12 @@ function resetRoad(state: SimState): void {
   state.stage.locked = false;
   state.stage.encounter = null;
   state.stage.quiet = 0;
+  state.stage.hazards = (stage.hazards ?? []).map((h) => h.first ?? h.every);
+  state.missiles = [];
+  state.patches = [];
+  // Rocks are set up again, all of them.
+  state.things = state.things.filter((t) => !things.get(t.thing).solid);
+  for (const place of stage.things) if (things.get(place.thing).solid) putThing(state, place);
   const world = worldOf(state, []);
   for (const { fighter, x, z } of ahead(state, stage.standing)) addFighter(world, fighter, 'crown', { x, z, facing: -1 });
   // Those that lock the screen before the players could be here are behind them.
@@ -88,7 +103,7 @@ export function joinPlayer(state: SimState, player: number, who: PlayerSetup): S
   // Players' elves come first, in order.
   state.fighters.pop();
   state.fighters.splice(state.players.slice(0, player).filter((p) => p.joined).length, 0, elf);
-  state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player };
+  state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player, gifts: structuredClone(who.gifts ?? {}) };
   resizeBosses(state, before);
   events.push({ type: 'playerJoined', player });
   return events;
@@ -114,7 +129,7 @@ export function returnToBeacon(state: SimState): SimEvent[] {
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     if (!elf) return;
-    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, waiting: null });
+    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, rolled: 0, burn: null, waiting: null });
     idle(elf);
     Object.assign(slot, { fallen: false, raising: 0, flasks: PLAYERS.flasks });
     slot.combo.count = slot.combo.left = 0;

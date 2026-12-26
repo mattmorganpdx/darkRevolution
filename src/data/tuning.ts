@@ -74,6 +74,9 @@ export const ROLL = {
   stamina: 25,
 };
 
+/** Steps after a roll in which an attack is still out of it, for gifts that ask. */
+export const AFTER_ROLL = 14;
+
 export const STAMINA = {
   /** Steps after spending any before it refills. */
   rest: 30,

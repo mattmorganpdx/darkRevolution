@@ -14,8 +14,9 @@ export interface Camera {
 
 /** What the effects do to a fighter for one frame, and where its weapon was drawn. */
 export interface Mark {
-  /** Drawn in one pale colour. */
+  /** Drawn in one pale colour: all of it, or only the part of a giant that was hit. */
   flash: boolean;
+  part?: string | null;
   /** Pixels aside, and up. */
   aside: number;
   up: number;

@@ -12,9 +12,9 @@ export const holdsRoad = (f: Readonly<Fighter>): boolean => f.team === 'crown' &
 
 /** Whether to tell the players to go on: an encounter is over and they have not moved on yet. For the arrow. */
 export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean {
-  const { encounters } = stages.get(road.id);
+  const { encounters, exit } = stages.get(road.id);
   const last = encounters.find((e) => e.id === road.cleared.at(-1));
-  return outcome === 'playing' && !road.locked && !!last && !(last === encounters.at(-1) && last.boss) && road.scroll < last.at + ROAD.goneOn;
+  return outcome === 'playing' && !road.locked && !!last && !(last === encounters.at(-1) && last.boss && !exit) && road.scroll < last.at + ROAD.goneOn;
 }
 
 /** Locks the screen, sends the waves, and unlocks it when nobody holds it any more. */

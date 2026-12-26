@@ -3,6 +3,10 @@
 //   ?seed=N           the same luck every time
 //   ?difficulty=ID    squire or knight
 //   ?players=2        with a second player
+//   ?revolution=N     that pass through the game
+//   ?gifts=LIST       weapons that hold gifts from the start: sword:toll,spear:toll
+//   ?all              as if every stage were finished and offered
+//                     (with any of these and ?start, how far one has come is not saved)
 //   ?start            straight into the stage, past the menus
 //   ?debug            hit boxes and hurt boxes
 //   ?scene=ID         a named state from src/testing/scenes, held still
@@ -14,6 +18,9 @@ export interface Flags {
   seed: number | null;
   difficulty: string | null;
   players: 1 | 2;
+  revolution: number | null;
+  gifts: string;
+  all: boolean;
   start: boolean;
   debug: boolean;
   scene: string | null;
@@ -24,12 +31,15 @@ export interface Flags {
 export function readFlags(search: string): Flags {
   const query = new URLSearchParams(search);
   const on = (name: string) => query.has(name) && query.get(name) !== '0';
-  const seed = query.get('seed');
+  const number = (name: string) => (query.get(name) && Number.isInteger(Number(query.get(name))) ? Number(query.get(name)) : null);
   return {
     stage: query.get('stage'),
-    seed: seed !== null && Number.isInteger(Number(seed)) ? Number(seed) : null,
+    seed: number('seed'),
     difficulty: query.get('difficulty'),
     players: query.get('players') === '2' ? 2 : 1,
+    revolution: number('revolution'),
+    gifts: query.get('gifts') ?? '',
+    all: on('all'),
     start: on('start'),
     debug: on('debug'),
     scene: query.get('scene'),

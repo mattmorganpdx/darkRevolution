@@ -1,0 +1,166 @@
+// Ground that harms, by `PatchDef.look`. Drawn from what the sim says of it now (`sizeNow`), so that the picture and the
+// harm never disagree. `ground` lies under everybody; `flames` stand among them, each at its own depth.
+import { patches } from '../../data/patches';
+import type { PatchShape } from '../../data/types';
+import { ROAD, VIEW } from '../../data/tuning';
+import { livesNow, sizeNow } from '../../sim';
+import type { Patch } from '../../sim/types';
+import { ring } from '../fx/shapes';
+import { drawFlame, glow } from '../light';
+import type { RoadFrame } from '../types';
+import { NEAR_Y, project } from '../view';
+import type { Standing } from '.';
+
+interface Seen {
+  frame: RoadFrame;
+  p: Patch;
+  size: PatchShape;
+  live: boolean;
+  /** Of its warning, or of its life: 0 to 1. */
+  t: number;
+  /** Its middle, on the picture. */
+  x: number;
+  y: number;
+}
+interface PatchLook {
+  ground(seen: Seen): void;
+  flames?(seen: Seen): Standing[];
+}
+const radiusOf = (size: PatchShape) => (size.is === 'strip' ? size.width / 2 : size.radius);
+
+/** Small fires all over a round place. */
+const flames: PatchLook = {
+  ground({ frame: { ctx }, size, live, t, x, y }) {
+    const r = radiusOf(size);
+    const left = live ? Math.min(1, (1 - t) * 5) : 0.4;
+    glow(ctx, x, y, r * 1.5, '#e8783c', 0.7 * left, 0.8);
+    ring(ctx, x, y, r - 1, r - 1, '#8c3a26', 2);
+  },
+  flames({ frame, p, size, live, t }) {
+    if (!live) return [];
+    const r = radiusOf(size) * 0.62;
+    const left = Math.min(1, (1 - t) * 4, t * 12 + 0.3);
+    return [0, 1, 2, 3, 4].map((i) => {
+      const [dx, dz] = i ? [Math.cos(i * 1.57 + 0.6) * r, Math.sin(i * 1.57 + 0.6) * r] : [0, 0];
+      return { z: p.z + dz, draw: () => flameAt(frame, p.x + dx, p.z + dz, (9 + ((i * 5) % 7)) * left, i * 11, 'ember') };
+    });
+  },
+};
+
+/** A circle that glows on the road and closes in on itself. Then fire comes down on it from above the picture. */
+const pillar: PatchLook = {
+  ground({ frame: { ctx, options, time }, size, live, t, x, y }) {
+    const r = radiusOf(size);
+    if (live) return glow(ctx, x, y, r * 2, '#4fa0ff', 0.9 * (1 - t * 0.6), 0.8);
+    glow(ctx, x, y, r * 1.2, '#4fa0ff', 0.25 + 0.5 * t, 0.9);
+    const lit = options.lessFlashing || t < 0.6 || Math.floor(time / 4) % 2 === 0;
+    ring(ctx, x, y, r, r, lit ? '#a8d8ff' : '#4fa0ff', 2);
+    ring(ctx, x, y, r * (1 - t), r * (1 - t), '#4fa0ff');
+  },
+  flames({ frame: { ctx, camera, time }, p, size, live, t, x, y }) {
+    if (!live) return [];
+    // Widest as it lands, and gone from the top down.
+    const half = radiusOf(size) * (t < 0.2 ? 0.7 + t * 1.5 : 1 - (t - 0.2) * 0.9);
+    return [{
+      z: p.z,
+      draw() {
+        const foot = y + Math.round(radiusOf(size) * 0.3);
+        for (const [share, colour] of [[1, '#2350b8'], [0.74, '#4fa0ff'], [0.46, '#a8d8ff'], [0.22, '#ffffff']] as const) {
+          ctx.fillStyle = colour;
+          for (let row = camera.shakeY - 8; row < foot; row += 4) {
+            const lick = Math.sin(row / 9 + time * 0.9) * 3 * share;
+            const wide = Math.max(1, Math.round(half * share * (row > foot - 10 ? 1 - (row - foot + 10) / 26 : 1)));
+            ctx.fillRect(Math.round(x - wide + lick), row, wide * 2, 4);
+          }
+        }
+        glow(ctx, x, foot - 40, 90, '#4fa0ff', 0.5 * (1 - t));
+      },
+    }];
+  },
+};
+
+/** The road itself thrown up, in a ring that goes out. */
+const shock: PatchLook = {
+  ground({ frame: { ctx }, size, live, t, x, y }) {
+    if (!live) return;
+    const r = radiusOf(size);
+    const thick = size.is === 'ring' ? size.thick : 6;
+    for (const [back, colour, wide] of [[thick, '#5d5763', 2], [thick * 0.55, '#b8a898', 2], [0, '#fff0d8', 3]] as const) if (t < 0.85 || back) ring(ctx, x, y, r - back, r - back, colour, wide);
+  },
+  flames({ frame, p, size, live }) {
+    if (!live) return [];
+    const { ctx, camera } = frame;
+    const r = radiusOf(size);
+    return Array.from({ length: 18 }, (_, i) => (i / 18) * Math.PI * 2 + 0.17).flatMap((a, i) => {
+      const [at, z] = [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
+      if (z < 0 || z > ROAD.depth) return [];
+      const up = 5 + ((i * 7) % 6);
+      return [{ z, draw() {
+        const { x, y } = project(camera, at, 0, z);
+        ctx.fillStyle = '#8a7c78';
+        ctx.fillRect(x - 3, y - up, 6, up);
+        ctx.fillStyle = '#e8dccb';
+        ctx.fillRect(x - 2, y - up - 2, 4, 3);
+      } }];
+    });
+  },
+};
+
+/** Fire in a row right across the road. Before it is live, the strip it will burn is marked. */
+const wall: PatchLook = {
+  ground({ frame: { ctx, time }, size, live, t, x, y }) {
+    if (size.is !== 'strip') return;
+    const [left, top] = [Math.round(x - size.width / 2), Math.round(y - size.depth / 2)];
+    ctx.fillStyle = live ? 'rgba(79, 160, 255, 0.35)' : `rgba(79, 160, 255, ${(0.12 + 0.25 * t).toFixed(2)})`;
+    ctx.fillRect(left, top, Math.round(size.width), Math.round(size.depth));
+    if (live) return;
+    ctx.fillStyle = '#a8d8ff';
+    for (const edge of [left, left + Math.round(size.width) - 1]) for (let row = (time >> 1) % 8; row < size.depth; row += 8) ctx.fillRect(edge, top + row, 1, 4);
+    for (const edge of [top, top + Math.round(size.depth) - 1]) for (let at = (time >> 1) % 8; at < size.width; at += 8) ctx.fillRect(left + at, edge, 4, 1);
+  },
+  flames({ frame, p, size, live, t }) {
+    if (!live || size.is !== 'strip') return [];
+    const left = Math.min(1, (1 - t) * 6, t * 14 + 0.3);
+    const [from, to] = [Math.max(2, p.z - size.depth / 2), Math.min(ROAD.depth - 2, p.z + size.depth / 2)];
+    return Array.from({ length: Math.max(1, Math.round((to - from) / 9)) }, (_, i) => {
+      const z = from + i * 9;
+      return { z, draw: () => flameAt(frame, p.x + ((i * 5) % 7) - 3, z, (20 + ((i * 7) % 9)) * left, i * 13, 'blue') };
+    });
+  },
+};
+
+const looks: Record<string, PatchLook> = { flames, pillar, shock, wall };
+
+function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
+  const { x, y } = project(camera, at, 0, z);
+  if (x < -20 || x > VIEW.width + 20) return;
+  drawFlame(ctx, x, y, Math.max(3, high), time + turn, kind);
+}
+
+function see(frame: RoadFrame, p: Patch): { look: PatchLook; seen: Seen } | null {
+  const { look, lives } = patches.get(p.patch);
+  const live = livesNow(p);
+  const { x, y } = project(frame.camera, p.x, 0, p.z);
+  if (!looks[look] || (!live && p.step >= p.warns)) return null;
+  return { look: looks[look], seen: { frame, p, size: sizeNow(p), live, t: live ? (p.step - p.warns) / Math.max(1, lives) : p.step / Math.max(1, p.warns), x, y } };
+}
+
+/** All that lies on the road, under everybody, and nowhere but on the road. */
+export function drawGround(frame: RoadFrame): void {
+  const { ctx, state, camera } = frame;
+  if (!state.patches.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, NEAR_Y - ROAD.depth - 6 + camera.shakeY, VIEW.width, ROAD.depth + 18);
+  ctx.clip();
+  for (const p of state.patches) {
+    const each = see(frame, p);
+    each?.look.ground(each.seen);
+  }
+  ctx.restore();
+}
+
+export function flamesOf(frame: RoadFrame, p: Patch): Standing[] {
+  const each = see(frame, p);
+  return each?.look.flames?.(each.seen) ?? [];
+}

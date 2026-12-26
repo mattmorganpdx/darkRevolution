@@ -1,7 +1,7 @@
 import { TURNS } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
 import { VIEW } from '../../data/tuning';
-import { attackOf } from '../attack-clock';
+import { attackOf, doneAt } from '../attack-clock';
 import { elfOf, paceOf } from '../fighter';
 import type { Fighter, SimState } from '../types';
 import type { System } from '.';
@@ -14,7 +14,7 @@ const inSight = (state: SimState, f: Fighter): boolean => f.x >= state.stage.scr
 /** Winding up or striking: there is something of it still to be read, and to get out of the way of. */
 export function threatens(f: Fighter): boolean {
   const now = attackOf(f);
-  return f.action.kind === 'roar' || (!!now && now.at < Math.max(...now.def.spans.map((s) => s.to)));
+  return f.action.kind === 'roar' || (!!now && now.at < doneAt(now.def));
 }
 
 /**

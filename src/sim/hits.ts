@@ -1,13 +1,14 @@
 import { DAWNBURST } from '../data/classes/cleric';
+import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
 import { LENGTHS, POISE, PUSH } from '../data/tuning';
 import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
 import { attackOf } from './attack-clock';
-import { hurtBox, overlap, strikeBoxes } from './boxes';
-import { at, begin, bossShare, stagger } from './fighter';
+import { hurtBox, hurtBoxes, overlap, partBox, strikeBoxes } from './boxes';
+import { at, begin, bossShare, playerOf, stagger } from './fighter';
 import { holdOf } from './hold';
-import type { Fighter, Fit, Point, Side, World } from './types';
+import type { Fighter, Fit, PartState, Point, Side, World } from './types';
 
 /** Finds every blow that lands this step, then deals them all, so that two who strike at once both hit. */
 export function dealHits(world: World): void {
@@ -19,77 +20,148 @@ export function dealHits(world: World): void {
     for (const { blow, box, gives } of strikeBoxes(by)) {
       if (!now.def.through && action.struck.some((s) => s.blow === blow)) continue;
       const reached = world.state.fighters
-        .filter((f) => f.team !== by.team && isOpen(f) && !action.struck.some((s) => s.id === f.id && s.blow === blow) && overlap(box, hurtBox(f)))
+        .filter((f) => f.team !== by.team && isOpen(f) && !action.struck.some((s) => s.id === f.id && s.blow === blow))
+        .flatMap((f) => {
+          const places = hurtBoxes(f).filter((each) => overlap(box, each.box));
+          // One blow hits one place of a fighter, the one nearest to whoever strikes.
+          return places.length ? [{ f, part: places.length > 1 ? nearest(places, by.x) : places[0].part }] : [];
+        })
         // The nearest first, but a bone pile never takes a blow meant for somebody standing.
-        .sort((a, b) => Number(a.action.kind === 'pile') - Number(b.action.kind === 'pile') || Math.abs(a.x - by.x) - Math.abs(b.x - by.x));
-      for (const whom of now.def.through ? reached : reached.slice(0, 1)) {
+        .sort((a, b) => Number(a.f.action.kind === 'pile') - Number(b.f.action.kind === 'pile') || Math.abs(a.f.x - by.x) - Math.abs(b.f.x - by.x));
+      for (const { f: whom, part } of now.def.through ? reached : reached.slice(0, 1)) {
         action.struck.push({ id: whom.id, blow });
-        blows.push({ by, whom, def: { ...now.def, ...gives }, box });
+        const x = part === null ? whom.x : middleOf(whom, part);
+        blows.push({ by, whom, part, def: { ...now.def, ...gives }, weapon: by.weapon, box, dir: x === by.x ? by.facing : x > by.x ? 1 : -1 });
       }
     }
   }
-  for (const blow of blows) if (isOpen(blow.whom) && !ruleFor(blow.whom.action).struck?.(world, blow.whom, blow.whom.action, blow)) land(world, blow);
+  for (const blow of blows) deal(world, blow);
+}
+
+const middleOf = (f: Fighter, part: string): number => f.x + f.facing * f.parts.find((p) => p.id === part)!.x;
+
+function nearest(places: ReturnType<typeof hurtBoxes>, x: number): string | null {
+  const far = ({ box }: (typeof places)[number]) => Math.max(box.x0 - x, x - box.x1, 0);
+  return places.reduce((a, b) => (far(b) < far(a) ? b : a)).part;
+}
+
+/** The part a blow is on, if that has health of its own. */
+const ownPart = ({ whom, part }: Blow): PartState | undefined => whom.parts.find((p) => p.id === part && p.health !== null);
+
+/**
+ * Deals a blow, whatever it comes from. False if its target cannot be hit now. A guard, a bone pile or a ward decide for
+ * themselves what comes of it.
+ */
+export function deal(world: World, blow: Blow): boolean {
+  const { whom, def, by, dir } = blow;
+  if (!isOpen(whom)) return false;
+  const part = ownPart(blow);
+  if (part) hitPart(world, blow, part);
+  else if (whom.warded) world.emit({ type: 'turned', who: by?.id ?? null, whom: whom.id, attack: def.id, at: placeOf(blow), dir });
+  else if (!ruleFor(whom.action).struck?.(world, whom, whom.action, blow)) land(world, blow);
+  return true;
 }
 
 const middle = (a0: number, a1: number, b0: number, b1: number) => (Math.max(a0, b0) + Math.min(a1, b1)) / 2;
 
 /** Where on its target a blow lands. */
-export function placeOf({ whom, box }: Blow): Point {
-  const hurt = hurtBox(whom);
-  return { x: middle(box.x0, box.x1, hurt.x0, hurt.x1), y: middle(box.y0, box.y1, hurt.y0, hurt.y1), z: whom.z };
+export function placeOf({ whom, part, box }: Blow): Point {
+  const place = whom.parts.find((p) => p.id === part);
+  const hurt = place ? partBox(whom, place) : hurtBox(whom);
+  return { x: middle(box.x0, box.x1, hurt.x0, hurt.x1), y: middle(box.y0, box.y1, hurt.y0, hurt.y1), z: place ? (hurt.z0 + hurt.z1) / 2 : whom.z };
 }
 
-/** The way a blow pushes. */
-export const dirOf = ({ by, whom }: Blow): Side => (whom.x === by.x ? by.facing : whom.x > by.x ? 1 : -1);
-
 /** What a blow takes from its target, by its kind, by a Dawnburst's glow, and by how open the target is. */
-export function harmOf({ by, whom, def }: Blow): { harm: number; fit: Fit } {
+export function harmOf({ difficulty }: World, { by, whom, part, def }: Blow): { harm: number; fit: Fit } {
   const target = fighters.get(whom.def);
-  const times = target.takes[def.kind] ?? 1;
-  const glow = by.glow > 0 && target.leavesPile ? DAWNBURST.glow.harm : 1;
+  const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
+  const glow = by && by.glow > 0 && target.leavesPile ? DAWNBURST.glow.harm : 1;
   const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
-  return { harm: Math.round(def.harm * times * glow * open), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
+  const hard = whom.team === 'elves' ? difficulty.enemyHarm : 1;
+  return { harm: Math.round(def.harm * times * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
-export function takeHarm({ emit }: World, blow: Blow, harm: number): boolean {
-  const { by, whom, def } = blow;
+export function takeHarm({ state, emit }: World, blow: Pick<Blow, 'by' | 'whom' | 'def' | 'dir'>, harm: number): boolean {
+  const { by, whom, def, dir } = blow;
   whom.health = Math.max(0, whom.health - harm);
   if (whom.health > 0) return false;
-  push(whom, blow);
+  push(blow);
+  whom.burn = null;
   begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls?.steps ?? LENGTHS.dead });
-  emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by.id, kind: def.kind, at: at(whom), dir: dirOf(blow) });
+  emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by?.id ?? null, kind: def.kind, forGood: def.kind === 'crush' || !!def.forGood, at: at(whom), dir });
+  const slot = state.players[playerOf(state, by?.id ?? null)];
+  if (slot && def.feeds) slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + def.feeds);
   return true;
 }
 
 /** `slide` slows it before each move, so in all it comes to `knockback`. */
-function push(whom: Fighter, blow: Blow): void {
+function push({ whom, def, dir }: Pick<Blow, 'whom' | 'def' | 'dir'>): void {
   if (fighters.get(whom.def).steady) return;
-  whom.vx = (dirOf(blow) * blow.def.knockback * (1 - PUSH.friction)) / PUSH.friction;
+  whom.vx = (dir * def.knockback * (1 - PUSH.friction)) / PUSH.friction;
+}
+
+const hitOf = ({ by, whom, part, def, weapon, dir }: Blow, more: { fit: Fit; harm: number; hold: number; knocksDown: boolean; fells: boolean; at: Point }) =>
+  ({ type: 'hit', who: by?.id ?? null, whom: whom.id, part, attack: def.id, weapon, kind: def.kind, dir, ...more }) as const;
+
+/** A part wears down by itself. It has no poise, and what it is part of takes no harm. */
+function hitPart(world: World, blow: Blow, part: PartState): void {
+  const { state, emit } = world;
+  const { harm, fit } = harmOf(world, blow);
+  const hold = holdOf(blow.def, fit, false);
+  state.hold = Math.max(state.hold, hold);
+  part.health = Math.max(0, part.health! - harm);
+  const place = placeOf(blow);
+  emit(hitOf(blow, { fit, harm, hold, knocksDown: false, fells: false, at: place }));
+  if (part.health > 0) return;
+  part.there = false;
+  emit({ type: 'partBroken', who: blow.whom.id, part: part.id, at: place });
 }
 
 function land(world: World, blow: Blow): void {
   const { state, emit } = world;
   const { by, whom, def } = blow;
   const target = fighters.get(whom.def);
-  const { harm, fit } = harmOf(blow);
+  const { harm, fit } = harmOf(world, blow);
   const staggers = whom.action.kind === 'stagger';
   // A boss has more poise for a second player, as he has more health.
   if (!staggers) whom.poise -= def.poiseHarm / (target.boss ? bossShare(state) : 1);
-  whom.shaken = POISE.rest;
-  const breaks = staggers || whom.poise <= 0;
+  // What only burns leaves poise alone.
+  if (def.poiseHarm > 0) whom.shaken = POISE.rest;
+  const breaks = def.poiseHarm > 0 && (staggers || whom.poise <= 0);
   const falls = def.knocksDown && breaks && !target.steady;
   const fells = harm >= whom.health;
   const hold = holdOf(def, fit, fells);
   state.hold = Math.max(state.hold, hold);
-  emit({ type: 'hit', who: by.id, whom: whom.id, attack: def.id, weapon: by.weapon, kind: def.kind, fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow), dir: dirOf(blow) });
+  emit(hitOf(blow, { fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow) }));
 
-  if (takeHarm(world, blow, harm) || !breaks) return;
-  push(whom, blow);
+  if (takeHarm(world, blow, harm)) return;
+  if (def.burns) whom.burn = { ...def.burns, by: by?.id ?? null };
+  if (!breaks) return;
+  push(blow);
   if (falls) {
     whom.vy = PUSH.lift;
     whom.poise = target.poise;
     begin(whom, { kind: 'down', step: 0, length: LENGTHS.down });
     emit({ type: 'knockedDown', who: whom.id, at: at(whom) });
   } else if (!staggers) stagger(world, whom);
+}
+
+/** The way from a place to somebody, or the way it goes if they stand on it. */
+export const awayFrom = (x: number, whom: Point, otherwise: Side): Side => (whom.x === x ? otherwise : whom.x > x ? 1 : -1);
+
+/** Takes what burning takes from everybody who burns. */
+export function burnOn(world: World): void {
+  for (const f of world.state.fighters) {
+    const { burn } = f;
+    if (!burn) continue;
+    burn.steps--;
+    if (burn.steps % burn.every === 0 && isOpen(f) && !f.warded) {
+      const by = world.state.fighters.find((each) => each.id === burn.by) ?? null;
+      world.emit({ type: 'burned', who: f.id, harm: burn.harm, at: at(f) });
+      // Whoever burns away falls where they stand.
+      if (f.action.kind !== 'pile') takeHarm(world, { by, whom: f, dir: f.facing === 1 ? -1 : 1, def: { id: 'burn', harm: burn.harm, kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: false, hold: 0 } }, burn.harm);
+    }
+    if (burn.steps <= 0) f.burn = null;
+  }
 }

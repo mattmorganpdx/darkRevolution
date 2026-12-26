@@ -2,6 +2,7 @@
 import type { Options } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
+import type { Gifts } from '../data/gifts';
 import { COMBO, ROAD, VIEW } from '../data/tuning';
 import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
@@ -82,7 +83,7 @@ export function createHud() {
           banners.show('SPARKS RECLAIMED', METALS.ember);
           break;
         case 'died':
-          if (fighters.get(event.def).boss) banners.show('TYRANT FALLEN');
+          if (fighters.get(event.def).boss && fighters.get(event.def).epitaph !== null) banners.show(fighters.get(event.def).epitaph ?? 'TYRANT FALLEN');
           break;
         case 'allFell':
         case 'returnedToBeacon':
@@ -171,7 +172,7 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
   bar(ctx, from(inner, BARS.faith), 29, BARS.faith, read.faith, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : FAITH, back: '#2b2320', flip });
   for (let i = 0; i < Math.max(3, read.flasks); i++) drawFlask(ctx, from(inner + BARS.stamina + 4 + i * 7, 6), 24, i < read.flasks);
 
-  drawWeapons(game, ctx, player, read.weapons, from);
+  drawWeapons(game, ctx, player, read.weapons, read.gifts, from);
 
   // One thing at a time to press, the most pressing first.
   const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
@@ -194,7 +195,7 @@ function holdsBack(state: SimState, player: number): boolean {
   return !state.stage.locked && !!me && !!other && isAlive(other) && other.x - me.x > VIEW.width - 2 * ROAD.margin - 12;
 }
 
-function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], from: (x: number, width: number) => number): void {
+function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], gifts: Gifts, from: (x: number, width: number) => number): void {
   const { large, small } = WEAPON_SIZE;
   const top = 37;
   const slot = (x: number, width: number, height: number, edge: string, y: number) => {
@@ -205,7 +206,7 @@ function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: stri
   };
   const wide = large.width + 6;
   slot(from(0, wide), wide, large.height, PALETTE.gold, top);
-  drawWeapon(ctx, hand, from(0, wide) + 3, top - 1, 'large');
+  drawWeapon(ctx, hand, from(0, wide) + 3, top - 1, 'large', { gifts: gifts[hand] });
   // The next one, with the key that brings it, then the one after.
   rest.forEach((weapon, i) => {
     const next = i === 0;
@@ -214,7 +215,7 @@ function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: stri
     const width = small.width + 4;
     const at = wide + 3 + (next ? 0 : width + key + 6);
     slot(from(at, width), width, small.height + 2, next ? PALETTE.mist : '#3a3541', top + 4);
-    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', { dull: !next });
+    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', { dull: !next, gifts: gifts[weapon] });
     if (next) drawKey(ctx, label, from(at + width + 2, key), top + 5);
   });
 }

@@ -1,4 +1,5 @@
 // What flies when something happens: a line for each kind of thing.
+import { patches } from '../../data/patches';
 import { attacks } from '../../data/attacks';
 import { matterOf, sizeOf } from '../../data/blows';
 import { fighters } from '../../data/fighters';
@@ -77,6 +78,27 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'guarded':
         spray(e.at, e.dir === 1 ? -1 : 1, { kind: 'spark', count: 14, speed: [1.6, 4.2], up: 35, spread: 55, life: [10, 24], size: [1, 1.8] });
         break;
+      case 'turned':
+        spray(e.at, e.dir === 1 ? -1 : 1, { kind: 'spark', count: 6, speed: [1.2, 3], up: 40, spread: 50, life: [8, 16] });
+        break;
+      case 'burned':
+        rise(e.at, 'ember', 5, 7, 30);
+        break;
+      case 'missileEnded':
+        if (e.how !== 'hit') spray(e.at, luck.chance(0.5) ? 1 : -1, { kind: e.missile === 'gob' ? 'ember' : 'wood', count: 5, speed: [0.8, 2.2], up: 70, spread: 60, life: [16, 30] });
+        break;
+      case 'patchLit':
+        if (patches.get(e.patch).kind === 'fire') rise(e.at, 'ember', 8, 12, 20);
+        else puff(e.at, 16, 2.6, [2, 4]);
+        break;
+      case 'rammed':
+        spray(e.at, -e.dir, { kind: 'dirt', count: e.broken ? 40 : 18, speed: [1, 4], up: 50, spread: 50, life: [26, 56], size: [1.4, e.broken ? 5 : 3], wide: 8 });
+        puff({ ...e.at, y: 0 }, 16, 2.4, [2.5, 5]);
+        break;
+      case 'partBroken':
+        spray(e.at, 1, { kind: 'spark', count: 24, speed: [1.5, 4.5], up: 90, spread: 80, life: [14, 34] });
+        puff(e.at, 12, 2, [2.5, 5]);
+        break;
       case 'died':
         if (madeOf(e.who) === 'bone') bones({ ...e.at, y: e.at.y + 24 }, e.dir, e.kind === 'crush' ? 20 : 12, e.kind === 'crush' ? 4 : 3);
         else puff(e.at, 10, 1.6, [2.5, 4.5]);
@@ -107,7 +129,7 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         break;
       case 'thingBroken': {
         const count = e.thing === 'cart' ? 34 : 16;
-        spray({ ...e.at, y: 12 }, 1, { kind: 'wood', count, speed: [1, 3.6], up: 90, spread: 75, life: [36, 70], size: [2, 5], wide: count / 3 });
+        spray({ ...e.at, y: 12 }, 1, { kind: e.thing === 'stone' ? 'dirt' : 'wood', count, speed: [1, 3.6], up: 90, spread: 75, life: [36, 70], size: [2, 5], wide: count / 3 });
         puff(e.at, 10, 1.5, [2, 4]);
         break;
       }

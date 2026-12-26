@@ -1,4 +1,6 @@
-import type { Device, MenuInput, Options, Phase, PromptAction, SaveData, SavedRun, Tally, UiEvent } from '../core/types';
+import type { Gifts } from '../data/gifts';
+import type { GiftDef, StageDef } from '../data/types';
+import type { Device, InputFrame, Journey, MenuInput, Options, Phase, PromptAction, SaveData, SavedRun, Tally, UiEvent } from '../core/types';
 import type { Ctx } from '../render/types';
 import type { PlayerSetup, SimState } from '../sim/types';
 import type { Results } from './readout';
@@ -15,6 +17,8 @@ export interface Draft {
   before: { steps: number; tallies: Tally[] };
   /** By player. Null for one who is not there. */
   players: Array<PlayerSetup | null>;
+  /** A new game, that begins a new journey. Otherwise it goes on with the one there is. */
+  fresh: boolean;
 }
 
 /** What a screen can see and do. `src/game.ts` is behind it. */
@@ -27,10 +31,34 @@ export interface Game {
   readonly state: SimState | null;
   /** Readies the draft for a new game, from the start of the road. */
   draftNew(players: 1 | 2): void;
-  /** What Continue would go on from, if there is anything and the road still has it. */
+  /** How far they have come through the whole game, or null before the first. Read only. */
+  readonly journey: Readonly<Journey> | null;
+  /** The stage to go on to after what is finished, `wheel` if the road begins again, or null if the rest is not made yet. */
+  readonly next: string | 'wheel' | null;
+  /** The stages that can be chosen, and all that are offered. */
+  readonly reached: readonly string[];
+  readonly offered: readonly StageDef[];
+  /** Whether Continue has anywhere to go. */
+  readonly canContinue: boolean;
+  /** What Continue would go on from, if there is a Beacon and the road still has it. */
   readonly savedRun: SavedRun | null;
-  /** Readies the draft to go on from there. */
+  /** Readies the draft to go on: from that Beacon, or else with the next stage. */
   draftSaved(): void;
+  /** Readies the draft for a stage from its start, with the gifts there are and whoever plays now. */
+  draftStage(stage: string, difficulty?: string): void;
+  /** The same for the next stage. Turns the wheel, if it is time. */
+  draftNext(): void;
+  /** Goes to the stage in the draft, by way of the gifts that are still to be given. */
+  setOut(): void;
+  /** What a player has to give to a weapon now, if anything, and which can take it. */
+  owed(player: number): { gift: GiftDef; weapons: readonly string[] } | null;
+  /** What a player's weapons hold. */
+  giftsOf(player: number): Gifts;
+  give(player: number, weapon: string): void;
+  /** On from the gifts, once nobody has any to give. */
+  leaveGifts(): void;
+  /** What each player holds down. Once a step, by a screen that has to know who pressed. */
+  held(): readonly InputFrame[];
   /** Begins the stage in the draft and goes there. */
   startStage(): void;
   /** One step of the sim, with what the players hold. The stage's screen calls it. */

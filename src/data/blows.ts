@@ -10,7 +10,7 @@ export const matterOf = (def: Pick<FighterDef, 'id' | 'leavesPile'>): Matter => 
 const LARGEST = { harm: 34, windup: 62 };
 
 /** How large an attack is, 0 to 1, from its harm and its wind-up. A new enemy's or a boss's needs no line anywhere. */
-export function sizeOf({ harm, windup, knocksDown }: Pick<AttackDef, 'harm' | 'windup' | 'knocksDown'>): number {
+export function sizeOf({ harm, windup = 0, knocksDown }: Pick<AttackDef, 'harm' | 'knocksDown'> & { windup?: number }): number {
   return Math.min(1, (Math.min(1.2, harm / LARGEST.harm) + Math.min(1.2, windup / LARGEST.windup)) / 2 + (knocksDown ? 0.12 : 0));
 }
 

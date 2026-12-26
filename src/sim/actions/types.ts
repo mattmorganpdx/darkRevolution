@@ -1,14 +1,21 @@
-import type { AttackDef } from '../../data/types';
+import type { StrikeDef } from '../../data/types';
 import type { WorldBox } from '../boxes';
-import type { Action, ActionKind, Fighter, Intent, World } from '../types';
+import type { Action, ActionKind, Fighter, Intent, Side, Thing, World } from '../types';
 
-/** An attack that has reached somebody. */
+/** Something that has reached somebody: an attack, a thing that flies, ground that harms. */
 export interface Blow {
-  by: Fighter;
+  /** Null if nobody dealt it, or whoever threw or laid it is gone. */
+  by: Fighter | null;
   whom: Fighter;
-  /** With what its span `gives` put in. */
-  def: AttackDef;
+  /** Which of its parts, or null for its body. */
+  part: string | null;
+  /** With what its span `gives` put in. The id is of the attack, the missile or the patch. */
+  def: StrikeDef & { id: string };
+  /** The weapon it was dealt with, if it was one. */
+  weapon: string | null;
   box: WorldBox;
+  /** The way it pushes. */
+  dir: Side;
 }
 
 /** The rules of one kind of action. */
@@ -26,6 +33,8 @@ export interface ActionRule<K extends ActionKind = ActionKind> {
    * as on anybody. `takeHarm` in `../hits.ts` and `stagger` in `../fighter.ts` are there for it to use.
    */
   struck?(world: World, f: Fighter, action: Extract<Action, { kind: K }>, blow: Blow): boolean;
+  /** A rock (`ThingDef.solid`) has just stopped it on its way along the road. Told every step that it does. */
+  blocked?(world: World, f: Fighter, action: Extract<Action, { kind: K }>, rock: Thing): void;
   /** Whether it may be left for anything the fighter wants to do. */
   free(f: Fighter, action: Extract<Action, { kind: K }>): boolean;
 }

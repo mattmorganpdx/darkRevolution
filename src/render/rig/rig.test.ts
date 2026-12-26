@@ -181,7 +181,7 @@ describe.each(rigs.all.map((r) => [r.id, r] as const))('the rig %s', (id, rig) =
     // Something nobody has told the rig about.
     [{ kind: 'juggle', step: 4 } as unknown as Action],
     ...lasting.map((a): [Action] => [a]),
-    ...own.flatMap(({ a, weapon, by }) => [0, a.windup, a.spans[0].to, a.steps - 1].map((step): [Action, Partial<Fighter>?] => [inAttack(a, step, by), weapon ? { weapon } : {}])),
+    ...own.flatMap(({ a, weapon, by }) => [0, a.windup, a.spans[0]?.to ?? a.windup + 1, a.steps - 1].map((step): [Action, Partial<Fighter>?] => [inAttack(a, step, by), weapon ? { weapon } : {}])),
   ];
   const plate = createPlate();
   const drawn = () => {

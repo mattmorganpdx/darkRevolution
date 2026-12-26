@@ -1,14 +1,17 @@
 import { attacks } from '../data/attacks';
 import { BOSS } from '../data/crowd';
 import { fighters } from '../data/fighters';
+import { windupOf } from '../data/revolutions';
 import { LENGTHS, PLAYERS } from '../data/tuning';
-import type { Action, Fighter, Point, Side, SimState, Team, World } from './types';
+import type { AttackDef, PartDef } from '../data/types';
+import type { Action, Fighter, PartState, Point, Side, SimState, Team, World } from './types';
 
 /** Puts a new fighter on the road. It is in `state.fighters` when this returns. */
 export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: string, team: Team, place: Partial<Point> & { facing?: Side }): Fighter {
   const { state, difficulty } = world;
   const from = fighters.get(def);
-  const health = team === 'crown' ? Math.round(from.health * (from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth)) : from.health;
+  const tough = from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth;
+  const health = team === 'crown' ? Math.round(from.health * tough) : from.health;
   const fighter: Fighter = {
     id: state.nextId++,
     def,
@@ -26,6 +29,10 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     weapon: from.weapons[0] ?? null,
     chain: null,
     glow: 0,
+    rolled: 0,
+    warded: from.warded ?? false,
+    parts: (from.parts ?? []).map((p) => partOf(p, team === 'crown' ? tough : 1)),
+    burn: null,
     waiting: null,
     mind: from.mind,
     target: null,
@@ -39,6 +46,11 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
   return fighter;
 }
 
+const partOf = ({ id, x, y, z, health, away }: PartDef, tough: number): PartState => {
+  const own = health === undefined ? 0 : Math.round(health * tough);
+  return { id, x, y, z, there: !away, health: own || null, maxHealth: own, left: null };
+};
+
 /** How many times its own health a boss has against as many as are playing. */
 export const bossShare = (state: SimState): number => 1 + BOSS.perPlayer * Math.max(0, state.players.filter((p) => p.joined).length - 1);
 
@@ -49,6 +61,10 @@ export function resizeBosses(state: SimState, before: number): void {
     if (!fighters.get(f.def).boss || f.health <= 0) continue;
     f.maxHealth = Math.round(f.maxHealth * times);
     f.health = Math.max(1, Math.round(f.health * times));
+    for (const p of f.parts) {
+      p.maxHealth = Math.round(p.maxHealth * times);
+      if (p.health) p.health = Math.max(1, Math.round(p.health * times));
+    }
   }
 }
 
@@ -63,10 +79,19 @@ const EVEN = { speed: 1, windup: 1, rest: 1 };
 /** What a boss's phase makes of its speed, its wind-ups and its rest. 1 for everybody else. */
 export const paceOf = (f: Fighter): typeof EVEN => fighters.get(f.def).phases?.[f.phase - 2] ?? EVEN;
 
+/** No Revolution makes it shorter than can be read; a boss's own later phases may. */
+const windupFor = ({ difficulty, state }: World, def: AttackDef, f: Fighter): number => {
+  const steps = def.windup * paceOf(f).windup;
+  return state.revolution > 1 ? windupOf(steps, difficulty.enemyWindup) : Math.round(steps * difficulty.enemyWindup);
+};
+
 export function beginAttack(world: World, f: Fighter, id: string, by: Extract<Action, { kind: 'attack' }>['by'], link = 0): void {
   const def = attacks.get(id);
-  const windup = f.team === 'crown' ? Math.round(def.windup * world.difficulty.enemyWindup * paceOf(f).windup) : def.windup;
+  const windup = f.team === 'crown' ? windupFor(world, def, f) : def.windup;
   begin(f, { kind: 'attack', step: 0, attack: id, by, link, windup, struck: [] });
+  const gifts = f.weapon ? world.state.players[playerOf(world.state, f.id)]?.gifts[f.weapon] : undefined;
+  if (gifts?.length) Object.assign(f.action, { gifts: [...gifts], rolled: f.rolled > 0 });
+  f.rolled = 0;
   world.emit({ type: 'attackStarted', who: f.id, def: f.def, attack: id, weapon: f.weapon, windup, at: at(f) });
 }
 

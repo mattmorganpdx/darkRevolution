@@ -1,5 +1,6 @@
 // The weapons. The stars of the game (GDD §1): larger than life, each a real shape, in the brightest metal on the road.
 // Drawn in pixels along the weapon (`u`, from the main grip) and across it (`v`, on the side of its edge).
+import { gifts as giftDefs } from '../../data/gifts';
 import type { Vec } from '../pixels';
 import { ink, shade, type Ink, type Plate } from './plate';
 import { onWeapon, type Held } from './body';
@@ -45,6 +46,26 @@ const all = (colour: string): Metals => {
 };
 const FLASH = all('#fff6d8');
 const HOLY: Metals = { ...BRIGHT, steel: ink('#f3dc9a', { light: '#fff3cf', dark: '#d1a856', rim: '#ffffff' }), edge: ink('#fff8e2'), groove: ink('#c0903a'), shadow: ink('#dcb766'), iron: ink('#d9b870', { light: '#f5dda0', dark: '#a37d3c', rim: '#fff3cf' }) };
+
+/** A weapon with gifts shows their colours: the newest along its edges, the oldest cut into it. */
+const colours = new Map<string, Metals>();
+function giftedMetals(gifts: readonly string[]): Metals {
+  const key = gifts.join();
+  const known = colours.get(key);
+  if (known) return known;
+  const [first, last] = [giftDefs.get(gifts[0]).colour, giftDefs.get(gifts.at(-1)!).colour];
+  const cut = ink(first);
+  const made: Metals = {
+    ...BRIGHT,
+    steel: ink('#b9c6d2', { light: shade(last, 1.15), dark: '#8796a6', rim: last }),
+    edge: ink(shade(last, 1.2)),
+    groove: cut,
+    brass: ink(first, { light: shade(first, 1.25), dark: shade(first, 0.6), rim: shade(first, 1.4) }),
+    iron: ink('#7d8a9a', { light: last, dark: '#535d6b', rim: last }),
+  };
+  colours.set(key, made);
+  return made;
+}
 
 export type Sheen = 'bright' | 'dull' | 'flash' | 'holy';
 const SHEENS: Record<Sheen, Metals> = { bright: BRIGHT, dull: DULL, flash: FLASH, holy: HOLY };
@@ -220,6 +241,6 @@ export const tollAxe: WeaponArt = {
 
 export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe };
 
-export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright'): void {
-  art.paint(plate, (u, v) => onWeapon(held, u, v), SHEENS[sheen]);
+export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright', gifts: readonly string[] = []): void {
+  art.paint(plate, (u, v) => onWeapon(held, u, v), sheen === 'bright' && gifts.length ? giftedMetals(gifts) : SHEENS[sheen]);
 }

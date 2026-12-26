@@ -111,7 +111,25 @@ const menu: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, menu };
+// ---- A stage whose music is not written yet: wind, and a low string now and then.
+
+const quiet: Track = {
+  id: 'quiet',
+  write(bar, _, luck) {
+    const long = 5;
+    const notes: Note[] = [
+      { voice: 'noise', at: 0, length: long * 1.2, level: 0.05, attack: 2, held: 1.6, filter: { type: 'bandpass', hz: 320, to: 460, q: 1.4 }, wet: 0.5 },
+      drone(bar % 2 ? 'C2' : 'D2', long * 1.2, 0.16),
+    ];
+    if (luck() < 0.5) notes.push(...pluck(pitch(bar % 2 ? 'G2' : 'A2'), 1.5, 0.12));
+    return { notes, seconds: long };
+  },
+};
+
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, menu, quiet };
+
+/** By the id a stage or an encounter gives. */
+const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));
 
 export interface Wanted {
   track: Track | null;
@@ -121,14 +139,14 @@ export interface Wanted {
 
 /** What ought to be playing. `bossFell` is whether the boss of this encounter has fallen. */
 export function wantedMusic(phase: Phase, state: SimState | null, bossFell: boolean): Wanted {
-  if (!state || phase === 'results') return { track: TRACKS.menu, level: 1 };
+  if (!state || phase === 'results' || phase === 'gift') return { track: TRACKS.menu, level: 1 };
   if (phase === 'fallen') return { track: null, level: 1 };
   const stage = stages.get(state.stage.id);
   const level = phase === 'stage' ? 1 : 0.35;
   const here = stage.encounters.find((e) => e.id === state.stage.encounter?.id);
-  if (here?.boss && !bossFell) return { track: TRACKS.boss, level };
+  if (here?.boss && !bossFell) return { track: trackOf(here.music ?? 'boss', boss), level };
   // Quiet once the boss has fallen: the last word has been said.
   const over = stage.encounters.some((e) => e.boss && state.stage.cleared.includes(e.id));
   if (bossFell || over) return { track: null, level };
-  return { track: TRACKS[stage.music] ?? null, level };
+  return { track: trackOf(stage.music, quiet), level };
 }

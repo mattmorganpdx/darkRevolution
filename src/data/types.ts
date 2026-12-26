@@ -2,7 +2,7 @@
 // x runs along the road to the right, z across it away from the viewer, y up from the ground.
 import type { Button } from '../core/types';
 
-export const HARM_KINDS = ['cut', 'crush', 'pierce'] as const;
+export const HARM_KINDS = ['cut', 'crush', 'pierce', 'fire'] as const;
 export type HarmKind = (typeof HARM_KINDS)[number];
 
 /** Where a blow lands, from the feet of whoever strikes. `x0` may be negative, to reach behind. */
@@ -25,6 +25,8 @@ export interface StrikeSpan {
   blow?: number;
   /** Where this span differs from the rest of the attack: the shaken ground around a hammer blow. */
   gives?: Partial<Pick<AttackDef, 'harm' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
+  /** For a fighter with `parts`: the box is measured from this one, and not from the feet. Hits only while it is there. */
+  part?: string;
 }
 
 /** Steps during which the attack carries the fighter forward, as in `StrikeSpan`. Backward if the speed is negative. */
@@ -35,21 +37,52 @@ export interface AttackMove {
   speed: number;
 }
 
-export interface AttackDef {
-  /** Unique among all attacks: `sword.light1`, `knifer.cuts`. */
-  id: string;
-  /** From the first step to the last. */
+/** Harm that goes on after a hit, `harm` every so many steps for `steps` in all. It never interrupts anybody. */
+export interface BurnDef {
+  harm: number;
+  every: number;
   steps: number;
-  /** Steps before it can hit. The same as the first span's `from`. A difficulty can stretch it; everything else keeps its length. */
-  windup: number;
-  spans: StrikeSpan[];
+}
+
+/** What a blow does to whoever it reaches, whatever deals it: a weapon, something in the air (`MissileDef`), the ground (`PatchDef`). */
+export interface StrikeDef {
   harm: number;
   kind: HarmKind;
+  /** 0 never interrupts. */
   poiseHarm: number;
   /** How far it pushes somebody whose poise it breaks, in pixels. */
   knockback: number;
   /** Knocks down somebody whose poise it breaks, or who staggers already. */
   knocksDown: boolean;
+  /** Steps the whole game holds still when it hits. */
+  hold: number;
+  /** No guard stops it. */
+  breaksGuard?: boolean;
+  /** Sets whoever it hits burning. */
+  burns?: BurnDef;
+  /** One it fells leaves a pile that never rises by itself. A crushing blow does that anyway. */
+  forGood?: boolean;
+  /** Faith for the player who fells somebody with it. */
+  feeds?: number;
+}
+
+/**
+ * Something an attack makes at step `at`: a thing that flies (id in `src/data/missiles`) or a patch of ground that harms
+ * (id in `src/data/patches`). `x` is forward from the feet, `y` up, `z` across the road. With `aims: 'target'` a missile
+ * is thrown so as to come down where the target stands now, and a patch is laid there, `x` and `z` from it.
+ */
+export type MakeDef = { at: number; x: number; z?: number; aims?: 'target' } & ({ missile: string; y: number } | { patch: string });
+
+export interface AttackDef extends StrikeDef {
+  /** Unique among all attacks: `sword.light1`, `knifer.cuts`. */
+  id: string;
+  /** From the first step to the last. */
+  steps: number;
+  /** Steps before it can hit. The same as the first span's `from`, or the first `at` of what it makes if that is sooner. A difficulty can stretch it; everything else keeps its length. */
+  windup: number;
+  /** May be empty for an attack that only `makes` something. */
+  spans: StrikeSpan[];
+  makes?: MakeDef[];
   /** Hits everything in the box. Otherwise each blow hits only the nearest. */
   through: boolean;
   stamina: number;
@@ -58,12 +91,77 @@ export interface AttackDef {
   passes?: boolean;
   /** A charge: when there is no more road in front of it, it goes straight on to what follows its moves. */
   charges?: boolean;
+  /** What a charge does when it runs into a rock: goes on to what follows its moves, as at the end of the road, or staggers. `stops` if left out. */
+  onRock?: 'stops' | 'staggers';
+  /** Knocks things that fly out of the air, if they are `clearable`. */
+  clears?: boolean;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
   /** The pose to draw: an id for `src/render/rig`. */
   pose: string;
-  /** Steps the whole game holds still when it hits. */
-  hold: number;
+}
+
+// ---- Things that fly, ground that harms
+
+/** An arrow, a gob of fire, a thrown lance. Hits whoever is not on the side of whoever threw it, and is over then. */
+export interface MissileDef extends StrikeDef {
+  id: string;
+  /** Of the box that hits, all round its middle. */
+  size: { width: number; height: number; depth: number };
+  /** Pixels a step along the road. For one thrown at a target that `falls`, the most. */
+  speed: number;
+  /** Up, as it is thrown, and what it loses of that each step. Left out, it flies level. */
+  rises?: number;
+  falls?: number;
+  /** Goes on through whoever it hits. */
+  through?: boolean;
+  /** An attack that `clears` can knock it down. */
+  clearable?: boolean;
+  /** Id of a patch it leaves where it ends, unless it was knocked down. */
+  leaves?: string;
+  /** Steps before it is gone anyway. */
+  lasts: number;
+  /** Id in `src/render/props/missiles.ts`. */
+  look: string;
+}
+
+/**
+ * The shape of a patch on the road. `spot` is round, `strip` a box, `ring` only the edge of a round, `thick` inwards.
+ * Across the road counts the same as along it.
+ */
+export type PatchShape = { is: 'spot'; radius: number } | { is: 'strip'; width: number; depth: number } | { is: 'ring'; radius: number; thick: number };
+
+/** Ground that harms: a burning patch, a pillar of fire from the sky, a shock ring. First it only warns, then it is live, then gone. */
+export interface PatchDef extends StrikeDef {
+  id: string;
+  shape: PatchShape;
+  /** Steps it is drawn before it does harm. Longer on Squire, as wind-ups are, if it can harm players. */
+  warns: number;
+  /** Steps it does harm. 0 for one that is only a warning. */
+  lives: number;
+  /** Steps between two harms to the same fighter who stays in it. Left out, it harms each only once. */
+  every?: number;
+  harms: 'players' | 'enemies' | 'both';
+  /** Pixels a step while it is live: its radius, or half its width. */
+  grows?: number;
+  /** Pixels a step while it is live, the way it was laid. */
+  moves?: number;
+  /** Id in `src/render/props/patches.ts`. */
+  look: string;
+}
+
+/** A patch the road itself lays again and again: a vent in the floor, fire that falls from the sky. */
+export interface HazardPlace {
+  patch: string;
+  /** Steps from one to the next, and before the first. */
+  every: number;
+  first?: number;
+  /** Where. Laid only while it is in sight. Left out, it is anywhere on the screen, or with `seeks` where a player stands. */
+  x?: number;
+  z?: number;
+  seeks?: boolean;
+  /** Only while the left edge of the screen is between these. */
+  between?: readonly [from: number, to: number];
 }
 
 export interface WeaponDef {
@@ -74,6 +172,27 @@ export interface WeaponDef {
   light: AttackDef[];
   heavy: AttackDef;
   swapStrike: AttackDef;
+}
+
+/**
+ * A place of its own to hit, on a fighter made of parts: a giant's foot, a king's rein. Any size. Where it is and whether
+ * it is there now is in `Fighter.parts`, for the boss's own rules to change (`src/sim/parts.ts`).
+ */
+export interface PartDef {
+  id: string;
+  /** From the fighter's place: forward, up to its lowest edge, and across the road to its middle. */
+  x: number;
+  y: number;
+  z: number;
+  size: { width: number; height: number; depth: number };
+  /** Its own health, and `partBroken` when that is gone. Left out, a hit on it is a hit on the fighter. */
+  health?: number;
+  /** As for the fighter, if it differs. */
+  takes?: Partial<Record<HarmKind, number>>;
+  /** Not there when the fight begins. */
+  away?: boolean;
+  /** When it is broken this other part comes for so many steps. Then that goes, and this one is whole again. */
+  brings?: { part: string; steps: number };
 }
 
 export interface FighterDef {
@@ -112,6 +231,15 @@ export interface FighterDef {
   leavesPile?: boolean;
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
+  /** Nothing hurts it from the start: sets `Fighter.warded`, which its own rules may take away and give back. */
+  warded?: boolean;
+  /** Places to hit besides its body, or instead of it if it is `bodiless`: then `size` is only how much room it takes. */
+  parts?: PartDef[];
+  bodiless?: boolean;
+  /** For a boss: which parts its two bars show, by id, while any of those is there. Left out, or with none there, its own health and poise. */
+  bars?: { health?: string[]; poise?: string[] };
+  /** For a boss: the large words when it falls. TYRANT FALLEN if left out, and none if null. */
+  epitaph?: string | null;
   /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. */
   roar?: { steps: number; at: number; radius: number; push: number };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
@@ -148,6 +276,10 @@ export interface DifficultyDef {
   bossHealth: number;
   /** Multiplies enemies' wind-ups. */
   enemyWindup: number;
+  /** Multiplies the harm done to players, whatever does it. */
+  enemyHarm: number;
+  /** Rocks that can break do. */
+  rocksBreak: boolean;
   /** Multiplies a boss's rest between attacks. */
   bossRest: number;
   /** Enemies that may be attacking one player at once. */
@@ -185,6 +317,8 @@ export interface EncounterDef {
   waves: Wave[];
   /** Fighter id of a boss in it. */
   boss?: string;
+  /** Id of the music while it lasts, for one with a boss. `boss` if left out. */
+  music?: string;
   /** Enemies that may attack one player at once here, where the difficulty would allow more: for the first fights. */
   attackers?: number;
   /** On a difficulty where bone piles stay down, how many knit back together here all the same, so that everybody meets it. */
@@ -194,10 +328,15 @@ export interface EncounterDef {
 export interface ThingDef {
   id: string;
   name: string;
-  health: number;
+  /** Null if no weapon can break it. */
+  health: number | null;
   /** Sparks that fall out of it, besides what it holds. */
   sparks: number;
   size: { width: number; height: number; depth: number };
+  /** A rock: nobody walks through it, and things that fly end on it. They are all set up again after a fall. */
+  solid?: boolean;
+  /** For a rock: times something can charge into it before it breaks, where the difficulty lets rocks break. Never, if left out. */
+  rams?: number;
 }
 
 export type PickupKind = 'sparks' | 'flask' | 'health';
@@ -224,9 +363,22 @@ export interface SignPlace {
   action?: Button | 'move';
 }
 
+/** For a stage's road and its light. The backdrop `flat` is painted in these; a backdrop of its own may use them or not. */
+export interface StageColours {
+  sky: string;
+  far: string;
+  verge: string;
+  road: string;
+  roadLit: string;
+  /** Falls on everything on the road, the fighters too: white is as they are. */
+  light: string;
+}
+
 export interface StageDef {
   id: string;
   name: string;
+  /** Not to be offered by the game yet. `?stage=ID` still reaches it. Take this line out when the stage is done. */
+  unfinished?: boolean;
   /** Of the road, in pixels. */
   length: number;
   /** Where the players begin. */
@@ -239,8 +391,59 @@ export interface StageDef {
   standing: Array<{ fighter: string; x: number; z: number }>;
   beacons: BeaconPlace[];
   signs: SignPlace[];
+  hazards?: HazardPlace[];
+  /** The stage ends when everybody who stands has walked this far, once its encounters are over. For one that does not end with a boss's fall. */
+  exit?: { x: number };
   /** Id in `src/render/backdrop`. */
   backdrop: string;
-  /** Id of its music in `src/audio`. */
+  colours?: StageColours;
+  /** Id of its music in `src/audio`. One that is not written yet is a quiet stand-in, and `none` is silence. */
   music: string;
+}
+
+// ---- Revolutions and gifts
+
+/** What a pass through the game changes, on top of the difficulty. All but `crowd` multiply. */
+export interface RevolutionDef {
+  enemyHealth: number;
+  bossHealth: number;
+  enemyHarm: number;
+  /** Never brings a wind-up under `LEAST_WINDUP`. */
+  enemyWindup: number;
+  /** Added to the difficulty's. */
+  crowd: number;
+}
+
+/** What a gift does to an attack. */
+export interface GiftChange {
+  /** Multiplies these. */
+  times?: Partial<Record<'harm' | 'poiseHarm' | 'knockback' | 'hold', number>>;
+  /** Puts these in as they are. */
+  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds'>>;
+  /** Carries the elf so many pixels further forward, into the blow. */
+  carries?: number;
+  /** Besides what the attack makes already. */
+  makes?: MakeDef[];
+}
+
+/** Which of a weapon's attacks it changes. An attack may be more than one of these; the changes add up in this order. */
+export interface GiftChanges {
+  every?: GiftChange;
+  heavy?: GiftChange;
+  /** The first attack within `AFTER_ROLL` steps of a roll. */
+  afterRoll?: GiftChange;
+}
+
+/** What a fallen boss leaves (GDD §7.2): a change for good to one weapon. */
+export interface GiftDef extends GiftChanges {
+  id: string;
+  name: string;
+  /** Fighter id of the boss who leaves it. */
+  from: string;
+  /** What it does, in six words or fewer. */
+  line: string;
+  /** Of the weapon's edge, in the hand and in the HUD. */
+  colour: string;
+  /** Where one weapon is to be changed otherwise, by weapon id. In place of the same line above, not on top of it. */
+  on?: Partial<Record<string, GiftChanges>>;
 }

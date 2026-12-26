@@ -1,8 +1,14 @@
 import { registry } from '../../core/registry';
 import type { StageDef } from '../types';
+import { barrowMoor } from './barrow-moor';
 import { cinderRoad } from './cinder-road';
+import { insideTheMountain } from './inside-the-mountain';
+import { scorchedShore } from './scorched-shore';
 import { yard } from './yard';
 
-export const stages = registry<StageDef>('stage', [cinderRoad, yard]);
+/** The whole game, in the order it is walked. */
+export const ROAD_OF_STAGES: readonly StageDef[] = [cinderRoad, barrowMoor, scorchedShore, insideTheMountain];
+
+export const stages = registry<StageDef>('stage', [...ROAD_OF_STAGES, yard]);
 
 export const FIRST_STAGE = cinderRoad.id;

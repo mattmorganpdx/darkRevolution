@@ -1,12 +1,13 @@
 // Everything heard, for a context and a clock given from outside: the live one in the game, a rendered one in `pnpm audio-check`.
 import type { Options, Phase } from '../core/types';
 import { fighters } from '../data/fighters';
+import { stages } from '../data/stages';
 import { VIEW } from '../data/tuning';
 import type { Point, SimState } from '../sim/types';
 import { createWatch } from '../watch';
 import { CUES, SIGHTS, type Hearing } from './cues';
 import { createMixer, type Channel, type Playing } from './mixer';
-import { TRACKS, wantedMusic, type Track } from './music';
+import { wantedMusic, type Track } from './music';
 import { louder, type Sound } from './notes';
 import type { GameEvent } from './types';
 
@@ -41,6 +42,7 @@ export function createSoundtrack(ctx: BaseAudioContext, volume: Options['volume'
   let level = 1;
   let step = 1;
   let bossFell = false;
+  let bossPlays = false;
 
   const crowd = (family: string | undefined, t: number): number => {
     if (!family) return 1;
@@ -86,6 +88,8 @@ export function createSoundtrack(ctx: BaseAudioContext, volume: Options['volume'
       return false;
     });
     const wanted = wantedMusic(phase, state, bossFell);
+    const boss = bossPlays;
+    bossPlays = !!state?.stage.encounter && phase === 'stage' && wanted.track !== null && !!stages.get(state.stage.id).encounters.find((e) => e.id === state.stage.encounter?.id)?.boss;
     if (wanted.track !== (deck?.track ?? null)) {
       if (deck) {
         fade(deck.channel, level, 0, t, FADES.out);
@@ -96,7 +100,7 @@ export function createSoundtrack(ctx: BaseAudioContext, volume: Options['volume'
       if (wanted.track) {
         const channel = mixer.channel(0);
         // Whatever has just been said is let finish: the boss's drums come in at once, the rest wait a little.
-        const wait = wanted.track === TRACKS.boss ? 0.15 : 0.6;
+        const wait = bossPlays && !boss ? 0.15 : 0.6;
         fade(channel, 0, wanted.level, t, FADES.in);
         deck = { track: wanted.track, bar: 0, next: t + wait, channel, playing: [] };
       }

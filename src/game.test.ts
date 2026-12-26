@@ -6,17 +6,18 @@ import { newSave } from './core/save';
 import { openStore } from './core/storage';
 import { NO_INPUT, NOTHING_PRESSED, type Device, type InputFrame, type MenuInput } from './core/types';
 import { stages } from './data/stages';
-import { createGame } from './game';
+import { createGame, type Parts } from './game';
 import type { Ctx } from './render/types';
 import { scenes } from './testing/scenes';
 
-function play(kept = new Map<string, string>()) {
-  const ctx = { fillStyle: '', fillRect() {}, save() {}, restore() {}, translate() {}, scale() {} } as unknown as Ctx;
+function play(kept = new Map<string, string>(), trial: Parts['trial'] = {}) {
+  const ctx = { fillStyle: '', fillRect() {}, save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, rect() {}, clip() {} } as unknown as Ctx;
   let next: Partial<MenuInput> = {};
   let held: Partial<InputFrame> = {};
+  let held2: Partial<InputFrame> = {};
   let seated: readonly [Device, Device | null] = ['left', null];
   const input: Input = {
-    frames: () => [{ ...NO_INPUT, ...held }, { ...NO_INPUT }],
+    frames: () => [{ ...NO_INPUT, ...held }, { ...NO_INPUT, ...held2 }],
     menu: () => ({ ...NOTHING_PRESSED, ...next }),
     forget: () => {},
     seat: (devices) => void (seated = devices),
@@ -30,7 +31,7 @@ function play(kept = new Map<string, string>()) {
   const heard: string[] = [];
   bus.onAny((e) => heard.push(e.type));
   const game = createGame({
-    ctx, input, bus, seed: () => 1,
+    ctx, input, bus, trial, seed: () => 1,
     renderer: { draw: () => {}, reset: () => {} },
     audio: { applyOptions: () => {} },
     store: openStore(() => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) })),
@@ -41,10 +42,13 @@ function play(kept = new Map<string, string>()) {
     next = {};
     game.draw();
   };
-  const run = (steps: number, hold: Partial<InputFrame> = {}) => {
-    held = hold;
-    for (let i = 0; i < steps; i++) game.update();
-    held = {};
+  const run = (steps: number, hold: Partial<InputFrame> = {}, second: Partial<InputFrame> = {}) => {
+    [held, held2] = [hold, second];
+    for (let i = 0; i < steps; i++) {
+      game.update();
+      game.draw();
+    }
+    [held, held2] = [{}, {}];
   };
   return { game, press, run, heard, input, kept };
 }
@@ -202,6 +206,130 @@ it('changes the options, and keeps them apart from the save', () => {
   press({ back: true });
   expect(game.phase).toBe('title');
   expect([...kept.keys()]).toEqual(['dark-revolution:options']);
+});
+
+describe('stage after stage', () => {
+  const saved = (kept: Map<string, string>) => JSON.parse(kept.get('dark-revolution:save')!).data;
+  /** As if the boss had just fallen and lain there long enough. */
+  const win = (game: ReturnType<typeof play>['game']) => {
+    const { stage, fighters } = game.state!;
+    stage.cleared = stages.get(stage.id).encounters.map((e) => e.id);
+    Object.assign(stage, { encounter: null, locked: false, quiet: 1e6, scroll: stages.get(stage.id).length - 480 });
+    for (const f of fighters) if (f.team === 'elves') f.x = stages.get(stage.id).length - 20;
+  };
+
+  it('ends in a gift, given by holding Light and not by mashing, and it is saved', () => {
+    const { game, run, press, heard, kept } = play();
+    game.startStage();
+    win(game);
+    run(1);
+    expect(game.phase).toBe('gift');
+    // Still mashing from the fight.
+    for (let i = 0; i < 20; i++) run(6, { light: true }), run(4);
+    expect(game.phase).toBe('gift');
+    expect(game.owed(0)).toMatchObject({ gift: { id: 'toll' }, weapons: ['sword', 'twinhead', 'spear'] });
+    run(2, { moveX: 1 });
+    run(2);
+    run(60, { light: true });
+    expect(heard).toContain('giftGiven');
+    expect(game.giftsOf(0)).toEqual({ twinhead: ['toll'] });
+    run(100);
+    expect(game.phase).toBe('results');
+    expect(saved(kept).journey).toMatchObject({ finished: ['cinder-road'], players: [{ gifts: { twinhead: ['toll'] }, given: ['toll'], owed: [] }] });
+    // Again, with the gift in hand, and no second one.
+    press({ confirm: true });
+    run(60);
+    press({ confirm: true });
+    expect(game.phase).toBe('stage');
+    expect(game.state!.players[0].gifts).toEqual({ twinhead: ['toll'] });
+    win(game);
+    run(1);
+    expect(game.phase).toBe('results');
+  });
+
+  it('two players give theirs with their own keys', () => {
+    const { game, run } = play();
+    game.draftNew(2);
+    game.startStage();
+    win(game);
+    run(60);
+    run(2, {}, { moveX: -1 });
+    run(2);
+    run(60, { light: true });
+    expect([game.giftsOf(0), game.giftsOf(1)]).toEqual([{ sword: ['toll'] }, {}]);
+    run(200);
+    expect(game.phase).toBe('gift');
+    run(60, {}, { light: true });
+    expect(game.giftsOf(1)).toEqual({ spear: ['toll'] });
+    run(100);
+    expect(game.phase).toBe('results');
+  });
+
+  it('a gift that was not given is given first of all by Continue', () => {
+    const first = play();
+    first.game.startStage();
+    win(first.game);
+    first.run(1);
+    const { game, press, run } = play(first.kept);
+    expect(game.canContinue).toBe(true);
+    press({ confirm: true });
+    expect(game.phase).toBe('gift');
+    run(60);
+    press({ confirm: true });
+    run(100);
+    expect(game.giftsOf(0)).toEqual({ sword: ['toll'] });
+    // Nowhere further to go yet, or on to the next.
+    expect(game.phase).toBe(game.next ? 'stage' : 'stages');
+  });
+
+  it('goes through every stage, turns the wheel, and begins again harder with the gifts kept', () => {
+    const { game, run, press, heard, kept } = play(undefined, { all: true, practice: true });
+    game.startStage();
+    for (const id of ['cinder-road', 'barrow-moor', 'scorched-shore', 'inside-the-mountain']) {
+      expect(game.state!.stage.id).toBe(id);
+      win(game);
+      run(2);
+      for (let i = 0; i < 4 && game.phase === 'gift'; i++) run(60), press({ confirm: true }), run(100);
+      expect(game.phase).toBe('results');
+      run(60);
+      press({ confirm: true });
+    }
+    expect(game.phase).toBe('stage');
+    expect(game.state).toMatchObject({ revolution: 2, stage: { id: 'cinder-road' }, players: [{ gifts: { sword: expect.arrayContaining(['toll']) } }, {}] });
+    expect(heard).toContain('wheelTurned');
+    // Nothing of a trial is kept.
+    expect(saved(kept).journey).toBeNull();
+  });
+
+  it('offers no unfinished stage, and an unfinished one leaves nothing behind', () => {
+    const { game, run, kept } = play();
+    game.draft.stage = 'barrow-moor';
+    game.startStage();
+    win(game);
+    run(1);
+    expect(saved(kept).journey).toBeNull();
+    for (const id of game.reached) expect(stages.get(id).unfinished ?? false).toBe(false);
+  });
+
+  it('asks before a new game takes the place of a journey', () => {
+    const first = play();
+    first.game.startStage();
+    win(first.game);
+    first.run(1);
+    const { game, press } = play(first.kept);
+    // Below CONTINUE and STAGES.
+    press({ down: true });
+    press({ down: true });
+    press({ confirm: true });
+    press({ confirm: true });
+    expect(game.phase).toBe('title');
+    press({ confirm: true });
+    press({ down: true });
+    press({ confirm: true });
+    expect(game.phase).toBe('name');
+    // And it is there until the new one sets out.
+    expect(game.journey!.finished).toEqual(['cinder-road']);
+  });
 });
 
 it.each(scenes.all.map((s) => [s.id, s] as const))('the scene %s can be shown', (_, scene) => {

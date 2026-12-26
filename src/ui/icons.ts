@@ -1,4 +1,5 @@
 // Small pictures: the weapons, a flask, a Spark, an elf's face.
+import { gifts as giftDefs } from '../data/gifts';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
 
@@ -39,13 +40,25 @@ const WEAPONS: Record<string, { large: Rects; small: Rects }> = {
 export const WEAPON_SIZE = { large: { width: 48, height: 20 }, small: { width: 26, height: 12 } };
 
 /** A weapon lying along the picture, its point to the right, or to the left if flipped. `x`, `y` is the top left corner of `WEAPON_SIZE`. */
-export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'large' | 'small', { dull = false, flip = false, scale = 1 } = {}): void {
+export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'large' | 'small', { dull = false, flip = false, scale = 1, gifts = [] }: { dull?: boolean; flip?: boolean; scale?: number; gifts?: readonly string[] } = {}): void {
   const middle = size === 'large' ? 10 : 6;
-  const colours = dull ? DULL : BRIGHT;
+  // What it holds shows along its edge, and as a stone under it for each.
+  const held = gifts.map((id) => giftDefs.get(id).colour);
+  const colours = dull ? DULL : held.length ? { ...BRIGHT, light: held.at(-1)!, gold: held[0] } : BRIGHT;
   for (const [colour, rx, ry, width, height] of WEAPONS[id]?.[size] ?? []) {
     ctx.fillStyle = colours[colour];
     ctx.fillRect(x + (flip ? WEAPON_SIZE[size].width - rx - width : rx) * scale, y + (middle + ry) * scale, width * scale, height * scale);
   }
+  held.forEach((colour, i) => {
+    const at = x + (flip ? WEAPON_SIZE[size].width - 5 - i * 5 : 1 + i * 5) * scale;
+    const foot = y + (WEAPON_SIZE[size].height - 4) * scale;
+    ctx.fillStyle = PALETTE.soot;
+    ctx.fillRect(at - 1, foot - 1, 3 * scale + 2, 3 * scale + 2);
+    ctx.fillStyle = colour;
+    ctx.fillRect(at, foot, 3 * scale, 3 * scale);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(at, foot, scale, scale);
+  });
 }
 
 /** Draws rows of letters as pixels: each letter is a colour, and a dot is nothing. */

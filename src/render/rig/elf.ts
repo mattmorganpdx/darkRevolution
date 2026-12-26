@@ -128,7 +128,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const casting = f.action.kind === 'cast';
   const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 ? 'flash' : 'bright';
   const behind = p.under > 0.5;
-  if (behind) paintWeapon(plate, art, b.weapon, sheen);
+  if (behind) paintWeapon(plate, art, b.weapon, sheen, look.gifts?.[weapon]);
 
   // The cloak streams behind as he goes, and hangs when he stands.
   const going = f.facing * f.vx;
@@ -152,7 +152,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   paintHead(plate, b, clamp(p.trail * 0.7 + going * 16 + wave, -10, 70), lying);
 
   if (f.action.kind === 'drink' && through(f) > 0.12 && through(f) < 0.88) paintFlask(plate, b);
-  if (!behind) paintWeapon(plate, art, b.weapon, sheen);
+  if (!behind) paintWeapon(plate, art, b.weapon, sheen, look.gifts?.[weapon]);
   paintArm(plate, b, 'nearArm', SILVER, SKIN, c.tunic);
   // The hood, down about his neck, and the shoulder-plate.
   plate.polygon([chest(-6.6, -2.4), chest(-5.8, 1.6), chest(-2, 2.6), chest(3.4, 1.6), chest(4.6, -1.2), chest(0.5, -3.4)], c.cloak);

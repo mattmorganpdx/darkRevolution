@@ -44,6 +44,7 @@ const FIRES = {
   ember: ['#a83c24', '#e8783c', '#ffd07a'],
   holy: ['#d98a3c', '#f0d596', '#fff8e0'],
   sparks: ['#4f9a78', '#b9f2cf', '#f4fff8'],
+  blue: ['#2350b8', '#4fa0ff', '#e4f6ff'],
 } as const;
 
 /** A flame with its foot at a place: three tongues, one inside the other, that lick from side to side. */

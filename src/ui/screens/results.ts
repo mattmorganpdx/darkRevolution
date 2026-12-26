@@ -7,9 +7,18 @@ import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import { drawBand } from '../banner';
 import { drawFace, drawWeapon } from '../icons';
 import { choices, clock, dim, footer, line, MIDDLE, moved, plate } from '../kit';
-import type { Screen } from '../types';
+import type { Game, Screen } from '../types';
 
-const ITEMS = [...difficulties.all.map((d) => `AGAIN AS ${d.name.toUpperCase()}`), 'TITLE'];
+const GO_ON = 'GO ON';
+const TITLE = 'TITLE';
+const AGAIN = difficulties.all.map((d) => `AGAIN AS ${d.name.toUpperCase()}`);
+/** On to the next stage; or, where the road is not made any further, this one again. */
+const items = (game: Game) => (game.next ? [GO_ON, TITLE] : [...AGAIN, TITLE]);
+
+function onward({ next }: Game): string {
+  if (next === 'wheel') return 'The wheel turns. The road begins again, and it is harder.';
+  return next ? `Next: ${stages.get(next).name}.` : 'The road goes on. More of it is on its way.';
+}
 const LISTENS = 40;
 
 export const results = (): Screen => {
@@ -18,18 +27,18 @@ export const results = (): Screen => {
   return {
     phase: 'results',
     enter(game) {
-      picked = Math.max(0, difficulties.all.findIndex((d) => d.id === game.state?.difficulty));
+      picked = game.next ? 0 : Math.max(0, difficulties.all.findIndex((d) => d.id === game.state?.difficulty));
       time = 0;
     },
     input(game, menu) {
       if (time < LISTENS) return;
-      picked = moved(game, picked, menu, ITEMS.length, 'across');
+      const all = items(game);
+      picked = moved(game, picked, menu, all.length, 'across');
       if (!menu.confirm) return;
       game.emit({ type: 'menuChosen' });
-      const again = difficulties.all[picked];
-      if (!again) return game.go('title');
-      game.draftNew(game.hasPlayer(1) ? 2 : 1);
-      game.draft.difficulty = again.id;
+      if (all[picked] === TITLE) return game.go('title');
+      if (all[picked] === GO_ON) game.draftNext();
+      else game.draftStage(game.state!.stage.id, difficulties.all[picked].id);
       game.startStage();
     },
     update() {
@@ -63,11 +72,12 @@ export const results = (): Screen => {
         drawWeapon(ctx, who.weapon, left, 157, 'large');
         drawText(ctx, `Liked the ${weapons.get(who.weapon).name} best`, left + 54, 164, { colour: PALETTE.mist });
       });
-      line(ctx, 'The road goes on.', 194, PALETTE.gold);
-      const widths = ITEMS.map((item) => measureForged(item, { height: 12 }));
+      line(ctx, onward(game), 194, PALETTE.gold);
+      const all = items(game);
+      const widths = all.map((item) => measureForged(item, { height: 12 }));
       const gap = 42;
-      let at = MIDDLE - (widths.reduce((a, b) => a + b, 0) + gap * (ITEMS.length - 1)) / 2;
-      ITEMS.forEach((item, i) => {
+      let at = MIDDLE - (widths.reduce((a, b) => a + b, 0) + gap * (all.length - 1)) / 2;
+      all.forEach((item, i) => {
         choices(ctx, [item], i === picked ? 0 : 1, 216, { x: Math.round(at + widths[i] / 2), height: 12 });
         at += widths[i] + gap;
       });

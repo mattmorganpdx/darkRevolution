@@ -16,7 +16,7 @@ export const piles: System = (world, events) => {
   for (const event of events) {
     if (event.type !== 'died' || !fighters.get(event.def).leavesPile) continue;
     const f = state.fighters.find((other) => other.id === event.who)!;
-    const rises = !f.hasRisen && event.kind !== 'crush' && (difficulty.pilesRise || knitsHere(world));
+    const rises = !f.hasRisen && !event.forGood && (difficulty.pilesRise || knitsHere(world));
     begin(f, { kind: 'pile', step: 0, rises, length: rises ? PILES.knits : PILES.lies });
     emit({ type: 'becamePile', who: f.id, rises, at: at(f) });
   }

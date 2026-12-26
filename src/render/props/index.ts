@@ -4,6 +4,8 @@ import { coldBeaconAhead, coldBeaconBy, elfOf, isComing } from '../../sim';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 import { drawBeacon } from './beacon';
+import { drawMissile } from './missiles';
+import { flamesOf } from './patches';
 import { drawFlameOfSparks, drawPickup } from './pickups';
 import { drawPrompt, drawRaising } from './prompts';
 import { drawSign, readerOf } from './signs';
@@ -24,6 +26,8 @@ export function standingProps(frame: RoadFrame): Standing[] {
     ...signs.map((sign, i) => ({ z: ROAD.depth + 2, draw: () => drawSign(frame, sign, state.stage.heeded[i]) })),
     ...beacons.map((b) => ({ z: b.z, draw: () => drawBeacon(frame, b, state.stage.lit.includes(b.id)) })),
     ...state.things.map((t) => ({ z: t.z, draw: () => drawThing(frame, t) })),
+    ...state.missiles.map((m) => ({ z: m.z, draw: () => drawMissile(frame, m) })),
+    ...state.patches.flatMap((p) => flamesOf(frame, p)),
     ...state.pickups.map((p) => ({ z: p.z, draw: () => drawPickup(frame, p) })),
     ...(flame ? [{ z: flame.z, draw: () => drawFlameOfSparks(frame, project(camera, flame.x, 0, flame.z)) }] : []),
   ];
