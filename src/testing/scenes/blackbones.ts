@@ -9,11 +9,12 @@ function crowd() {
   const { x } = w.elf();
   const world = worldOf(w.state, w.events);
   w.put('knifer', { ahead: -30, beside: 14, mind: null }).action = { kind: 'pile', step: 60, length: 240, rises: true };
-  w.put('blade', { ahead: 60, beside: 20, mind: null }).action = { kind: 'guard', step: 10 };
+  const guard = w.put('blade', { ahead: 60, beside: 20, mind: null });
   arrive(world, { fighter: 'blade', from: 'ground', x: x + 120, z: 50 });
   w.put('knifer', { ahead: 62, beside: -4, turn: { mine: true, left: 100 } });
   w.until('attackStarted');
   w.run(26);
+  guard.action = { kind: 'guard', step: 10 };
   return { state: w.state, events: [] };
 }
 
