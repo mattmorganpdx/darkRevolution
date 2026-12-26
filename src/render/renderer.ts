@@ -19,7 +19,7 @@ export function createRenderer(ctx: Ctx, { debug = false } = {}): Renderer {
       const backdrop = backdrops.get(stages.get(state.stage.id).backdrop);
       backdrop.behind(frame);
       for (const f of state.fighters) drawShadow(frame, f);
-      const standing: Standing[] = [...standingProps(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => figures.draw(frame, f) }))];
+      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.map((f) => ({ z: f.z, draw: () => figures.draw(frame, f) }))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();
       for (const layer of fx) layer.draw(frame);
       backdrop.inFront?.(frame);

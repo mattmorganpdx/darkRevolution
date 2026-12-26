@@ -10,10 +10,10 @@ import { fighters } from '../../data/fighters';
 import { DAWNBURST } from '../../data/classes/cleric';
 import { LENGTHS, ROLL } from '../../data/tuning';
 import { weapons } from '../../data/weapons';
-import { drawLook } from '../../render/fighters';
 import { drawText } from '../../render/font';
 import { PALETTE } from '../../render/palette';
 import { outline } from '../../render/pixels';
+import { drawFigure } from '../../render/rig/figure';
 import { createPlate } from '../../render/rig/plate';
 import { knife, longsword, spear, sword, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
 import type { Ctx } from '../../render/types';
@@ -43,7 +43,7 @@ function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0
   const f = fighterOf(shown);
   const def = fighters.get(f.def);
   const finish = flat ? { flat } : undefined;
-  drawLook(ctx, { fighter: f, def, time, colour: def.weapons.length ? (shown.colour ?? 0) : null, lessFlashing: false, memory: { drawn: shown.drawn ?? null } }, x, y, { zoom, finish });
+  drawFigure(ctx, { fighter: f, def, time, colour: def.weapons.length ? (shown.colour ?? 0) : null, lessFlashing: false, memory: { drawn: shown.drawn ?? null } }, x, y, f.facing, { zoom, finish });
   if (!boxes) return;
   const show = (b: WorldBox, colour: string) => outline(ctx, Math.round(x + b.x0 * zoom), Math.round(y - b.y1 * zoom), Math.round((b.x1 - b.x0) * zoom), Math.round((b.y1 - b.y0) * zoom), colour);
   show(hurtBox(f), '#4cff6a');
@@ -291,8 +291,8 @@ const moves = [
   rows('bone-piles', [
     { name: 'To a pile', shown: { def: 'blade' }, length: 26, at: (step) => ({ kind: 'pile', step, length: 240, rises: true }) },
     { name: 'Stirring', shown: { def: 'blade' }, length: 70, at: (step) => ({ kind: 'pile', step: 170 + step, length: 240, rises: true }) },
+    { name: 'Broken: it stays down', shown: { def: 'blade' }, length: 40, at: (step) => ({ kind: 'pile', step, length: 300, rises: false }) },
     { name: 'Rising', shown: { def: 'knifer', risen: true }, length: 44, at: (step) => ({ kind: 'rise', step, length: 44 }) },
-    { name: 'To dust', shown: { def: 'knifer' }, length: LENGTHS.dead, at: lasts('dead') },
   ]),
 ];
 

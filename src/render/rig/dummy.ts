@@ -1,15 +1,17 @@
-// The straw toll-dummy: a sack on a post, with a coin painted on it for a face to hit.
+// The straw toll-dummy: a straw man on a post in a toll-collector's hat, with a coin painted on him to hit.
 import type { Vec } from '../pixels';
 import { beside, type Build } from './body';
 import { through } from './motion';
 import { ink, type Plate } from './plate';
 import { pose, REST, type Pose } from './pose';
-import type { Look, RigEntry } from './types';
+import type { Look, RigDef } from './types';
 
 const BUILD: Build = { scale: 1, hips: 16, thigh: 8, shin: 8, torso: 14, neck: 6, upper: 7, fore: 7, drop: 1, apart: 4 };
 const WOOD = ink('#6b4a30', { light: '#8a6242', dark: '#472f20', rim: '#b08458' });
 const SACK = ink('#a08a5c', { light: '#bca573', dark: '#74623f', rim: '#dcc894' });
 const STRAW = ink('#cda94e', { light: '#e6c56c', dark: '#94762f', rim: '#f6e09a' });
+const FELT = ink('#4a3a52', { light: '#655070', dark: '#32263a', rim: '#8f78a0' });
+const BAND = ink('#8c3230');
 const ROPE = ink('#5a4630');
 const COIN = ink('#d8a83c', { light: '#f0cc70', dark: '#8f6a20' });
 const MARK = ink('#3a2a20');
@@ -46,7 +48,12 @@ function paint(plate: Plate, p: Pose): void {
       plate.line(at(x + 0.8, 37.4), at(x - 0.8, 35.8), MARK);
     }
   });
-  plate.polygon(shape([[-3, 40.4], [3, 40.8], [4.6, 44], [1.6, 42.6], [0.4, 45], [-1.4, 42.6], [-4.4, 44]]), STRAW);
+  // A toll-collector's hat: a wide brim, a tall crown leaning back, a band with his badge on it.
+  for (const x of [-4.4, 4.6]) plate.polygon(shape([[x - 1.4, 39], [x + 1.4, 39], [x + (x > 0 ? 2 : -2), 34.6]]), STRAW);
+  plate.polygon(shape([[-4.2, 39.4], [4.6, 39.4], [3.4, 48.4], [-0.4, 47.2], [-4.8, 49.4]]), FELT);
+  plate.inlay(() => plate.polygon(shape([[-5, 42.2], [5, 42.2], [5, 40], [-5, 40]]), BAND));
+  plate.polygon(shape([[-9.4, 40.4], [-4, 38.6], [5, 38.6], [10, 40.6], [9.4, 38], [4, 36.8], [-4, 36.8], [-9, 38]]), FELT);
+  plate.disc(at(2.4, 42), 1.5, COIN);
 }
 
-export const dummy: RigEntry = { id: 'dummy', build: BUILD, pose: poseOf, paint: (plate, p) => paint(plate, p) };
+export const dummy: RigDef = { id: 'dummy', build: BUILD, pose: poseOf, paint: (plate, p) => paint(plate, p) };

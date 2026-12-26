@@ -7,7 +7,7 @@ import { DOWN, FALLEN, RISE } from './moves/elf';
 import { ink, type Ink, type Plate } from './plate';
 import { pose, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
-import type { Look, RigEntry } from './types';
+import type { Look, RigDef } from './types';
 import { paintWeapon, twinhead } from './weapons';
 
 const BUILD: Build = { scale: 2, hips: 15.5, thigh: 8, shin: 8, torso: 17, neck: 4.5, upper: 9, fore: 10, drop: 2.5, apart: 10 };
@@ -76,4 +76,4 @@ function paint(plate: Plate, p: Pose, { fighter: f }: Look): void {
   plate.limb(b.nearArm.root, beside(b.nearArm.root, 0, 0, -1), 4.8, 4.4, IRON);
 }
 
-export const grusk: RigEntry = { id: 'grusk', build: BUILD, pose: poseOf, paint };
+export const grusk: RigDef = { id: 'grusk', build: BUILD, pose: poseOf, paint };

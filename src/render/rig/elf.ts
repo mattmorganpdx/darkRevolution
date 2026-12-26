@@ -8,7 +8,7 @@ import { CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, S
 import { ink, shade, type Ink, type Plate } from './plate';
 import { clamp, pose, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
-import type { Look, RigEntry } from './types';
+import type { Look, RigDef } from './types';
 import { paintWeapon, weaponArt } from './weapons';
 
 const BUILD: Build = { scale: 1, hips: 19.5, thigh: 10, shin: 9.5, torso: 13, neck: 5.6, upper: 7.5, fore: 7.5, drop: 2, apart: 5 };
@@ -65,7 +65,7 @@ function poseOf(look: Look): Pose {
     }
     case 'move':
     case 'enter': {
-      const base = drawing(pose(STANCES[weapon], WALKS[weapon]), weapon, memory.drawn);
+      const base = drawing(pose(STANCES[weapon], WALKS[weapon]), weapon, memory?.drawn ?? null);
       const speed = Math.max(1, Math.hypot(f.vx, f.vz * 1.4) || fighters.get(f.def).speed.along);
       return stride(base, (action.step * speed) / 44, 10.5, 6);
     }
@@ -90,7 +90,7 @@ function poseOf(look: Look): Pose {
     case 'cast':
       return keyed(CAST, stance, t);
     default:
-      return breathe(drawing(stance, weapon, memory.drawn), time);
+      return breathe(drawing(stance, weapon, memory?.drawn ?? null), time);
   }
 }
 
@@ -126,7 +126,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   if (lying && f.action.kind !== 'roll') plate.floor(-3);
   for (const id of order) if (id !== weapon && id !== 'sword' && weaponArt[id]) paintWeapon(plate, weaponArt[id], tucked(stowed(id, b)), 'dull');
   const casting = f.action.kind === 'cast';
-  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : look.memory.drawn !== null && look.memory.drawn < 3 ? 'flash' : 'bright';
+  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 ? 'flash' : 'bright';
   const behind = p.under > 0.5;
   if (behind) paintWeapon(plate, art, b.weapon, sheen);
 
@@ -233,4 +233,4 @@ function paintFlask(plate: Plate, b: Body): void {
   plate.polygon([at(0, 5), at(2, 5), at(2, 8), at(0, 8)], GLASS);
 }
 
-export const elf: RigEntry = { id: 'elf', build: BUILD, pose: poseOf, paint };
+export const elf: RigDef = { id: 'elf', build: BUILD, pose: poseOf, paint };

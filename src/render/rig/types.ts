@@ -5,7 +5,7 @@ import type { Plate } from './plate';
 import type { Pose } from './pose';
 
 // A figure is drawn in two steps: the pose for what the fighter is doing (`pose`), then the body in that pose (`paint`).
-// Between them `src/render/fighters.ts` blends the pose with the one before it.
+// Between them `src/render/fighters.ts` blends the pose with the one before it. `drawFigure` does both.
 
 /** What the picture remembers of a fighter, which the sim does not say. */
 export interface Memory {
@@ -19,7 +19,7 @@ export interface LookContext {
   /** `PlayerSlot.colour`, or null for an enemy. */
   colour: number | null;
   lessFlashing: boolean;
-  memory: Memory;
+  memory?: Memory;
 }
 
 /** All `paint` needs besides the pose. */
@@ -28,11 +28,17 @@ export interface Look extends LookContext {
   def: FighterDef;
 }
 
-/** What to draw for a fighter as it is now. */
-export interface RigEntry {
+/** What a rig is made of: a file each. */
+export interface RigDef {
   id: string;
   build: Build;
   pose(look: Look): Pose;
   /** Draws it on a plate, feet at 0, 0. */
   paint(plate: Plate, pose: Pose, look: Look): void;
+}
+
+/** What to draw for a fighter as it is now. */
+export interface RigEntry extends RigDef {
+  /** All that `drawFigure` in `figure.ts` needs. */
+  look(fighter: Fighter, def: FighterDef, context: LookContext): Look;
 }

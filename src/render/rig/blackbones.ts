@@ -8,7 +8,7 @@ import { DOWN, RISE } from './moves/elf';
 import { ink, type Ink, type Plate } from './plate';
 import { clamp, inward, outward, pose, smooth, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
-import type { Look, RigEntry } from './types';
+import type { Look, RigDef } from './types';
 import { knife, longsword, paintWeapon, type Sheen, type WeaponArt } from './weapons';
 
 const BONE = ink('#17141c', { light: '#3a4350', dark: '#0d0b11', rim: '#8ea8b8', lined: false });
@@ -51,7 +51,7 @@ function poseOf(kind: Kind, look: Look): Pose {
       const now = strikeNow(f)!;
       const p = strikePose(strikeFor(kind.strikes, now.def.id, likeIt(now.def)), now.def, stance, now.at);
       // It trembles while it holds the blow back.
-      return now.winding && now.at > now.def.windup * 0.35 ? { ...p, arm: p.arm + Math.sin(now.step * 1.9) * 1.6 } : p;
+      return now.winding && now.at > now.def.windup * 0.35 && !now.def.moves.some((m) => now.at >= m.from) ? { ...p, arm: p.arm + Math.sin(now.step * 1.9) * 1.6 } : p;
     }
     case 'enter':
     case 'move': {
@@ -190,13 +190,17 @@ function paintHeap(plate: Plate, kind: Kind, b: Body, heap: number, stir: number
     bone([b.nearArm.joint, b.nearArm.end], [-3, 6, -34], 0.12, BONE),
     { to: [3, 9.4, -14], from: b.head, turn: b.headTurn, late: 0.25, draw: (at, turn) => skull(plate, at, turn, eye) },
   ];
-  parts.forEach(({ to, from, turn, late, draw }, i) => {
+  // One that will not get up again lies scattered. One that will is a neat heap, with a light left in the skull.
+  const { action } = look.fighter;
+  const wide = action.kind === 'pile' && !action.rises;
+  parts.forEach(({ to: [x, y, lies], from, turn, late, draw }, i) => {
+    const to = wide ? ([x * 1.7 + (i % 3) * 2 - 2, Math.max(i === parts.length - 1 ? 5 : 1.6, y * 0.45), lies * 0.4] as const) : [x, y, lies];
     const t = clamp((heap - late * 0.6) / (1 - late * 0.6));
     const away = Math.sin(i * 2.4) * 5 * Math.sin(t * Math.PI);
     const shake = stir ? Math.sin(look.fighter.action.step * 1.7 + i * 2) * stir : 0;
     // Falls faster and faster, with one small hop when it lands.
-    const y = t < 0.75 ? from[1] + (to[1] - from[1]) * inward(t / 0.75) : to[1] + Math.sin(((t - 0.75) / 0.25) * Math.PI) * 2.5;
-    draw([from[0] + (to[0] - from[0]) * outward(t) + away, y + Math.max(0, shake)], turn + (to[2] - turn) * smooth(t) + shake * 4);
+    const height = t < 0.75 ? from[1] + (to[1] - from[1]) * inward(t / 0.75) : to[1] + Math.sin(((t - 0.75) / 0.25) * Math.PI) * 2.5;
+    draw([from[0] + (to[0] - from[0]) * outward(t) + away, height + Math.max(0, shake)], turn + (to[2] - turn) * smooth(t) + shake * 4);
   });
 }
 
@@ -236,7 +240,7 @@ function paint(kind: Kind, plate: Plate, p: Pose, look: Look): void {
     const left = 'length' in action ? action.length - action.step : 0;
     const waking = action.kind === 'pile' && action.rises && left < STIR;
     const heap = action.kind === 'rise' ? 1 - smooth(clamp(t * 1.1)) : clamp(action.step / FALL);
-    const eyes = action.kind === 'rise' || waking ? GLOW : heap < 1 ? GLOW_DIM : null;
+    const eyes = action.kind === 'rise' || waking ? GLOW : heap < 1 || (action.kind === 'pile' && action.rises) ? GLOW_DIM : null;
     paintHeap(plate, kind, b, heap, waking ? 0.4 + (1 - left / STIR) * 1.2 : 0, eyes, look);
     return;
   }
@@ -292,7 +296,7 @@ function glint(plate: Plate, { at, turn }: Held, art: WeaponArt, step: number): 
   });
 }
 
-const blackbone = (kind: Kind): RigEntry => ({ id: kind.id, build: kind.build, pose: (look) => poseOf(kind, look), paint: (plate, p, look) => paint(kind, plate, p, look) });
+const blackbone = (kind: Kind): RigDef => ({ id: kind.id, build: kind.build, pose: (look) => poseOf(kind, look), paint: (plate, p, look) => paint(kind, plate, p, look) });
 
 export const knifer = blackbone({
   id: 'knifer',

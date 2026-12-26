@@ -3,6 +3,8 @@ import { blade, knifer } from './blackbones';
 import { dummy } from './dummy';
 import { elf } from './elf';
 import { grusk } from './grusk';
-import type { RigEntry } from './types';
+import type { RigDef, RigEntry } from './types';
 
-export const rigs = registry<RigEntry>('rig', [elf, dummy, knifer, blade, grusk]);
+const entry = (def: RigDef): RigEntry => ({ ...def, look: (fighter, of, context) => ({ ...context, fighter, def: of }) });
+
+export const rigs = registry<RigEntry>('rig', [elf, dummy, knifer, blade, grusk].map(entry));

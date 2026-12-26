@@ -2,11 +2,11 @@ import { fighters } from '../data/fighters';
 import { playerOf } from '../sim';
 import type { Fighter } from '../sim/types';
 import { rigs } from './rig';
-import { gone } from './rig/blackbones';
-import { createPlate, type Finish } from './rig/plate';
+import { drawFigure } from './rig/figure';
 import { settle, smooth, type Pose } from './rig/pose';
 import type { Look } from './rig/types';
-import type { Ctx, RoadFrame } from './types';
+import type { Standing } from './props';
+import type { RoadFrame } from './types';
 import { project } from './view';
 
 export function drawShadow({ ctx, camera }: RoadFrame, f: Fighter): void {
@@ -15,20 +15,6 @@ export function drawShadow({ ctx, camera }: RoadFrame, f: Fighter): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.fillRect(x - width / 2 - 2, y - 1, width + 4, 3);
   ctx.fillRect(x - width / 2, y - 2, width, 5);
-}
-
-/** One for all figures: they are drawn one after another. */
-const plate = createPlate();
-const FLASH = '#f4ecdc';
-
-/** Draws one figure as it is, with its feet at a place on the picture. */
-export function drawLook(ctx: Ctx, look: Look, x: number, y: number, { pose, zoom = 1, finish }: { pose?: Pose; zoom?: number; finish?: Finish } = {}): void {
-  const rig = rigs.get(look.def.rig);
-  const { fighter: f } = look;
-  plate.begin(f.facing, rig.build.scale);
-  rig.paint(plate, pose ?? rig.pose(look), look);
-  const struck = f.action.kind === 'hurt' && f.action.step < 3 && !look.lessFlashing;
-  plate.print(ctx, x, y, { ...(struck ? { flat: FLASH } : {}), gone: gone(look), ...finish }, zoom);
 }
 
 /** Steps to go from what a fighter was doing into something else. Things that must be seen at once are not here. */
@@ -44,15 +30,26 @@ interface Seen {
   since: number;
   weapon: string | null;
   swapped: number;
+  look: Look;
 }
+
+/** Bones on their way to dust, after the sim has done with them. */
+interface Remains {
+  seen: Seen;
+  since: number;
+}
+const DUST = 36;
 
 export interface FighterPainter {
   draw(frame: RoadFrame, f: Fighter): void;
+  /** What is left of those who have gone since the last frame, to be drawn among the rest by depth. Once a frame. */
+  remains(frame: RoadFrame): Standing[];
 }
 
 /** Remembers how each fighter was last drawn, to blend from it and to see a weapon being swapped. A new one for every game. */
 export function createFighterPainter(): FighterPainter {
   const seen = new Map<number, Seen>();
+  let dust: Remains[] = [];
   return {
     draw({ ctx, state, camera, time, options }, f) {
       const def = fighters.get(f.def);
@@ -75,9 +72,29 @@ export function createFighterPainter(): FighterPainter {
       const within = f.action.kind === 'attack' ? Math.min(steps, f.action.windup - 1) : steps;
       const t = (state.step - since + 1) / (within + 1);
       const pose = from && t < 1 ? settle(from, due, smooth(t)) : due;
-      seen.set(f.id, { action: f.action, at: f.action.step, pose, from, since, weapon: f.weapon, swapped });
+      seen.set(f.id, { action: f.action, at: f.action.step, pose, from, since, weapon: f.weapon, swapped, look: { ...look, fighter: { ...f } } });
       const { x, y } = project(camera, f.x, f.y, f.z);
-      drawLook(ctx, look, x, y, { pose });
+      drawFigure(ctx, look, x, y, f.facing, { pose });
+    },
+    remains({ ctx, state, camera, time }) {
+      const here = new Set(state.fighters.map((f) => f.id));
+      for (const [id, was] of seen) {
+        if (here.has(id)) continue;
+        seen.delete(id);
+        if (was.look.fighter.action.kind === 'pile') dust.push({ seen: was, since: state.step });
+      }
+      dust = dust.filter(({ since }) => state.step >= since && state.step - since < DUST);
+      return dust.map(({ seen: { look, pose }, since }) => {
+        const { fighter: f } = look;
+        const gone = (state.step - since + 1) / DUST;
+        return {
+          z: f.z,
+          draw() {
+            const { x, y } = project(camera, f.x, 0, f.z);
+            drawFigure(ctx, { ...look, time }, x, y - Math.round(gone * 5), f.facing, { pose, finish: { gone } });
+          },
+        };
+      });
     },
   };
 }
