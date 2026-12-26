@@ -45,6 +45,8 @@ export function createSim(setup: SimSetup): SimState {
     state.stage.beacon = setup.beacon;
     state.stage.lit = stage.beacons.filter((b) => b.x <= x).map((b) => b.id);
   }
+  // Only here: what is broken stays broken, so that its Sparks are earned once.
+  for (const { thing, x, z, holds } of ahead(state, stage.things)) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
   resetRoad(state);
   setup.players.forEach((who, player) => who && joinPlayer(state, player, who));
   return state;
@@ -55,7 +57,10 @@ const restartX = (state: SimState): number => {
   return stage.beacons.find((b) => b.id === state.stage.beacon)?.x ?? stage.start;
 };
 
-/** The road as it is when the players set out from the last Beacon: nobody on it but them, and what comes after it still to come. */
+/** Those that come after the last Beacon. */
+const ahead = <T extends { x: number }>(state: SimState, all: readonly T[]): T[] => all.filter((each) => !state.stage.beacon || each.x > restartX(state));
+
+/** The road as it is when the players set out from the last Beacon: nobody on it but them, and the enemies after it still to come. */
 function resetRoad(state: SimState): void {
   const stage = stages.get(state.stage.id);
   const x = restartX(state);
@@ -64,13 +69,8 @@ function resetRoad(state: SimState): void {
   state.stage.locked = false;
   state.stage.encounter = null;
   state.stage.quiet = 0;
-  const ahead = <T extends { x: number }>(all: readonly T[]) => all.filter((each) => !state.stage.beacon || each.x > x);
-  const behind = <T extends { x: number }>(all: readonly T[]) => all.filter((each) => state.stage.beacon && each.x <= x);
-  state.things = behind(state.things);
-  for (const { thing, x, z, holds } of ahead(stage.things)) state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
-  state.pickups = behind(state.pickups);
   const world = worldOf(state, []);
-  for (const { fighter, x, z } of ahead(stage.standing)) addFighter(world, fighter, 'crown', { x, z, facing: -1 });
+  for (const { fighter, x, z } of ahead(state, stage.standing)) addFighter(world, fighter, 'crown', { x, z, facing: -1 });
   // Those that lock the screen before the players could be here are behind them.
   state.stage.cleared = state.stage.beacon ? stage.encounters.filter((e) => e.at < state.stage.scroll).map((e) => e.id) : [];
 }

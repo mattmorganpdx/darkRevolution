@@ -142,15 +142,22 @@ const runs = {
     await finish(game);
   },
 
-  /** A cold Beacon is lit with Light, and kept. */
+  /** A cold Beacon is lit with Light, and Continue goes back to it. */
   async beacon(open) {
     const game = await open('scene=road-4-cold&live');
     await game.page.keyboard.press('KeyF', { delay: 60 });
     const lit = await until(game, 'the Beacon to burn', (g) => g.state.stage.lit.length > 0);
     assert.equal(lit.state.stage.beacon, 'square');
-    const kept = await game.page.evaluate(() => JSON.stringify({ ...localStorage }));
-    assert.match(kept, /square/);
-    pass('lights a Beacon, and it is saved');
+    pass('lights a Beacon');
+    const { origin, pathname } = new URL(game.page.url());
+    await game.page.goto(`${origin}${pathname}?probe`);
+    await inPhase(game, 'title');
+    // Continue comes first when there is something to go on from.
+    await game.page.keyboard.press('Enter');
+    const back = await inPhase(game, 'stage');
+    assert.equal(back.state.stage.beacon, 'square');
+    assert.ok(Math.abs(elf(back).x - 3640) < 20, 'not at the Beacon');
+    pass('comes back to it with Continue');
     await finish(game);
   },
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { stages } from '../data/stages';
 import { COMBO, FALLS, PLAYERS, ROAD, VIEW } from '../data/tuning';
 import { fighters } from '../data/fighters';
-import { coldBeaconBy, holdsRoad, pointsOn, resultsOf, returnToBeacon } from '.';
+import { coldBeaconBy, holdsRoad, pointsOn, returnToBeacon } from '.';
 import { addFighter } from './fighter';
 import { worldOf } from './create';
 import { raise } from './raise';
@@ -140,15 +140,25 @@ describe('a Beacon', () => {
     expect(w.count('beaconLit')).toBe(0);
   });
 
-  it('is where a fall goes back to, with what comes after it as it was', () => {
+  it('holds the screen until it is lit', () => {
+    const w = onRoad();
+    beside(w);
+    w.hold({ moveX: 1 }, 400);
+    expect(w.state.stage).toMatchObject({ scroll: SQUARE.x - ROAD.lead, locked: false });
+    expect(w.elf().x).toBeLessThanOrEqual(SQUARE.x - ROAD.lead + VIEW.width);
+    Object.assign(w.elf(), { x: SQUARE.x, z: SQUARE.z });
+    w.press({ light: true }).hold({ moveX: 1 }, 100);
+    expect(w.state.stage.scroll).toBeGreaterThan(SQUARE.x - ROAD.lead);
+  });
+
+  it('is where a fall goes back to, with the enemies after it as they were, and what was broken still broken', () => {
     const w = onRoad();
     beside(w);
     w.press({ light: true });
     const { cleared } = structuredClone(w.state.stage);
-    const after = () => w.state.things.filter((t) => t.x > SQUARE.x).length;
-    const [before, many] = [w.state.things.filter((t) => t.x <= SQUARE.x), after()];
-    before.slice(1).forEach((t) => (t.health = 0));
-    w.state.things = w.state.things.filter((t) => t.x < SQUARE.x && t.health > 0);
+    // One before it and one after.
+    w.state.things = w.state.things.slice(1, -1);
+    const left = structuredClone(w.state.things);
     w.until('encounterBegan', 1200, { moveX: 1 });
     fell(w);
     w.until('allFell');
@@ -156,8 +166,7 @@ describe('a Beacon', () => {
     expect(w.state.stage).toMatchObject({ cleared, encounter: null, locked: false, scroll: SQUARE.x - ROAD.lead });
     expect(w.state.fighters.map((f) => f.def)).toEqual(['elf']);
     expect(w.elf()).toMatchObject({ x: SQUARE.x, health: w.elf().maxHealth });
-    expect(after()).toBe(many);
-    expect(w.state.things.length).toBe(many + 1);
+    expect(w.state.things).toEqual(left);
     w.until('encounterBegan', 1200, { moveX: 1 });
   });
 
@@ -185,7 +194,7 @@ describe('falling as a Squire', () => {
     expect(w.state).toMatchObject({ outcome: 'fallen', sparks: 40, flame: null });
     returnToBeacon(w.state);
     expect(w.state.getUps).toBe(3);
-    expect(resultsOf(w.state).falls).toBe(4);
+    expect(w.state.players[0].tally.falls).toBe(4);
   });
 
   it('shares the get-ups, and uses one only when both are down', () => {
@@ -346,7 +355,7 @@ it('the stage is over a moment after its last encounter is', () => {
   expect(w.state.outcome).toBe('playing');
   expect(pointsOn(w.state)).toBe(false);
   w.until('stageCleared');
-  expect(resultsOf(w.state)).toMatchObject({ time: w.state.step, falls: 0 });
+  expect(w.state.outcome).toBe('cleared');
 });
 
 it('a new enemy of any kind holds the road, whoever brought it', () => {

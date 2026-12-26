@@ -4,13 +4,24 @@ import { PALETTE } from '../palette';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 
-export function drawPrompt({ ctx }: RoadFrame, text: string, x: number, y: number): void {
-  const { width } = measureText(text);
+/** Words over the road, with keys among them drawn as keys. */
+export function drawPrompt({ ctx }: RoadFrame, parts: ReadonlyArray<string | { key: string }>, x: number, y: number): void {
+  const widths = parts.map((part) => (typeof part === 'string' ? measureText(part).width : measureText(part.key).width + 6));
+  const width = widths.reduce((a, b) => a + b, 0) + 5 * (parts.length - 1);
+  let at = Math.round(x - width / 2);
   ctx.fillStyle = PALETTE.soot;
-  ctx.fillRect(Math.round(x - width / 2) - 5, y - 4, width + 10, 15);
+  ctx.fillRect(at - 5, y - 4, width + 10, 15);
   ctx.fillStyle = PALETTE.gold;
-  ctx.fillRect(Math.round(x - width / 2) - 5, y - 4, width + 10, 1);
-  drawText(ctx, text, x, y, { align: 'center', colour: PALETTE.gold });
+  ctx.fillRect(at - 5, y - 4, width + 10, 1);
+  parts.forEach((part, i) => {
+    if (typeof part === 'string') drawText(ctx, part, at, y, { colour: PALETTE.gold });
+    else {
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(at, y - 2, widths[i], 11);
+      drawText(ctx, part.key, at + 3, y, { colour: PALETTE.soot });
+    }
+    at += widths[i] + 5;
+  });
 }
 
 const DOTS = 20;
@@ -33,5 +44,5 @@ export function drawRaising(frame: RoadFrame, elf: Fighter, share: number, helpe
     ctx.fillRect(Math.round(x + Math.cos(turn) * RADIUS) - 1, Math.round(middle + Math.sin(turn) * RADIUS) - 1, 2, 2);
   }
   drawText(ctx, label('power', helper), x, middle - 3, { align: 'center', colour: PALETTE.gold, shadow: PALETTE.soot });
-  drawPrompt(frame, 'HOLD TO RAISE', x, middle - RADIUS - 15);
+  drawPrompt(frame, ['HOLD TO RAISE'], x, middle - RADIUS - 15);
 }

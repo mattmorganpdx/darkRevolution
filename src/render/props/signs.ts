@@ -44,7 +44,7 @@ function layOut(words: ReadonlyArray<{ text: string; key: boolean }>): Word[][] 
 const widthOf = (line: readonly Word[]) => line.reduce((sum, w) => sum + w.width + 5, -5);
 
 /** Whoever is nearest is reading it. */
-function readerOf(state: SimState, x: number): number {
+export function readerOf(state: SimState, x: number): number {
   const far = state.players.map((_, player) => {
     const elf = elfOf(state, player);
     return elf && isAlive(elf) ? Math.abs(elf.x - x) : Infinity;

@@ -14,6 +14,9 @@ export function coldBeaconBy(state: SimState, player: number): BeaconPlace | und
   return stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - elf.x) <= x && Math.abs(b.z - elf.z) <= z);
 }
 
+/** The next Beacon still to be lit. Like an encounter, it holds the screen: nobody goes past it in the cold. */
+export const coldBeaconAhead = (state: SimState): BeaconPlace | undefined => stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id));
+
 /** Light beside a cold Beacon lights it, and the press is used up. */
 export function tendBeacon(world: World, player: number, intent: Intent): void {
   if (!intent.pressed.light) return;
