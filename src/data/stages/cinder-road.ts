@@ -103,7 +103,7 @@ export const cinderRoad: StageDef = {
     // Round the toll-dummy.
     { x: 640, text: '{light}: QUICK HIT', action: 'light' },
     { x: 770, text: '{heavy}: BIG HIT', action: 'heavy' },
-    { x: 900, text: 'HIT, THEN {swap}: SWAP STRIKE', action: 'swap' },
+    { x: 900, text: 'HIT, THEN {swap} FOR A SWAP STRIKE', action: 'swap' },
     { x: 1700, text: '{flask}: DRINK A DEWFLASK', action: 'flask' },
     { x: 3880, text: 'FAITH FULL? {power}: DAWNBURST', action: 'power' },
   ],

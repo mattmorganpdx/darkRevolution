@@ -1,0 +1,45 @@
+import { stages } from '../../data/stages';
+import { ROAD } from '../../data/tuning';
+import { coldBeaconBy, elfOf } from '../../sim';
+import type { RoadFrame } from '../types';
+import { project } from '../view';
+import { drawBeacon } from './beacon';
+import { drawFlameOfSparks, drawPickup } from './pickups';
+import { drawPrompt, drawRaising } from './prompts';
+import { drawSign } from './signs';
+import { drawThing } from './things';
+
+/** Something that stands on the road, to be drawn in order of depth among the fighters. */
+export interface Standing {
+  z: number;
+  draw(): void;
+}
+
+/** Signs, things to break, pickups, Beacons and the flame of dropped Sparks. */
+export function standingProps(frame: RoadFrame): Standing[] {
+  const { state, camera } = frame;
+  const { beacons, signs } = stages.get(state.stage.id);
+  const { flame } = state;
+  return [
+    ...signs.map((sign, i) => ({ z: ROAD.depth + 2, draw: () => drawSign(frame, sign, state.stage.heeded[i]) })),
+    ...beacons.map((b) => ({ z: b.z, draw: () => drawBeacon(frame, b, state.stage.lit.includes(b.id)) })),
+    ...state.things.map((t) => ({ z: t.z, draw: () => drawThing(frame, t) })),
+    ...state.pickups.map((p) => ({ z: p.z, draw: () => drawPickup(frame, p) })),
+    ...(flame ? [{ z: flame.z, draw: () => drawFlameOfSparks(frame, project(camera, flame.x, 0, flame.z)) }] : []),
+  ];
+}
+
+/** What is said over the road and not on it: how to light a Beacon, how to raise a partner. Drawn over the fighters. */
+export function drawPrompts(frame: RoadFrame): void {
+  const { state, camera, label } = frame;
+  state.players.forEach((slot, player) => {
+    const beacon = coldBeaconBy(state, player);
+    if (beacon) {
+      const { x, y } = project(camera, beacon.x, 0, beacon.z);
+      drawPrompt(frame, `${label('light', player)}: LIGHT THE BEACON`, x, y - (beacon.small ? 58 : 84));
+    }
+    const elf = elfOf(state, player);
+    const other = state.players.findIndex((p, i) => i !== player && p.joined && !p.fallen);
+    if (slot.fallen && elf && other >= 0) drawRaising(frame, elf, slot.raising, other);
+  });
+}

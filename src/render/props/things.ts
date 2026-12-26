@@ -1,0 +1,88 @@
+import { things } from '../../data/things';
+import type { Thing } from '../../sim/types';
+import { drawLine } from '../pixels';
+import type { Ctx, RoadFrame } from '../types';
+import { project } from '../view';
+
+const W = { line: '#1c1210', dark: '#4a3026', mid: '#74503b', light: '#a67a54', iron: '#38343f', ironLight: '#8a8492' };
+
+type Painter = (rect: (dx: number, up: number, width: number, height: number, colour: string) => void, ctx: Ctx, x: number, y: number, hurt: boolean) => void;
+
+const barrel: Painter = (rect) => {
+  // Wider in the middle.
+  for (let up = 1; up <= 24; up++) {
+    const half = up < 4 || up > 21 ? 7 : up < 8 || up > 17 ? 8 : 9;
+    rect(-half - 1, up, half * 2 + 2, 1, W.line);
+    rect(-half, up, half * 2, 1, W.mid);
+    rect(-half, up, 3, 1, W.light);
+    rect(half - 4, up, 4, 1, W.dark);
+  }
+  for (const dx of [-3, 1]) rect(dx, 23, 1, 21, W.dark);
+  for (const up of [20, 7]) {
+    rect(-9, up, 18, 3, W.iron);
+    rect(-8, up, 6, 1, W.ironLight);
+  }
+  rect(-7, 25, 14, 1, W.line);
+  rect(-6, 24, 12, 1, W.light);
+};
+
+const crate: Painter = (rect, ctx, x, y) => {
+  rect(-11, 19, 22, 19, W.line);
+  rect(-10, 18, 20, 17, W.mid);
+  for (const up of [13, 8]) rect(-10, up, 20, 1, W.dark);
+  drawLine(ctx, [x - 8, y - 4], [x + 6, y - 15], W.dark, 3);
+  drawLine(ctx, [x - 8, y - 5], [x + 6, y - 16], W.light);
+  rect(-10, 18, 20, 3, W.light);
+  rect(-10, 4, 20, 3, W.dark);
+  rect(-10, 18, 3, 17, W.light);
+  rect(7, 18, 3, 17, W.dark);
+  for (const [dx, up] of [[-9, 17], [8, 17], [-9, 3], [8, 3]]) rect(dx, up, 1, 1, W.ironLight);
+};
+
+const cart: Painter = (rect, ctx, x, y, hurt) => {
+  // Tipped onto its shafts, one side gone once it has been hit enough.
+  drawLine(ctx, [x + 20, y - 15], [x + 42, y - 2], W.line, 4);
+  drawLine(ctx, [x + 20, y - 15], [x + 42, y - 2], W.dark, 2);
+  rect(-29, 31, 54, 19, W.line);
+  for (let row = 0; row < 3; row++) {
+    const wide = hurt && row < 2 ? 26 + row * 9 : 52;
+    rect(-28, 30 - row * 6, wide, 5, W.mid);
+    rect(-28, 30 - row * 6, wide, 1, W.light);
+  }
+  for (const dx of hurt ? [-28, -10] : [-28, -10, 8, 20]) rect(dx, 34, 4, 22, W.dark);
+  // A sack or two still in it.
+  rect(-20, 36, 13, 6, '#6e6152');
+  rect(-18, 37, 8, 1, '#968873');
+  const [cx, cy, r] = [x - 8, y - 12, 12];
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    ctx.fillStyle = W.line;
+    ctx.fillRect(Math.round(cx + Math.cos(a) * r) - 2, Math.round(cy + Math.sin(a) * r) - 2, 4, 4);
+  }
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    ctx.fillStyle = Math.sin(a) < -0.3 ? W.light : W.mid;
+    ctx.fillRect(Math.round(cx + Math.cos(a) * r) - 1, Math.round(cy + Math.sin(a) * r) - 1, 2, 2);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI + 0.3;
+    drawLine(ctx, [cx - Math.cos(a) * r, cy - Math.sin(a) * r], [cx + Math.cos(a) * r, cy + Math.sin(a) * r], W.mid, 2);
+  }
+  rect(-10, 14, 4, 4, W.iron);
+};
+
+const painters: Record<string, Painter> = { barrel, crate, cart };
+
+export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
+  const { x, y } = project(camera, thing.x, 0, thing.z);
+  if (x < -60 || x > 540) return;
+  const def = things.get(thing.thing);
+  const { width } = def.size;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(Math.round(x - width / 2) - 3, y - 2, width + 6, 4);
+  const rect = (dx: number, up: number, w: number, h: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x + dx, y - up, w, h);
+  };
+  painters[def.id]?.(rect, ctx, x, y, thing.health < def.health);
+}

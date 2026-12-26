@@ -38,3 +38,7 @@ export function outline(ctx: Ctx, x: number, y: number, width: number, height: n
   ctx.fillRect(x, y, 1, height);
   ctx.fillRect(x + width - 1, y, 1, height);
 }
+
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** Whether a pixel is on, for `share` of them on in all: an even pattern of dots, as on an old screen. */
+export const dithered = (x: number, y: number, share: number): boolean => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16 < share;
