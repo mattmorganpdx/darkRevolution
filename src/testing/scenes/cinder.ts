@@ -8,7 +8,7 @@ import type { Scene } from './types';
 const road = stages.get('cinder-road');
 
 /** The screen at a place on the road, with whoever ought to be there and nobody else. */
-function at(scroll: number, players = 1): TestWorld {
+export function at(scroll: number, players = 1): TestWorld {
   const w = makeWorld({ stage: road.id, players, difficulty: 'squire' });
   const { stage } = w.state;
   stage.scroll = scroll;

@@ -6,6 +6,7 @@ import type { Blow } from './actions/types';
 import { attackOf } from './attack-clock';
 import { hurtBox, overlap, strikeBoxes } from './boxes';
 import { at, begin, stagger } from './fighter';
+import { holdOf } from './hold';
 import type { Fighter, Fit, Point, Side, World } from './types';
 
 /** Finds every blow that lands this step, then deals them all, so that two who strike at once both hit. */
@@ -75,8 +76,9 @@ function land(world: World, blow: Blow): void {
   whom.shaken = POISE.rest;
   const breaks = staggers || whom.poise <= 0;
   const falls = def.knocksDown && breaks && !target.steady;
-  state.hold = Math.max(state.hold, def.hold);
-  emit({ type: 'hit', who: by.id, whom: whom.id, attack: def.id, weapon: by.weapon, kind: def.kind, fit, harm, hold: def.hold, knocksDown: falls, at: placeOf(blow), dir: dirOf(blow) });
+  const hold = holdOf(def, fit, harm >= whom.health);
+  state.hold = Math.max(state.hold, hold);
+  emit({ type: 'hit', who: by.id, whom: whom.id, attack: def.id, weapon: by.weapon, kind: def.kind, fit, harm, hold, knocksDown: falls, at: placeOf(blow), dir: dirOf(blow) });
 
   if (takeHarm(world, blow, harm) || !breaks) return;
   push(whom, blow);

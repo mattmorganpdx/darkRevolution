@@ -2,9 +2,12 @@ import { fighters } from '../data/fighters';
 import { playerOf } from '../sim';
 import type { Fighter } from '../sim/types';
 import { rigs } from './rig';
-import { drawFigure } from './rig/figure';
+import { markOf } from './fx/marks';
+import { onWeapon, solve } from './rig/body';
+import { drawFigure, FLASH } from './rig/figure';
 import { settle, smooth, type Pose } from './rig/pose';
 import type { Look } from './rig/types';
+import { weaponArt } from './rig/weapons';
 import type { Standing } from './props';
 import type { RoadFrame } from './types';
 import { project } from './view';
@@ -33,6 +36,14 @@ interface Seen {
   look: Look;
 }
 
+/** Where the light catches a fighter's weapon, in pixels from its feet: forward, and up. */
+function glintOf({ fighter, def }: Look, pose: Pose): [number, number] {
+  const { build, glint } = rigs.get(def.rig);
+  const along = glint ?? (weaponArt[fighter.weapon ?? '']?.tip ?? 40) * 0.72;
+  const [x, y] = onWeapon(solve(build, pose).weapon, along, 0);
+  return [x * build.scale, y * build.scale];
+}
+
 /** Bones on their way to dust, after the sim has done with them. */
 interface Remains {
   seen: Seen;
@@ -51,7 +62,7 @@ export function createFighterPainter(): FighterPainter {
   const seen = new Map<number, Seen>();
   let dust: Remains[] = [];
   return {
-    draw({ ctx, state, camera, time, options }, f) {
+    draw({ ctx, state, camera, marks, time, options }, f) {
       const def = fighters.get(f.def);
       const was = seen.get(f.id);
       const swapped = was && was.weapon !== f.weapon ? state.step : (was?.swapped ?? -1000);
@@ -73,8 +84,11 @@ export function createFighterPainter(): FighterPainter {
       const t = (state.step - since + 1) / (within + 1);
       const pose = from && t < 1 ? settle(from, due, smooth(t)) : due;
       seen.set(f.id, { action: f.action, at: f.action.step, pose, from, since, weapon: f.weapon, swapped, look: { ...look, fighter: { ...f } } });
-      const { x, y } = project(camera, f.x, f.y, f.z);
-      drawFigure(ctx, look, x, y, f.facing, { pose });
+      const mark = markOf(marks, f.id);
+      const { x, y } = project(camera, f.x + mark.aside, f.y + mark.up, f.z);
+      drawFigure(ctx, look, x, y, f.facing, { pose, finish: mark.flash ? { flat: FLASH } : undefined });
+      const [ahead, up] = glintOf(look, pose);
+      mark.tip = { x: Math.round(x + f.facing * ahead), y: Math.round(y - up) };
     },
     remains({ ctx, state, camera, time }) {
       const here = new Set(state.fighters.map((f) => f.id));

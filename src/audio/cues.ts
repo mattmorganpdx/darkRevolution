@@ -1,21 +1,176 @@
-import type { AudioKit, CueTable } from './types';
+// What each thing that happens sounds like.
+import { fighters } from '../data/fighters';
+import { attacks } from '../data/attacks';
+import { matterOf, sizeOf } from '../data/blows';
+import { COMBO } from '../data/tuning';
+import type { SimState } from '../sim/types';
+import type { Sight } from '../watch';
+import { pitch, tune, type Note, type Sound } from './notes';
+import { PHRASES } from './phrases';
+import { about, clang, clatter, impact, ring, slam, swish, warning } from './strikes';
+import type { GameEvent } from './types';
 
-/** A tone that dies away. */
-export function beep({ ctx, effects }: AudioKit, { from, to = from, length, level, type = 'square' }: { from: number; to?: number; length: number; level: number; type?: OscillatorType }): void {
-  const now = ctx.currentTime;
-  const tone = ctx.createOscillator();
-  const gain = ctx.createGain();
-  tone.type = type;
-  tone.frequency.setValueAtTime(from, now);
-  tone.frequency.exponentialRampToValueAtTime(to, now + length);
-  gain.gain.setValueAtTime(level, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + length);
-  tone.connect(gain).connect(effects);
-  tone.start(now);
-  tone.stop(now + length);
+export interface Hearing {
+  /** In [0, 1). */
+  luck: () => number;
+  /** As it is after the event. Null in the menus. */
+  state: SimState | null;
 }
+type Cue<E extends { type: string }, K extends E['type']> = (event: Extract<E, { type: K }>, hearing: Hearing) => Sound | null;
+type Cues<E extends { type: string }> = { [K in E['type']]: Cue<E, K> | null };
 
-// PLACEHOLDER: one beep. Hits and sound (M1) makes the rest.
-export const cues: CueTable = {
-  hit: (kit, { fit }) => beep(kit, { from: fit === 'right' ? 330 : 220, to: 70, length: 0.12, level: 0.25 }),
+const one = (notes: Note[], more: Omit<Sound, 'notes'> = {}): Sound => ({ notes, ...more });
+/** A tune of plain notes that die away. */
+const chime = (line: string, beat: number, level: number, { long = 0.5, voice = 'triangle' as Note['voice'], wet = 0.4 } = {}): Note[] =>
+  tune(line).flatMap(({ hz, at }) => [
+    { voice, at: at * beat, hz, length: long, level, wet },
+    { voice: 'sine', at: at * beat, hz: hz * 2, length: long * 0.6, level: level * 0.35, wet },
+  ]);
+const breath = (hz: number, to: number, length: number, level: number, at = 0): Note => ({ voice: 'noise', at, length, level, attack: length * 0.35, filter: { type: 'bandpass', hz, to, q: 1.2 } });
+/** A great bell: a hum under it, and a third that is a little flat. */
+export const bell = (hz: number, length: number, level: number, at = 0): Note[] =>
+  ([[0.5, 0.5, 1], [1, 1, 0.85], [1.19, 0.32, 0.6], [1.5, 0.24, 0.5], [2, 0.5, 0.5], [2.52, 0.18, 0.3], [4.2, 0.08, 0.14]] as const).map(([times, loud, long]) => ({ voice: 'sine', at, hz: hz * times, length: length * long, level: level * loud, wet: 0.5 }));
+export const choir = (names: readonly string[], at: number, length: number, level: number, attack = 0.25): Note[] =>
+  names.map((name) => ({ voice: 'choir', at, length, level, hz: pitch(name), attack, held: length * 0.55, wet: 0.7 }));
+const roar = (low: number, length: number, level: number): Note[] => [
+  { voice: 'sawtooth', at: 0, length, level, attack: 0.12, held: length * 0.5, hz: low * 1.5, to: low, filter: { type: 'lowpass', hz: 500, to: 900 }, wet: 0.4 },
+  { voice: 'sawtooth', at: 0, length, level: level * 0.8, attack: 0.16, held: length * 0.5, hz: low * 1.62, to: low * 1.07, filter: { type: 'bandpass', hz: 760, to: 420, q: 1.4 }, wet: 0.4 },
+  { voice: 'noise', at: 0, length, level: level * 0.7, attack: 0.14, held: length * 0.6, filter: { type: 'bandpass', hz: 900, to: 340, q: 0.9 }, wet: 0.4 },
+];
+const crash = (luck: () => number, large: number): Note[] => [
+  { voice: 'noise', at: 0, length: 0.22 + 0.2 * large, level: 0.8, filter: { type: 'lowpass', hz: 2600, to: 260 }, wet: 0.15 },
+  { voice: 'triangle', at: 0, length: 0.16, level: 0.5, hz: 240, to: 90 },
+  ...Array.from({ length: Math.round(5 + 7 * large) }, (): Note[] => {
+    const at = 0.02 + luck() * (0.2 + 0.25 * large);
+    const hz = 260 + luck() * 420;
+    return [{ voice: 'triangle', at, length: 0.07, level: 0.26, hz, to: hz * 0.7 }, { voice: 'noise', at, length: 0.04, level: 0.24, filter: { type: 'bandpass', hz: hz * 3, q: 3 } }];
+  }).flat(),
+];
+/** The pitch each weapon rings at. */
+const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880 };
+
+/** Everything that happens has a line, so that a new event cannot be forgotten. Null is for what is meant to be silent. */
+export const CUES: Cues<GameEvent> = {
+  // ---- The fight
+  attackStarted({ who, def, attack, windup }) {
+    // Only what can be rolled away from is worth a warning.
+    if (fighters.get(def).weapons.length) return null;
+    return warning(sizeOf(attacks.get(attack)), windup / 60, who);
+  },
+  hit({ whom, kind, fit, hold }, { luck, state }) {
+    const target = state?.fighters.find((f) => f.id === whom);
+    const sound = impact({ kind, on: target ? matterOf(fighters.get(target.def)) : 'bone', fit, hold, luck });
+    if (target?.team !== 'elves') return sound;
+    // The player's own hurt is never taken for a hit of theirs.
+    sound.notes.push({ voice: 'square', at: 0.01, length: 0.2, level: 0.2, hz: 310, to: 120, filter: { type: 'lowpass', hz: 1500, to: 500 } });
+    return { ...sound, family: 'hurt' };
+  },
+  guarded: (_, { luck }) => clang(luck),
+  staggered({ who }, { luck, state }) {
+    const f = state?.fighters.find((each) => each.id === who);
+    const boss = !!f && !!fighters.get(f.def).boss;
+    const low = boss ? 0.5 : 1;
+    const notes: Note[] = [
+      { voice: 'noise', at: 0, length: 0.05, level: 0.45, filter: { type: 'bandpass', hz: 2400 * low, q: 1.4 } },
+      { voice: 'triangle', at: 0.01, length: 0.24, level: 0.32, hz: 720 * low * about(luck), to: 240 * low, wet: 0.2 },
+    ];
+    return one(boss ? [...notes, ...roar(70, 0.7, 0.3), ...ring(330, 0.9, 0.2)] : notes, { family: 'stagger', of: who });
+  },
+  // The fall is heard when they land.
+  knockedDown: () => one([breath(700, 260, 0.3, 0.24)], { family: 'swish' }),
+  died({ who, def, team, kind }, { luck }) {
+    if (team === 'elves') return null;
+    const { boss, leavesPile } = fighters.get(def);
+    if (boss) return one([...roar(58, 1.6, 0.42), ...PHRASES.tyrant.notes], { phrase: true, hush: 7, of: who });
+    if (!leavesPile) return one([...roar(110, 0.6, 0.25)], { of: who });
+    const broken = kind === 'crush';
+    return one([...clatter(luck, broken ? 13 : 9, broken ? 0.55 : 0.42, broken ? 0.5 : 0.4, { at: 0.03, low: broken ? 0.85 : 1 }), { voice: 'sine', at: 0, length: 0.4, level: 0.16, hz: 420, to: 140, wet: 0.5 }], { family: 'bones', of: who });
+  },
+  becamePile: (_, { luck }) => one(clatter(luck, 5, 0.22, 0.2, { at: 0.28, low: 0.8 }), { family: 'bones' }),
+  roseAgain: (_, { luck }) => one([
+    ...clatter(luck, 11, 0.5, 0.34, { falling: false }),
+    { voice: 'choir', at: 0, length: 0.8, level: 0.22, hz: 147, to: 208, attack: 0.5, held: 0.15, wet: 0.7 },
+  ], { family: 'bones' }),
+  pileDestroyed: ({ dust }, { luck }) =>
+    dust ? one([breath(3200, 900, 0.5, 0.22), ...chime('D6 A6 D7', 0.05, 0.08)], { family: 'dust' }) : one([...clatter(luck, 9, 0.3, 0.42), { voice: 'noise', at: 0, length: 0.1, level: 0.5, filter: { type: 'lowpass', hz: 1800, to: 300 } }], { family: 'bones' }),
+  rolled: (_, { luck }) => one([breath(420 * about(luck), 900, 0.24, 0.24), { voice: 'noise', at: 0.13, length: 0.1, level: 0.14, filter: { type: 'lowpass', hz: 380 } }], { family: 'roll' }),
+  swapped: ({ weapon }) => one(ring((STEEL[weapon] ?? 700) * 1.5, 0.16, 0.16, 0, 0.15), { family: 'swap' }),
+  winded: () => one([breath(520, 300, 0.16, 0.3), breath(480, 260, 0.2, 0.3, 0.19)], { family: 'winded' }),
+  swapStrike({ weapon }) {
+    const hz = STEEL[weapon] ?? 700;
+    return one([
+      ...ring(hz, 0.4, 0.17, 0, 0.45), ...ring(hz * 1.5, 0.36, 0.14, 0.055, 0.45),
+      { voice: 'noise', at: 0, length: 0.2, level: 0.34, attack: 0.09, filter: { type: 'bandpass', hz: hz * 1.2, to: hz * 4.4, q: 2 } },
+    ], { family: 'swap' });
+  },
+  comboChanged({ count }) {
+    const rank = COMBO.ranks.findIndex(({ from }) => from === count);
+    return rank > 0 ? one(chime(['A4 D5', 'A4 D5 F5', 'D5 F5 A5 D6'][rank - 1] ?? 'D5 A5', 0.06, 0.2)) : null;
+  },
+  comboEnded: ({ count }) => (count < 5 ? null : one(chime(count < COMBO.ranks[2].from ? 'A4 F4 D4' : 'D5 A4 F4 D4', 0.07, 0.13, { long: 0.3 }))),
+  powerCast: () => one([
+    ...bell(pitch('D4'), 2.6, 0.34), ...bell(pitch('A4'), 2, 0.12, 0.09), ...choir(['D3', 'A3', 'D4', 'F#4', 'A4'], 0.02, 2.1, 0.13, 0.12),
+    { voice: 'sine', at: 0, length: 0.5, level: 0.5, hz: 120, to: 42 }, { voice: 'noise', at: 0, length: 0.9, level: 0.35, attack: 0.08, filter: { type: 'bandpass', hz: 900, to: 5200, q: 0.8 }, wet: 0.4 },
+  ], { hush: 1.6 }),
+  flaskDrunk: () => one([
+    ...[0, 0.13, 0.26].map((at, i): Note => ({ voice: 'sine', at, length: 0.09, level: 0.4, hz: 250 + i * 40, to: 520 + i * 60 })),
+    ...chime('D5 F#5 A5 D6', 0.06, 0.13).map((n) => ({ ...n, at: n.at + 0.36 })),
+  ]),
+  // ---- The road
+  pickedUp: ({ kind }) => one({ sparks: chime('A5 D6', 0.06, 0.2, { long: 0.25 }), flask: chime('F5 A5 C6', 0.07, 0.2), health: chime('D5 G5', 0.09, 0.24) }[kind], { family: 'pickup' }),
+  thingHit: ({ weapon }, { luck }) => ({ ...impact({ kind: weapon === 'spear' ? 'pierce' : 'crush', on: 'wood', fit: 'plain', hold: 3, luck }), family: 'wood' }),
+  thingBroken: ({ thing }, { luck }) => one(crash(luck, thing === 'cart' ? 1 : 0.3), { family: 'wood' }),
+  sparksGained: (_, { luck }) => one(chime('D6 E6 A6', 0.045, 0.09 * about(luck), { long: 0.16 }).map((n) => ({ ...n, at: n.at + 0.45 })), { family: 'pickup' }),
+  enemyEntered({ from }, { luck }) {
+    if (from === 'ground') return one([{ voice: 'noise', at: 0, length: 0.7, level: 0.24, attack: 0.2, filter: { type: 'lowpass', hz: 240, to: 520 }, wet: 0.2 }, ...clatter(luck, 6, 0.4, 0.2, { at: 0.2, low: 0.8, falling: false })], { family: 'enter' });
+    // From a wall it is heard on its way down, and from a side by its feet.
+    return from === 'wall' ? one([breath(500, 1400, 0.45, 0.2)], { family: 'enter' }) : null;
+  },
+  encounterBegan: ({ boss }) => one([
+    { voice: 'sine', at: 0, length: 0.7, level: 0.55, hz: 95, to: 42, wet: 0.4 }, { voice: 'triangle', at: 0, length: 0.4, level: 0.22, hz: 190, to: 80, wet: 0.4 },
+    ...(boss ? [{ voice: 'horn', at: 0.25, length: 2, level: 0.4, hz: pitch('D2'), attack: 0.3, held: 0.9, wet: 0.6 }, { voice: 'horn', at: 0.25, length: 2, level: 0.3, hz: pitch('Eb3'), attack: 0.6, held: 0.9, wet: 0.6 }] satisfies Note[] : []),
+  ]),
+  encounterCleared: () => one(choir(['D3', 'A3', 'D4'], 0.1, 1.5, 0.12, 0.3)),
+  // The end of the fight has said it.
+  screenUnlocked: null,
+  beaconLit: () => one([breath(300, 1500, 1.1, 0.3), { voice: 'noise', at: 0.1, length: 1.6, level: 0.16, attack: 0.3, filter: { type: 'lowpass', hz: 900, to: 300 }, wet: 0.3 }, ...PHRASES.beacon.notes], { phrase: true, hush: 4.5 }),
+  bossPhase: () => one([...roar(62, 1.7, 0.5), { voice: 'sine', at: 0, length: 1, level: 0.6, hz: 90, to: 34 }], { hush: 1.2 }),
+  stageCleared: () => PHRASES.free,
+  // ---- Falling
+  playerFell: () => one([...bell(pitch('D3'), 1.8, 0.32), { voice: 'triangle', at: 0, length: 0.5, level: 0.36, hz: 220, to: 70, wet: 0.3 }], { hush: 1.2 }),
+  gotUp: () => one([...chime('D4 A4 D5', 0.1, 0.24, { long: 0.7 }), ...choir(['D4', 'A4'], 0.1, 1, 0.1)]),
+  raised: () => one([...chime('D4 F#4 A4 D5', 0.09, 0.24, { long: 0.8 }), ...choir(['D4', 'F#4', 'A4'], 0.1, 1.2, 0.1)]),
+  sparksDropped: () => one(chime('A5 F5 D5 A4', 0.08, 0.13)),
+  sparksReclaimed: () => one([...chime('D5 F5 A5 C6 D6', 0.07, 0.2, { long: 0.6 }), ...choir(['D4', 'A4'], 0.15, 1.1, 0.09)], { hush: 1 }),
+  sparksLost: () => one(chime('F4 E4 D4', 0.16, 0.14, { long: 0.8 })),
+  allFell: () => PHRASES.fell,
+  returnedToBeacon: () => one(bell(pitch('A4'), 1.6, 0.16)),
+  playerJoined: () => one(chime('D5 A5 D6', 0.09, 0.22)),
+  playerLeft: () => one(chime('D6 A5 D5', 0.09, 0.16)),
+  // ---- Menus
+  menuMoved: () => one([{ voice: 'triangle', at: 0, length: 0.08, level: 0.3, hz: 520, to: 470 }, { voice: 'noise', at: 0, length: 0.02, level: 0.12, filter: { type: 'bandpass', hz: 2600, q: 2 } }], { family: 'menu' }),
+  menuChosen: () => one([...ring(740, 0.35, 0.12), { voice: 'triangle', at: 0, length: 0.14, level: 0.3, hz: 294 }], { family: 'menu' }),
+  menuBack: () => one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.26, hz: 330, to: 220 }], { family: 'menu' }),
+  // The music changes with it.
+  phaseChanged: null,
+};
+
+/** The same for what is only seen (`src/watch.ts`). */
+export const SIGHTS: Cues<Sight> = {
+  swing: ({ weapon, size }, { luck }) => swish(weapon, size, luck),
+  slam: ({ size }, { luck }) => (size < 0.4 ? null : slam(size, luck)),
+  footfall({ team, heavy }, { luck }) {
+    if (heavy) return one([{ voice: 'sine', at: 0, length: 0.22, level: 0.4, hz: 80, to: 36 }, { voice: 'noise', at: 0, length: 0.12, level: 0.2, filter: { type: 'lowpass', hz: 420, to: 120 } }], { family: 'giant' });
+    const by = about(luck, 0.18);
+    // Boots, or bare bone.
+    return team === 'elves'
+      ? one([{ voice: 'noise', at: 0, length: 0.06, level: 0.12, filter: { type: 'bandpass', hz: 480 * by, q: 1.2 } }, { voice: 'noise', at: 0.015, length: 0.04, level: 0.05, filter: { type: 'highpass', hz: 3000 } }], { family: 'step' })
+      : one([{ voice: 'triangle', at: 0, length: 0.04, level: 0.09, hz: 900 * by, to: 700 }], { family: 'bone step' });
+  },
+  landed: ({ heavy, team }, { luck }) => one([
+    { voice: 'sine', at: 0, length: 0.2, level: heavy ? 0.7 : 0.4, hz: 110, to: 45 },
+    { voice: 'noise', at: 0, length: 0.14, level: 0.32, filter: { type: 'lowpass', hz: 700, to: 160 } },
+    ...(team === 'crown' && !heavy ? clatter(luck, 4, 0.12, 0.22) : []),
+  ], { family: 'landed' }),
+  stirred: ({ near }, { luck }) => one(clatter(luck, 2 + Math.round(3 * near), 0.1, 0.12 + 0.16 * near), { family: 'stir' }),
 };

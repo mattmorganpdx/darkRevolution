@@ -55,6 +55,14 @@ export const PUSH = {
   lift: 2.2,
 };
 
+/** What a hit adds to the `hold` of its attack (`src/sim/hold.ts`). */
+export const HOLD = {
+  fit: { right: 1.3, plain: 1, wrong: 0.8 },
+  /** Steps on top for the blow that fells somebody. */
+  fells: 4,
+  most: 17,
+};
+
 export const ROLL = {
   steps: 24,
   /** Of its steps, the first so many cannot be hurt. */

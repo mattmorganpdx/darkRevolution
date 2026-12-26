@@ -225,7 +225,7 @@ describe('Blackbones’ blades', () => {
 
 describe('what the picture remembers', () => {
   const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
-  const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions(), label: () => '' });
+  const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], marks: new Map(), camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions(), label: () => '' });
 
   it('leaves dust where a pile was taken away, for a while', () => {
     const w = makeWorld();

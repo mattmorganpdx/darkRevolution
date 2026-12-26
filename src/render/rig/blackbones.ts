@@ -296,7 +296,7 @@ function glint(plate: Plate, { at, turn }: Held, art: WeaponArt, step: number): 
   });
 }
 
-const blackbone = (kind: Kind): RigDef => ({ id: kind.id, build: kind.build, pose: (look) => poseOf(kind, look), paint: (plate, p, look) => paint(kind, plate, p, look) });
+const blackbone = (kind: Kind): RigDef => ({ id: kind.id, build: kind.build, glint: kind.weapon.tip * 0.72, pose: (look) => poseOf(kind, look), paint: (plate, p, look) => paint(kind, plate, p, look) });
 
 export const knifer = blackbone({
   id: 'knifer',
