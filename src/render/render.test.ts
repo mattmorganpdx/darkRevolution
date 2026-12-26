@@ -40,10 +40,10 @@ describe('the font', () => {
   });
 });
 
-it('spells every sign with the key of whoever reads it, in letters there are', () => {
+it('spells every sign with the keys of whoever reads it, in letters there are', () => {
   for (const { text } of stages.all.flatMap((s) => s.signs)) {
-    const words = spellSign(text, (action) => labelFor(action, 'right'));
-    expect(words.some((w) => w.key)).toBe(true);
+    const words = spellSign(text, [(action) => labelFor(action, 'left'), (action) => labelFor(action, 'right')]);
+    expect(words.filter((w) => w.key !== null).length).toBe(2);
     for (const word of words) expect(word.text !== '' && canDraw(word.text) && !word.text.includes('{')).toBe(true);
   }
 });

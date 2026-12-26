@@ -30,6 +30,14 @@ const meet = (w: TestWorld, foes: Array<[def: string, ahead: number, beside: num
 export const cinder: Scene[] = [
   scene('road-1-edge', () => at(0)),
   scene('road-1-dummy', () => at(520)),
+  scene('road-1-two', () => at(560, 2)),
+  // One runs ahead and the other does not follow.
+  scene('road-1-apart', () => {
+    const w = at(300, 2);
+    w.elf(0).x = 300 + 466;
+    w.elf(1).x = 300 + 14;
+    return w;
+  }),
   scene('road-2-houses', () => meet(at(1400), [['knifer', 60, -8], ['knifer', 110, 22], ['knifer', -80, 12]])),
   scene('road-2-lane', () => at(1900)),
   scene('road-3-well', () => meet(at(2430), [['blade', 80, 0]])),

@@ -118,7 +118,7 @@ export const CUES: Cues<GameEvent> = {
   ]),
   // ---- The road
   pickedUp: ({ kind }) => one({ sparks: chime('A5 D6', 0.06, 0.2, { long: 0.25 }), flask: chime('F5 A5 C6', 0.07, 0.2), health: chime('D5 G5', 0.09, 0.24) }[kind], { family: 'pickup' }),
-  thingHit: ({ weapon }, { luck }) => ({ ...impact({ kind: weapon === 'spear' ? 'pierce' : 'crush', on: 'wood', fit: 'plain', hold: 3, luck }), family: 'wood' }),
+  thingHit: ({ weapon, attack }, { luck }) => ({ ...impact({ kind: weapon === 'spear' ? 'pierce' : 'crush', on: 'wood', fit: 'plain', hold: Math.max(3, attacks.get(attack).hold), luck }), family: 'wood' }),
   thingBroken: ({ thing }, { luck }) => one(crash(luck, thing === 'cart' ? 1 : 0.3), { family: 'wood' }),
   sparksGained: (_, { luck }) => one(chime('D6 E6 A6', 0.045, 0.09 * about(luck), { long: 0.16 }).map((n) => ({ ...n, at: n.at + 0.45 })), { family: 'pickup' }),
   enemyEntered({ from }, { luck }) {

@@ -45,10 +45,10 @@ export const name = (): Screen => {
       const who = Math.min(player, game.draft.players[1] ? 1 : 0);
       const two = !!game.draft.players[1];
       backing(game, ctx, time);
-      heading(ctx, two ? `PLAYER ${who + 1}, NAME YOUR ELF` : 'NAME YOUR ELF', 24, { height: two ? 20 : 24, metal: who ? METALS.ember : METALS.bone });
-      drawElf(ctx, MIDDLE, 162, { colour: who, time });
+      heading(ctx, two ? `PLAYER ${who + 1}, NAME YOUR ELF` : 'NAME YOUR ELF', two ? 18 : 14, { height: two ? 20 : 24, metal: who ? METALS.ember : METALS.bone });
+      drawElf(ctx, MIDDLE, 164, { colour: who, time });
       ctx.fillStyle = PLAYER_COLOURS[who];
-      ctx.fillRect(MIDDLE - 34, 163, 68, 2);
+      ctx.fillRect(MIDDLE - 34, 165, 68, 2);
       const height = 22;
       plate(ctx, MIDDLE - 130, 174, 260, 36, PLAYER_COLOURS[who]);
       const shown = typed || (game.draft.players[who]?.name ?? '');

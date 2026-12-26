@@ -1,5 +1,6 @@
 // What flies when something happens: a line for each kind of thing.
-import { matterOf } from '../../data/blows';
+import { attacks } from '../../data/attacks';
+import { matterOf, sizeOf } from '../../data/blows';
 import { fighters } from '../../data/fighters';
 import type { Point, Side, SimEvent, SimState } from '../../sim/types';
 import type { Sight } from '../../watch';
@@ -102,7 +103,7 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         if (e.from === 'ground') puff(e.at, 8, 1.4, [2, 4]);
         break;
       case 'thingHit':
-        spray(e.at, e.dir, { kind: 'wood', count: 6, speed: [1, 3], up: 40, spread: 50, life: [28, 50], size: [1.4, 3] });
+        spray(e.at, e.dir, { kind: 'wood', count: 4 + 12 * sizeOf(attacks.get(e.attack)), speed: [1, 3], up: 40, spread: 50, life: [28, 50], size: [1.4, 3] });
         break;
       case 'thingBroken': {
         const count = e.thing === 'cart' ? 34 : 16;

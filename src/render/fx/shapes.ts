@@ -94,7 +94,7 @@ export function createShapes(pulse: Pulse): Layer {
       draw({ ctx, camera, options }, age, t) {
         const { x, y } = project(camera, at.x, at.y, at.z);
         // Large for an instant, then out of the way of the two it is between.
-        const now = size * (age < 3 ? 1 : t < 0.45 ? 0.62 : 0.62 * (1 - (t - 0.45) / 0.55));
+        const now = size * (age < 2 ? 1 : t < 0.45 ? 0.62 : 0.62 * (1 - (t - 0.45) / 0.55));
         glow.forEach((colour, i) => {
           if (options.lessFlashing && i === 2) return;
           const share = [1, 0.68, 0.38][i];
@@ -184,8 +184,9 @@ export function createShapes(pulse: Pulse): Layer {
         const by = state.fighters.find((f) => f.id === e.who);
         const hurt = whom?.team === 'elves';
         const holy = !!by?.glow && !!whom && matterOf(fighters.get(whom.def)) === 'bone';
-        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], hurt ? 0.7 + 1.1 * sizeOf(attacks.get(e.attack)) : e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.85 : 1);
-        if (e.fit === 'right' || e.hold >= 8) burst(e.at, 26 + e.hold * 2.4, 9 + e.hold / 2, hurt ? COLOURS.elf : COLOURS.right, { from: 12, count: 12 });
+        // A hammer blow is large enough without: whoever is under it should be seen.
+        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], hurt ? 0.7 + 1.1 * sizeOf(attacks.get(e.attack)) : (e.kind === 'crush' ? 0.62 : 1) * (e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.85 : 1));
+        if (e.fit === 'right' || e.fells || e.hold >= 8) burst(e.at, 26 + e.hold * 2.4, 9 + e.hold / 2, hurt ? COLOURS.elf : COLOURS.right, { from: 12, count: 12 });
         break;
       }
       case 'guarded':
@@ -202,7 +203,7 @@ export function createShapes(pulse: Pulse): Layer {
         streak(e.who, STREAKS[e.weapon] ?? OTHER);
         break;
       case 'thingHit':
-        impact(e.at, 'crush', e.dir, 3, COLOURS.plain, 0.8);
+        impact(e.at, 'crush', e.dir, 3, COLOURS.plain, 0.6 + 0.6 * sizeOf(attacks.get(e.attack)));
         break;
       case 'roared':
         for (const [from, to] of [[8, 80], [2, 160]]) burst({ ...e.at, y: e.at.y + high(e.who, 0.8) }, to, 24 + to / 8, COLOURS.plain, { from, flat: 0.7 });

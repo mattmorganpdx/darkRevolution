@@ -29,20 +29,22 @@ export const chooseClass = (): Screen => {
     },
     draw(game, ctx) {
       const [cls] = classes.all;
+      const two = !!game.draft.players[1];
       backing(game, ctx, time);
       heading(ctx, 'CHOOSE A CLASS', 14);
       plate(ctx, 20, 50, 254, 188, PALETTE.gold);
-      drawDawn(ctx, 66, 116, time, game.options.lessFlashing);
-      const two = !!game.draft.players[1];
-      drawElf(ctx, two ? 52 : 66, 168, { colour: 0, time });
-      if (two) drawElf(ctx, 82, 168, { colour: 1, time });
-      drawForged(ctx, cls.name, 120, 62, { height: 20, metal: METALS.gold });
-      const wide = 142;
-      const y = drawParagraph(ctx, cls.about, 120, 90, wide, { colour: PALETTE.bone });
-      drawText(ctx, cls.power.name, 120, y + 8, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.power.about, 120, y + 20, wide, { colour: PALETTE.bone });
-      drawText(ctx, 'Good friend', 34, 186, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.knack.about, 34, 198, 226, { colour: PALETTE.bone });
+      // The words stand clear of his weapons.
+      drawDawn(ctx, two ? 82 : 70, 130, time, game.options.lessFlashing);
+      drawElf(ctx, two ? 65 : 70, 178, { colour: 0, time });
+      if (two) drawElf(ctx, 97, 178, { colour: 1, time });
+      const left = two ? 157 : 137;
+      drawForged(ctx, cls.name, left, 60, { height: 20, metal: METALS.gold });
+      const wide = 266 - left;
+      const y = drawParagraph(ctx, cls.about, left, 86, wide, { colour: PALETTE.bone });
+      drawText(ctx, cls.power.name, left, y + 6, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.power.about, left, y + 18, wide, { colour: PALETTE.bone });
+      drawText(ctx, 'Good friend', 34, 192, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.knack.about, 34, 204, 226, { colour: PALETTE.bone });
       for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 170, i);
       drawText(ctx, 'More will come.', 374, 229, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
       footer(game, ctx, { back: 'back' });
