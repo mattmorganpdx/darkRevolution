@@ -19,5 +19,8 @@ export function readOptions(raw: unknown): Options {
   };
 }
 
-export const loadOptions = (store: Store): Options => readOptions(store.read('options', OPTIONS_VERSION));
+export function loadOptions(store: Store): Options {
+  const kept = store.read('options');
+  return readOptions(kept?.version === OPTIONS_VERSION ? kept.data : null);
+}
 export const storeOptions = (store: Store, options: Options): void => store.write('options', OPTIONS_VERSION, options);

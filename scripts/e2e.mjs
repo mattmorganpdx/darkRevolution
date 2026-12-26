@@ -71,6 +71,48 @@ const runs = {
     await finish(game);
   },
 
+  /** Two players from the title, the pause and its options, and out again. */
+  async pair(open) {
+    const game = await open('seed=1');
+    const { keyboard } = game.page;
+    await keyboard.press('ArrowDown');
+    await keyboard.press('Enter');
+    await inPhase(game, 'seats');
+    await keyboard.press('KeyF');
+    await keyboard.press('KeyK');
+    await keyboard.press('Enter');
+    await inPhase(game, 'name');
+    await keyboard.type('Ash');
+    await keyboard.press('Enter');
+    await keyboard.type('Oak');
+    await keyboard.press('Enter');
+    await inPhase(game, 'class');
+    await keyboard.press('Enter');
+    await inPhase(game, 'difficulty');
+    await keyboard.press('ArrowRight');
+    await keyboard.press('Enter');
+    const { state } = await inPhase(game, 'stage');
+    assert.deepEqual(state.players.map((p) => p.name), ['ASH', 'OAK']);
+    assert.equal(state.difficulty, 'knight');
+    pass('two players sit down, name their elves and set out');
+
+    await keyboard.press('Escape');
+    await inPhase(game, 'paused');
+    await keyboard.press('ArrowDown');
+    await keyboard.press('Enter');
+    await inPhase(game, 'options');
+    await keyboard.press('ArrowLeft');
+    await keyboard.press('Escape');
+    await inPhase(game, 'paused');
+    const kept = await game.page.evaluate(() => JSON.parse(localStorage.getItem('dark-revolution:options')).data.volume.music);
+    assert.equal(kept, 0.6);
+    for (let i = 0; i < 2; i++) await keyboard.press('ArrowUp');
+    for (let i = 0; i < 2; i++) await keyboard.press('Enter');
+    await inPhase(game, 'title');
+    pass('changes an option from the pause, and gives up');
+    await finish(game);
+  },
+
   /** A fight to the end, with both players' own keys. */
   async fight(open) {
     const game = await open('start&seed=2&players=2&difficulty=squire');

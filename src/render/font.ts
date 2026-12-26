@@ -1,7 +1,7 @@
 // A small font, drawn in code. All words in the game are drawn with it.
 import type { Ctx } from './types';
 
-/** Rows from the top, a bit for each pixel. As wide as they are long. */
+/** Rows from the top, a bit for each pixel. As wide as they are long. Letters that hang below the line have nine rows. */
 const GLYPHS: Record<string, string> = {
   'A': '01110 10001 10001 11111 10001 10001 10001',
   'B': '11110 10001 10001 11110 10001 10001 11110',
@@ -29,6 +29,32 @@ const GLYPHS: Record<string, string> = {
   'X': '10001 10001 01010 00100 01010 10001 10001',
   'Y': '10001 10001 01010 00100 00100 00100 00100',
   'Z': '11111 00001 00010 00100 01000 10000 11111',
+  'a': '00000 00000 01110 00001 01111 10001 01111',
+  'b': '10000 10000 11110 10001 10001 10001 11110',
+  'c': '0000 0000 0111 1000 1000 1000 0111',
+  'd': '00001 00001 01111 10001 10001 10001 01111',
+  'e': '00000 00000 01110 10001 11111 10000 01110',
+  'f': '0011 0100 1110 0100 0100 0100 0100',
+  'g': '00000 00000 01111 10001 10001 10001 01111 00001 01110',
+  'h': '10000 10000 11110 10001 10001 10001 10001',
+  'i': '1 0 1 1 1 1 1',
+  'j': '01 00 01 01 01 01 01 01 10',
+  'k': '1000 1000 1001 1010 1100 1010 1001',
+  'l': '10 10 10 10 10 10 01',
+  'm': '00000 00000 11010 10101 10101 10101 10101',
+  'n': '00000 00000 11110 10001 10001 10001 10001',
+  'o': '00000 00000 01110 10001 10001 10001 01110',
+  'p': '00000 00000 11110 10001 10001 10001 11110 10000 10000',
+  'q': '00000 00000 01111 10001 10001 10001 01111 00001 00001',
+  'r': '0000 0000 1011 1100 1000 1000 1000',
+  's': '0000 0000 0111 1000 0110 0001 1110',
+  't': '0100 0100 1110 0100 0100 0100 0011',
+  'u': '00000 00000 10001 10001 10001 10001 01111',
+  'v': '00000 00000 10001 10001 10001 01010 00100',
+  'w': '00000 00000 10001 10001 10101 10101 01010',
+  'x': '00000 00000 10001 01010 00100 01010 10001',
+  'y': '00000 00000 10001 10001 10001 10001 01111 00001 01110',
+  'z': '00000 00000 11111 00010 00100 01000 11111',
   '0': '01110 10001 10011 10101 11001 10001 01110',
   '1': '010 110 010 010 010 010 111',
   '2': '01110 10001 00001 00110 01000 10000 11111',
@@ -98,13 +124,13 @@ const glyphs = new Map<string, Glyph>(
   }),
 );
 
-/** Small letters are drawn as capitals, accents are dropped, and what there is no glyph for is a question mark. */
+/** Accents are dropped, and what there is no glyph for is a question mark. */
 const spell = (text: string): Glyph[] => {
   const plain = text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...');
-  return [...plain.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()].map((letter) => glyphs.get(letter) ?? glyphs.get('?')!);
+  return [...plain.normalize('NFD').replace(/\p{M}/gu, '')].map((letter) => glyphs.get(letter) ?? glyphs.get('?')!);
 };
 
-export const canDraw = (text: string): boolean => [...text.toUpperCase()].every((letter) => glyphs.has(letter));
+export const canDraw = (text: string): boolean => [...text].every((letter) => glyphs.has(letter));
 
 /** The size of one line, in pixels. */
 export function measureText(text: string, { scale = 1, spacing = 1 }: TextOptions = {}): { width: number; height: number } {

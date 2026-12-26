@@ -1,32 +1,95 @@
-import { drawHud } from '../hud';
-import { choices, dim, heading, line, moved } from '../kit';
-import type { Screen } from '../types';
+import { isPad, labelOn } from '../../core/input';
+import type { Button, Device, PromptAction } from '../../core/types';
+import { classes } from '../../data/classes';
+import { drawText } from '../../render/font';
+import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
+import type { Ctx } from '../../render/types';
+import { choices, dim, drawKey, footer, heading, keyWidth, MIDDLE, moved, plate } from '../kit';
+import type { Game, Screen } from '../types';
+
+const GO_ON = 'GO ON';
+const OPTIONS = 'OPTIONS';
+const HANDS = 'CHANGE CONTROLS';
+const LEAVES = 'PLAYER 2 LEAVES';
+const GIVE_UP = 'GIVE UP';
+
+const items = (game: Game) => [GO_ON, OPTIONS, ...(game.hasPlayer(1) ? [HANDS, LEAVES] : []), GIVE_UP];
 
 export const paused = (): Screen => {
   let picked = 0;
-  const items = (two: boolean) => ['GO ON', ...(two ? ['PLAYER 2 LEAVES'] : []), 'LEAVE THE ROAD'];
+  /** Giving up is asked for twice. */
+  let sure = false;
   return {
     phase: 'paused',
-    enter() {
-      picked = 0;
+    enter(game, from) {
+      picked = Math.max(0, from === 'options' ? items(game).indexOf(OPTIONS) : from === 'seats' ? items(game).indexOf(HANDS) : 0);
+      sure = false;
     },
     input(game, menu) {
-      const all = items(game.hasPlayer(1));
-      picked = moved(picked, menu, all.length);
-      if (menu.pause) return game.go('stage');
+      const all = items(game);
+      const before = picked;
+      picked = moved(game, picked, menu, all.length);
+      if (picked !== before) sure = false;
+      if (menu.pause || menu.back) {
+        game.emit({ type: 'menuBack' });
+        return game.go('stage');
+      }
       if (!menu.confirm) return;
-      if (all[picked] === 'LEAVE THE ROAD') return game.go('title');
-      if (all[picked] === 'PLAYER 2 LEAVES') game.leave(1);
-      game.go('stage');
+      game.emit({ type: 'menuChosen' });
+      switch (all[picked]) {
+        case OPTIONS:
+          return game.go('options');
+        case HANDS:
+          return game.go('seats');
+        case LEAVES:
+          game.leave(1);
+          return game.go('stage');
+        case GIVE_UP:
+          if (sure) return game.go('title');
+          sure = true;
+          return;
+        default:
+          return game.go('stage');
+      }
     },
     draw(game, ctx) {
-      drawHud(game, ctx);
-      dim(ctx);
-      heading(ctx, 'PAUSED', 60);
-      choices(ctx, items(game.hasPlayer(1)), picked, 110);
-      game.state?.players.forEach((slot, player) => {
-        if (slot.joined) line(ctx, `${slot.name}: MOVE ${game.label('move', player)}  LIGHT ${game.label('light', player)}`, 190 + player * 14);
-      });
+      dim(ctx, 0.72);
+      heading(ctx, 'PAUSED', 66, { height: 22 });
+      const all = items(game);
+      choices(ctx, all.map((item) => (item === GIVE_UP && sure ? 'REALLY GIVE UP?' : item)), picked, 98, { x: 104, step: 21, height: 12 });
+      if (sure) drawText(ctx, game.savedRun ? 'Your last Beacon is kept.' : 'No Beacon is lit yet.', 104, 98 + all.length * 21, { align: 'center', colour: PALETTE.mist });
+      drawControls(game, ctx);
+      footer(game, ctx, { choose: 'up and down', back: 'go on' });
     },
   };
 };
+
+const ROWS: ReadonlyArray<readonly [PromptAction, string]> = [
+  ['move', 'Move'], ['light', 'Attack'], ['heavy', 'Big attack'], ['roll', 'Roll'], ['swap', 'Next weapon'], ['swapBack', 'Last weapon'], ['power', ''], ['flask', 'Drink'],
+];
+
+/** The keys of whoever is playing. One player on the keyboard has both halves, so both are shown. */
+function drawControls(game: Game, ctx: Ctx): void {
+  const [first, second] = game.seated;
+  const two = game.hasPlayer(1) && second !== null;
+  const columns: Array<{ title: string; device: Device; colour: string }> = two
+    ? [first, second].map((device, player) => ({ title: game.state?.players[player].name ?? '', device, colour: PLAYER_COLOURS[player] }))
+    : isPad(first)
+      ? [{ title: 'Gamepad', device: first, colour: PLAYER_COLOURS[0] }]
+      : [{ title: 'Left keys', device: 'left', colour: PLAYER_COLOURS[0] }, { title: 'Right keys', device: 'right', colour: PLAYER_COLOURS[0] }];
+  const x = MIDDLE - 30;
+  const [width, column] = [262, 78];
+  plate(ctx, x, 96, width, 148);
+  columns.forEach(({ title, colour }, i) => drawText(ctx, title, x + 96 + i * column + column / 2, 103, { align: 'center', colour }));
+  ROWS.forEach(([action, words], row) => {
+    const y = 118 + row * 15;
+    const power = classes.get(game.state?.players[0].cls ?? classes.all[0].id).power.name;
+    drawText(ctx, words || power, x + 12, y + 2, { colour: action === 'power' ? PALETTE.gold : PALETTE.bone });
+    columns.forEach(({ device }, i) => {
+      // Alone on the keyboard, Space rolls too.
+      const labels = [labelOn(device, action), ...(!two && action === ('roll' satisfies Button) && device === 'left' ? ['SPACE'] : [])].filter(Boolean);
+      const wide = labels.reduce((sum, l) => sum + keyWidth(l) + 3, -3);
+      labels.reduce((at, label) => at + drawKey(ctx, label, at, y) + 3, Math.round(x + 96 + i * column + (column - wide) / 2));
+    });
+  });
+}

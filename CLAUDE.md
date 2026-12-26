@@ -27,6 +27,7 @@ Each is a file, and a line in the `index.ts` beside it:
 | An enemy's mind | `src/sim/ai` |
 | A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx` |
 | A screen, a sound, a bot | `src/ui/screens`, `src/audio/cues.ts`, `src/bots` |
+| A number the HUD or the results show | `src/ui/readout.ts`, the one place the screens read the sim from |
 | A state to take a picture of | `src/testing/scenes` |
 
 Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is still a stand-in says `PLACEHOLDER`: search for it.
@@ -37,7 +38,7 @@ Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is still a s
 - No gore. Bones scatter, monsters fall. Text is short and plain enough for a nine-year-old to read aloud.
 - `src/sim`, `src/data` and `src/bots` are pure: no DOM, no `window`, no `Date`, no `Math.random`. Randomness comes from `src/core/rng.ts`. They are unit-tested in Node.
 - The sim steps 60 times a second. One input frame per player goes in, the state is mutated, a list of events comes out. `src/render`, `src/ui` and `src/audio` read state and events and never mutate sim state.
-- All text is drawn on the canvas with `src/render/font.ts`. No DOM text over the picture.
+- All text is drawn on the canvas with `src/render/font.ts`, and large words with `src/render/forge.ts`. No DOM text over the picture.
 - Sim state must be plain JSON: no classes, Maps, Sets or functions.
 - Enemies and bots produce the same input frames a player does, or call the same actions. Nothing may reach round the fighter's own rules.
 - What an attack hits is data in `src/data` (steps and boxes). Poses in `src/render` are drawn to match; they never decide a hit.

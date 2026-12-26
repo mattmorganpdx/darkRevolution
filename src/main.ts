@@ -33,8 +33,7 @@ if (flags.stage) game.draft.stage = flags.stage;
 if (flags.difficulty) game.draft.difficulty = flags.difficulty;
 if (flags.players === 2) game.join('keys');
 if (flags.scene) {
-  const { phase, state = null, events } = scenes.get(flags.scene).make();
-  game.show(phase, state, events);
+  game.show(scenes.get(flags.scene).make());
 } else if (flags.start) game.startStage();
 
 if (flags.probe) {

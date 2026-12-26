@@ -1,29 +1,274 @@
-import { VIEW } from '../data/tuning';
-import { drawText } from '../render/font';
-import { PALETTE, PLAYER_COLOURS } from '../render/palette';
+// Everything over the road while it is played (GDD §8). It listens to what happens and reads the state; it changes neither.
+import type { Options } from '../core/types';
+import { classes } from '../data/classes';
+import { fighters } from '../data/fighters';
+import { COMBO, VIEW } from '../data/tuning';
+import { drawText, measureText } from '../render/font';
+import { drawForged, measureForged, METALS } from '../render/forge';
+import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
-import { elfOf } from '../sim';
+import { playerOf } from '../sim';
+import type { SimEvent, SimState } from '../sim/types';
+import { createBanners } from './banner';
+import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
+import { drawKey, drawPrompt, keyWidth, MIDDLE } from './kit';
+import { bossOf, getUpsOf, readPlayer } from './readout';
 import type { Game } from './types';
 
-const WIDE = 120;
+const EDGE = 6;
+const BARS = { health: 108, stamina: 84, faith: 84 };
+/** Steps the arrow shows for, unless the road scrolls on first. */
+const GO_STEPS = 260;
+const JOIN_STEPS = 900;
+const WINDED_STEPS = 28;
 
-/** PLACEHOLDER: a name and a health bar for each player. Screens and HUD (M1) draws the rest of GDD §8. */
-export function drawHud(game: Game, ctx: Ctx): void {
-  const { state } = game;
-  if (!state) return;
-  state.players.forEach((slot, player) => {
-    const right = player === 1;
-    const x = right ? VIEW.width - 8 - WIDE : 8;
-    if (!slot.joined) {
-      drawText(ctx, `PLAYER ${player + 1}: ${game.label('join', player)}`, VIEW.width - 8, 8, { align: 'right', colour: PALETTE.ash });
-      return;
-    }
-    const elf = elfOf(state, player);
-    if (!elf) return;
-    drawText(ctx, slot.name, right ? VIEW.width - 8 : 8, 6, { align: right ? 'right' : 'left', colour: PALETTE.bone, shadow: PALETTE.soot });
-    ctx.fillStyle = PALETTE.soot;
-    ctx.fillRect(x - 1, 15, WIDE + 2, 8);
-    ctx.fillStyle = PLAYER_COLOURS[slot.colour];
-    ctx.fillRect(x, 16, Math.ceil((WIDE * elf.health) / elf.maxHealth), 6);
+/** What a bar showed a moment ago, so that a loss is seen going. */
+interface Lag {
+  at: number;
+  wait: number;
+}
+
+export function createHud() {
+  const banners = createBanners();
+  let time = 0;
+  let lags = new Map<string, Lag>();
+  /** Steps since each player's combo last grew. */
+  let grew: number[] = [];
+  /** Steps since each player last wanted stamina they did not have. */
+  let winded: number[] = [];
+  let go: { step: number; from: number } | null = null;
+
+  const lagOf = (key: string, now: number) => {
+    let lag = lags.get(key);
+    if (!lag) lags.set(key, (lag = { at: now, wait: 0 }));
+    return lag;
+  };
+  const follow = (key: string, now: number) => {
+    const lag = lagOf(key, now);
+    if (now >= lag.at) Object.assign(lag, { at: now, wait: 24 });
+    else if (lag.wait > 0) lag.wait--;
+    else lag.at = Math.max(now, lag.at - 0.012);
+  };
+
+  return {
+    /** For a new game. */
+    reset() {
+      banners.clear();
+      lags = new Map();
+      grew = [];
+      winded = [];
+      go = null;
+      time = 0;
+    },
+    hear(event: SimEvent, state: SimState) {
+      switch (event.type) {
+        case 'comboChanged':
+          grew[event.player] = 0;
+          break;
+        case 'winded': {
+          const player = playerOf(state, event.who);
+          if (player >= 0) winded[player] = 0;
+          break;
+        }
+        case 'screenUnlocked':
+          go = { step: 0, from: state.stage.scroll };
+          break;
+        case 'encounterBegan':
+          go = null;
+          break;
+        case 'beaconLit':
+          banners.show('BEACON LIT');
+          break;
+        case 'sparksReclaimed':
+          banners.show('SPARKS RECLAIMED', METALS.ember);
+          break;
+        case 'died':
+          if (fighters.get(event.def).boss) banners.show('TYRANT FALLEN');
+          break;
+        case 'allFell':
+        case 'returnedToBeacon':
+          banners.clear();
+          go = null;
+          break;
+        default:
+      }
+    },
+    announce: (text: string) => banners.show(text, METALS.bone),
+    /** With every step of the sim. */
+    step(state: SimState) {
+      time++;
+      banners.step();
+      grew = state.players.map((_, player) => (grew[player] ?? 99) + 1);
+      winded = state.players.map((_, player) => (winded[player] ?? 99) + 1);
+      if (go && (++go.step > GO_STEPS || state.stage.locked || state.stage.scroll > go.from + 80)) go = null;
+      state.players.forEach((_, player) => {
+        const read = readPlayer(state, player);
+        if (read) follow(`health${player}`, read.health);
+      });
+      const boss = bossOf(state);
+      if (boss) follow(`boss${boss.id}`, boss.health);
+    },
+    draw(game: Game, ctx: Ctx) {
+      const { state, options } = game;
+      if (!state) return;
+      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS }));
+      if (!game.hasPlayer(1) && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
+      drawMiddle(ctx, state);
+      const boss = bossOf(state);
+      if (boss) drawBoss(ctx, boss, lagOf(`boss${boss.id}`, boss.health).at);
+      if (game.phase !== 'stage') return;
+      if (go) drawGo(ctx, go.step, options);
+      banners.draw(ctx);
+    },
+  };
+}
+export type Hud = ReturnType<typeof createHud>;
+
+interface BarLook {
+  /** From the top row down. */
+  rows: readonly string[];
+  back?: string;
+  lag?: number;
+  flip: boolean;
+}
+/** A bar as tall as it has rows, in a dark frame. Flipped, it empties towards the right. */
+function bar(ctx: Ctx, x: number, y: number, width: number, part: number, { rows, back = '#262129', lag = 0, flip }: BarLook): void {
+  ctx.fillStyle = PALETTE.soot;
+  ctx.fillRect(x - 1, y - 1, width + 2, rows.length + 2);
+  const fill = (share: number, colour: string, row: number, tall = 1) => {
+    const long = Math.ceil(width * share);
+    ctx.fillStyle = colour;
+    if (long > 0) ctx.fillRect(flip ? x + width - long : x, y + row, long, tall);
+  };
+  fill(1, back, 0, rows.length);
+  if (lag > part) fill(lag, PALETTE.bone, 0, rows.length);
+  rows.forEach((colour, row) => fill(part, colour, row));
+}
+
+const HEALTH = [['#8fd68a', '#5fae66', '#4f8a5b', '#4f8a5b', '#3b6b48', '#2f5a3c'], ['#f0a080', '#d06a4a', '#b0503a', '#b0503a', '#8d3d30', '#6d2d26']];
+const LOW = ['#ff9a86', '#e05548', '#c03c3e', '#a8323a', '#a8323a', '#7c2030'];
+const STAMINA = ['#e8e0a0', '#b9a94e', '#8d7f36'];
+const FAITH = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
+
+function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded }: { time: number; lag: number; grew: number; winded: boolean }): void {
+  const { state, options } = game;
+  const read = readPlayer(state!, player);
+  if (!read) return;
+  const { slot } = read;
+  const flip = player === 1;
+  /** Places are from the outer edge of the screen, for things `width` wide. */
+  const from = (x: number, width: number) => (flip ? VIEW.width - EDGE - x - width : EDGE + x);
+  const blink = options.lessFlashing || Math.floor(time / 10) % 2 === 0;
+
+  drawFace(ctx, slot.colour, from(0, FACE_SIZE), 5, flip, slot.fallen);
+  const inner = FACE_SIZE + 4;
+  drawText(ctx, slot.name, flip ? VIEW.width - EDGE - inner : EDGE + inner, 5, { align: flip ? 'right' : 'left', colour: slot.fallen ? PALETTE.mist : PALETTE.bone, shadow: PALETTE.soot });
+
+  const low = read.health > 0 && read.health <= 0.3;
+  bar(ctx, from(inner, BARS.health), 14, BARS.health, read.health, { rows: low && blink ? LOW : HEALTH[slot.colour], lag, flip });
+  bar(ctx, from(inner, BARS.stamina), 23, BARS.stamina, read.stamina, { rows: STAMINA, back: winded && (options.lessFlashing || Math.floor(time / 4) % 2 === 0) ? '#e05548' : undefined, flip });
+  const full = read.faith >= 1;
+  bar(ctx, from(inner, BARS.faith), 29, BARS.faith, read.faith, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : FAITH, back: '#2b2320', flip });
+  for (let i = 0; i < Math.max(3, read.flasks); i++) drawFlask(ctx, from(inner + BARS.stamina + 4 + i * 7, 6), 24, i < read.flasks);
+
+  drawWeapons(game, ctx, player, read.weapons, from);
+
+  // One thing at a time to press, the most pressing first.
+  const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
+  const prompt =
+    slot.fallen ? null
+    : other >= 0 ? ['Stand by your friend. Hold', { key: game.label('power', player) }]
+    : low && read.flasks > 0 ? ['Drink', { key: game.label('flask', player) }]
+    : full ? [{ key: game.label('power', player) }, `${classes.get(slot.cls).power.name}!`]
+    : null;
+  if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: PALETTE.gold, lit: blink });
+
+  if (game.phase === 'stage') drawCombo(ctx, read.combo, grew, flip, options, time);
+}
+
+function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], from: (x: number, width: number) => number): void {
+  const { large, small } = WEAPON_SIZE;
+  const top = 37;
+  const slot = (x: number, width: number, height: number, edge: string, y: number) => {
+    ctx.fillStyle = 'rgba(11, 9, 13, 0.72)';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = edge;
+    ctx.fillRect(x, y + height - 1, width, 1);
+  };
+  const wide = large.width + 6;
+  slot(from(0, wide), wide, large.height, PALETTE.gold, top);
+  drawWeapon(ctx, hand, from(0, wide) + 3, top - 1, 'large');
+  // The next one, with the key that brings it, then the one after.
+  rest.forEach((weapon, i) => {
+    const next = i === 0;
+    const label = game.label('swap', player);
+    const key = keyWidth(label);
+    const width = small.width + 4;
+    const at = wide + 3 + (next ? 0 : width + key + 6);
+    slot(from(at, width), width, small.height + 2, next ? PALETTE.mist : '#3a3541', top + 4);
+    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', { dull: !next });
+    if (next) drawKey(ctx, label, from(at + width + 2, key), top + 5);
   });
+}
+
+function drawCombo(ctx: Ctx, combo: { count: number; left: number }, grew: number, flip: boolean, options: Readonly<Options>, time: number): void {
+  if (combo.count < 2) return;
+  const heat = Math.min(1, combo.count / 30);
+  const pop = Math.max(0, 1 - grew / 8);
+  const height = Math.round(18 + 14 * heat + 6 * pop);
+  const metal = combo.count >= 20 ? METALS.ember : combo.count >= 8 ? METALS.gold : METALS.bone;
+  // It trembles for a moment after each hit, more as it climbs.
+  const shake = grew < 12 ? options.shake * (0.5 + 2.5 * heat) : 0;
+  const dx = Math.round(Math.sin(time * 2.3) * shake);
+  const dy = Math.round(Math.cos(time * 3.1) * shake);
+  const text = String(combo.count);
+  const width = measureForged(text, { height });
+  const y = 80;
+  const x = (flip ? VIEW.width - EDGE - 4 - width - 34 : EDGE + 4) + dx;
+  drawForged(ctx, text, x, y + dy, { height, metal });
+  drawForged(ctx, 'HITS', x + width + 5, y + dy + height - 10, { height: 10, metal });
+  const long = Math.round((width + 34) * Math.min(1, combo.left / COMBO.lasts));
+  ctx.fillStyle = PALETTE.soot;
+  ctx.fillRect(x - 1, y + height + 4, long + 2, 4);
+  ctx.fillStyle = metal.face[1];
+  ctx.fillRect(x, y + height + 5, long, 2);
+}
+
+/** Sparks, and the get-ups left. */
+function drawMiddle(ctx: Ctx, state: SimState): void {
+  const text = String(state.sparks);
+  const width = 11 + measureForged(text);
+  const x = Math.round(MIDDLE - width / 2);
+  drawSpark(ctx, x, 9);
+  drawForged(ctx, text, x + 11, 5, { metal: METALS.ember });
+  const ups = getUpsOf(state);
+  if (!ups) return;
+  const label = 'Get-ups';
+  const wide = measureText(label).width + 4 + ups.of * 7;
+  const left = Math.round(MIDDLE - wide / 2);
+  drawText(ctx, label, left, 25, { colour: PALETTE.bone, shadow: PALETTE.soot });
+  for (let i = 0; i < ups.of; i++) drawGetUp(ctx, left + measureText(label).width + 5 + i * 7, 24, i < ups.left);
+}
+
+function drawBoss(ctx: Ctx, boss: { name: string; health: number; poise: number }, lag: number): void {
+  const width = 300;
+  const x = MIDDLE - width / 2;
+  drawForged(ctx, boss.name, MIDDLE, 241, { align: 'center', height: 12 });
+  bar(ctx, x, 257, width, boss.health, { rows: ['#e07a5a', '#c03c3e', '#a8323a', '#7c2030', '#541626'], lag, flip: false });
+  bar(ctx, x, 264, width, boss.poise, { rows: ['#e6edf2', '#8f9aa8'], flip: false });
+}
+
+function drawGo(ctx: Ctx, step: number, options: Readonly<Options>): void {
+  if (!options.lessFlashing && Math.floor(step / 16) % 3 === 2) return;
+  const x = VIEW.width - 46 + Math.round(Math.sin(step / 9) * 3);
+  const y = 122;
+  drawForged(ctx, 'GO', x - 6, y, { height: 22, align: 'right', metal: METALS.gold });
+  for (const [colour, grow] of [[PALETTE.soot, 2], [PALETTE.ember, 0], [PALETTE.gold, -2]] as const) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x - grow, y + 7 - grow, 16 + grow, 8 + grow * 2);
+    for (let i = -grow; i < 14 + grow; i++) {
+      const half = 12 + grow - Math.max(0, i);
+      if (half > 0) ctx.fillRect(x + 16 + i, y + 11 - half, 1, half * 2);
+    }
+  }
 }

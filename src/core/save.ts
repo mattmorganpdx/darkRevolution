@@ -1,25 +1,70 @@
 import { isRecord, type Store } from './storage';
-import type { BestResult, SaveData } from './types';
+import type { BestResult, SaveData, SavedRun, Tally } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
-export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', beacon: null, sparks: 0, best: {} });
+export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', run: null, best: {} });
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const word = (v: unknown, otherwise: string) => (typeof v === 'string' ? v : otherwise);
 const isBest = (v: unknown): v is BestResult => isRecord(v) && count(v.time) && count(v.falls) && count(v.combo) && count(v.sparks);
+
+export const newTally = (): Tally => ({ falls: 0, combo: 0, hits: {} });
+
+function readTally(raw: unknown): Tally {
+  const tally = newTally();
+  if (!isRecord(raw)) return tally;
+  if (count(raw.falls)) tally.falls = raw.falls;
+  if (count(raw.combo)) tally.combo = raw.combo;
+  if (isRecord(raw.hits)) for (const [weapon, hits] of Object.entries(raw.hits)) if (count(hits)) tally.hits[weapon] = hits;
+  return tally;
+}
+
+function readRun(raw: unknown): SavedRun | null {
+  if (!isRecord(raw) || typeof raw.stage !== 'string' || typeof raw.beacon !== 'string' || typeof raw.difficulty !== 'string') return null;
+  const players = list(raw.players).filter(isRecord).map((p) => ({ name: word(p.name, ''), cls: word(p.cls, newSave().cls) }));
+  if (!players.length) return null;
+  const tallies = list(raw.tallies);
+  return {
+    stage: raw.stage, beacon: raw.beacon, difficulty: raw.difficulty, players,
+    sparks: count(raw.sparks) ? raw.sparks : 0,
+    steps: count(raw.steps) ? raw.steps : 0,
+    tallies: players.map((_, player) => readTally(tallies[player])),
+  };
+}
 
 /** From whatever was stored. What is missing or makes no sense is as in a new one. Ids are not checked against the game's data. */
 export function readSave(raw: unknown): SaveData {
   const save = newSave();
   if (!isRecord(raw)) return save;
-  if (Array.isArray(raw.names)) save.names = raw.names.filter((n) => typeof n === 'string');
-  if (typeof raw.cls === 'string') save.cls = raw.cls;
-  if (typeof raw.difficulty === 'string') save.difficulty = raw.difficulty;
-  if (isRecord(raw.beacon) && typeof raw.beacon.stage === 'string' && typeof raw.beacon.beacon === 'string') save.beacon = { stage: raw.beacon.stage, beacon: raw.beacon.beacon };
-  if (count(raw.sparks)) save.sparks = raw.sparks;
+  save.names = list(raw.names).filter((n) => typeof n === 'string');
+  save.cls = word(raw.cls, save.cls);
+  save.difficulty = word(raw.difficulty, save.difficulty);
+  save.run = readRun(raw.run);
   if (isRecord(raw.best)) for (const [key, best] of Object.entries(raw.best)) if (isBest(best)) save.best[key] = best;
   return save;
 }
 
-export const loadSave = (store: Store): SaveData => readSave(store.read('save', SAVE_VERSION));
+/** What turns the data of each older version into that of the next. */
+const MIGRATIONS: Record<number, (old: Record<string, unknown>) => unknown> = {
+  // 1 kept a Beacon and Sparks by themselves. Now they are part of a run, with who was on it.
+  1: ({ beacon, sparks, ...rest }) => ({
+    ...rest,
+    run: isRecord(beacon) ? { ...beacon, sparks, difficulty: rest.difficulty, players: [{ name: list(rest.names)[0], cls: rest.cls }] } : null,
+  }),
+};
+
+export function loadSave(store: Store): SaveData {
+  const kept = store.read('save');
+  if (!kept) return newSave();
+  let { version, data } = kept;
+  for (; version < SAVE_VERSION; version++) {
+    const migrate = MIGRATIONS[version];
+    if (!migrate || !isRecord(data)) return newSave();
+    data = migrate(data);
+  }
+  return version === SAVE_VERSION ? readSave(data) : newSave();
+}
+
 export const storeSave = (store: Store, save: SaveData): void => store.write('save', SAVE_VERSION, save);

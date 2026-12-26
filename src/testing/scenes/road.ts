@@ -3,7 +3,7 @@ import { makeWorld } from '../../sim/test-kit';
 import type { Scene } from './types';
 
 /** The moment a sword hits, with a second enemy winding up. */
-function fight(players: number) {
+export function fight(players: number) {
   const w = makeWorld({ players });
   w.put('knifer', { ahead: 32, mind: null });
   const other = w.put('blade', { ahead: -44, beside: 1 });
@@ -36,7 +36,4 @@ export const road: Scene[] = [
   { id: 'hammer', make: () => blow('twinhead', 'heavy') },
   { id: 'sweep', make: () => blow('spear', 'heavy') },
   { id: 'swap-strike', make: () => blow('sword', 'swap') },
-  over('paused', 'paused', 2),
-  over('fallen', 'fallen'),
-  over('results', 'results'),
 ];

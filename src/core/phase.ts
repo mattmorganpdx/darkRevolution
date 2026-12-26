@@ -2,19 +2,21 @@ import type { Phase } from './types';
 
 /** Where the game can go from each phase. Anything else is a mistake in a screen. */
 export const ROUTES: Record<Phase, readonly Phase[]> = {
-  title: ['name', 'stage'],
-  name: ['title', 'class', 'stage'],
+  title: ['seats', 'name', 'stage', 'options'],
+  options: ['title', 'paused'],
+  // Before the names, before going on with two, or from the pause to change who has what.
+  seats: ['title', 'name', 'stage', 'paused'],
+  name: ['title', 'seats', 'class'],
   class: ['name', 'difficulty'],
   difficulty: ['class', 'stage'],
-  // `name` is for a second player who joins on the road.
-  stage: ['paused', 'fallen', 'results', 'name', 'title'],
-  paused: ['stage', 'title'],
+  stage: ['paused', 'fallen', 'results', 'title'],
+  paused: ['stage', 'title', 'options', 'seats'],
   fallen: ['stage', 'title'],
   results: ['title', 'difficulty', 'stage'],
 };
 
-/** Phases drawn over the road. */
-export const ON_THE_ROAD: readonly Phase[] = ['stage', 'paused', 'fallen', 'results'];
+/** Phases drawn over the road, if there is a game on it. */
+export const ON_THE_ROAD: readonly Phase[] = ['stage', 'paused', 'options', 'seats', 'fallen', 'results'];
 
 export interface PhaseMachine {
   readonly current: Phase;

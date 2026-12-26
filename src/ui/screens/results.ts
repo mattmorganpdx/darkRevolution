@@ -1,22 +1,77 @@
-import { PALETTE } from '../../render/palette';
-import { dim, heading, line } from '../kit';
+import { difficulties } from '../../data/difficulties';
+import { stages } from '../../data/stages';
+import { weapons } from '../../data/weapons';
+import { drawText } from '../../render/font';
+import { drawForged, measureForged, METALS } from '../../render/forge';
+import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
+import { drawBand } from '../banner';
+import { drawFace, drawWeapon } from '../icons';
+import { choices, clock, dim, footer, line, MIDDLE, moved, plate } from '../kit';
 import type { Screen } from '../types';
 
-export const results = (): Screen => ({
-  phase: 'results',
-  input(game, menu) {
-    if (menu.confirm) game.go('title');
-  },
-  draw(game, ctx) {
-    dim(ctx);
-    heading(ctx, 'THE ROAD IS FREE', 70, 3, PALETTE.gold);
-    const { state } = game;
-    if (state) {
-      const seconds = Math.floor(state.step / 60);
-      line(ctx, `TIME ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, 120, PALETTE.bone);
-      line(ctx, `FALLS ${state.players.reduce((sum, p) => sum + p.tally.falls, 0)}`, 136, PALETTE.bone);
-    }
-    line(ctx, 'THE ROAD GOES ON.', 170);
-    line(ctx, `${game.label('confirm')} TO PLAY AGAIN`, 190);
-  },
-});
+const ITEMS = [...difficulties.all.map((d) => `AGAIN AS ${d.name.toUpperCase()}`), 'TITLE'];
+const LISTENS = 40;
+
+export const results = (): Screen => {
+  let picked = 0;
+  let time = 0;
+  return {
+    phase: 'results',
+    enter(game) {
+      picked = Math.max(0, difficulties.all.findIndex((d) => d.id === game.state?.difficulty));
+      time = 0;
+    },
+    input(game, menu) {
+      if (time < LISTENS) return;
+      picked = moved(game, picked, menu, ITEMS.length, 'across');
+      if (!menu.confirm) return;
+      game.emit({ type: 'menuChosen' });
+      const again = difficulties.all[picked];
+      if (!again) return game.go('title');
+      game.draftNew(game.hasPlayer(1) ? 2 : 1);
+      game.draft.difficulty = again.id;
+      game.startStage();
+    },
+    update() {
+      time++;
+    },
+    draw(game, ctx) {
+      dim(ctx, 0.72);
+      drawBand(ctx, { text: 'THE ROAD IS FREE', metal: METALS.gold }, 16, 1, 28);
+      const card = game.results();
+      if (!card || !game.state) return;
+      line(ctx, `${stages.get(game.state.stage.id).name}, as a ${difficulties.get(game.state.difficulty).name}`, 52, PALETTE.mist);
+      const x = 60;
+      plate(ctx, x, 66, 360, 118);
+      const numbers = [['time', 'TIME', clock(card.time)], ['falls', 'FALLS', String(card.falls)], ['combo', 'BEST COMBO', String(card.combo)], ['sparks', 'SPARKS', String(card.sparks)]] as const;
+      numbers.forEach(([key, name, value], i) => {
+        const at = x + 45 + i * 90;
+        drawText(ctx, name, at, 75, { align: 'center', colour: PALETTE.mist });
+        const best = game.records.includes(key);
+        drawForged(ctx, value, at, 88, { align: 'center', height: 20, metal: best ? METALS.ember : METALS.bone });
+        if (best) drawText(ctx, 'New best!', at, 113, { align: 'center', colour: PALETTE.gold });
+      });
+      ctx.fillStyle = '#3a3541';
+      ctx.fillRect(x + 12, 125, 336, 1);
+      const wide = 360 / card.players.length;
+      card.players.forEach((who, i) => {
+        const left = x + i * wide + (card.players.length === 1 ? 90 : 12);
+        drawFace(ctx, who.colour, left, 132);
+        drawText(ctx, who.name, left + 26, 134, { colour: PLAYER_COLOURS[who.colour] });
+        drawText(ctx, `Combo ${who.combo}   Falls ${who.falls}`, left + 26, 146, { colour: PALETTE.bone });
+        if (!who.weapon) return;
+        drawWeapon(ctx, who.weapon, left, 157, 'large');
+        drawText(ctx, `Liked the ${weapons.get(who.weapon).name} best`, left + 54, 164, { colour: PALETTE.mist });
+      });
+      line(ctx, 'The road goes on.', 194, PALETTE.gold);
+      const widths = ITEMS.map((item) => measureForged(item, { height: 12 }));
+      const gap = 42;
+      let at = MIDDLE - (widths.reduce((a, b) => a + b, 0) + gap * (ITEMS.length - 1)) / 2;
+      ITEMS.forEach((item, i) => {
+        choices(ctx, [item], i === picked ? 0 : 1, 216, { x: Math.round(at + widths[i] / 2), height: 12 });
+        at += widths[i] + gap;
+      });
+      footer(game, ctx, { choose: 'left and right' });
+    },
+  };
+};
