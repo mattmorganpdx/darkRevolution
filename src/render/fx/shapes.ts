@@ -20,7 +20,7 @@ type Glow = readonly [string, string, string];
 const COLOURS: Record<Fit | 'elf' | 'metal' | 'holy', Glow> = {
   right: ['#f08a34', '#ffd878', '#ffffff'],
   plain: ['#7fa8c8', '#e4f0f8', '#ffffff'],
-  wrong: ['#4a4552', '#8a8494', '#b8b2c0'],
+  wrong: ['#5f6a78', '#a9b6c2', '#e0e8ee'],
   elf: ['#a8323a', '#ff8a5a', '#fff0e0'],
   metal: ['#5a7fa8', '#bfe0ff', '#ffffff'],
   holy: ['#d2a558', '#f7e2ae', '#ffffff'],
@@ -184,7 +184,7 @@ export function createShapes(pulse: Pulse): Layer {
         const by = state.fighters.find((f) => f.id === e.who);
         const hurt = whom?.team === 'elves';
         const holy = !!by?.glow && !!whom && matterOf(fighters.get(whom.def)) === 'bone';
-        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.7 : 1);
+        impact(e.at, e.kind, e.dir, e.hold, hurt ? COLOURS.elf : holy ? COLOURS.holy : COLOURS[e.fit], hurt ? 0.7 + 1.1 * sizeOf(attacks.get(e.attack)) : e.fit === 'right' || holy ? 1.45 : e.fit === 'wrong' ? 0.85 : 1);
         if (e.fit === 'right' || e.hold >= 8) burst(e.at, 26 + e.hold * 2.4, 9 + e.hold / 2, hurt ? COLOURS.elf : COLOURS.right, { from: 12, count: 12 });
         break;
       }
@@ -224,7 +224,7 @@ export function createShapes(pulse: Pulse): Layer {
       for (const shape of shapes) shape.age += pulse.steps;
       shapes = shapes.filter((s) => s.age < s.life);
       for (const e of events) hear(e, state);
-      for (const s of pulse.sights) if (s.type === 'slam' && s.size >= 0.4) burst(s.at, 30 + 40 * s.size, 16, ['#5d5763', '#b8a898', '#fff0d8'], { flat: 0.32, from: 8 });
+      for (const s of pulse.sights) if (s.type === 'slam' && s.size >= 0.4) burst(s.at, 30 + 60 * s.size, 18, ['#5d5763', '#b8a898', '#fff0d8'], { flat: 0.32, from: 10, count: 16 });
     },
     draw(frame) {
       for (const s of shapes) s.draw(frame, s.age, s.age / s.life);

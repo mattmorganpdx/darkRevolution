@@ -123,7 +123,7 @@ function draw(ctx: Ctx, b: Flying, { x, y }: { x: number; y: number }): void {
   }
   if (b.kind === 'dust') {
     const r = Math.round(b.size * (0.5 + t * 1.1));
-    ctx.fillStyle = `rgba(150, 128, 122, ${(0.42 * (1 - t)).toFixed(2)})`;
+    ctx.fillStyle = `rgba(172, 150, 142, ${(0.55 * (1 - t)).toFixed(2)})`;
     for (let dy = -r; dy <= r; dy++) {
       const half = Math.round(Math.sqrt(r * r - dy * dy));
       ctx.fillRect(x - half, y + dy - r, half * 2 + 1, 1);

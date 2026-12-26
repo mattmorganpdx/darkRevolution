@@ -135,8 +135,8 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
     switch (s.type) {
       case 'slam': {
         const { size } = s;
-        puff(s.at, 6 + 14 * size, 1 + 2.4 * size, [2, 2.5 + 3 * size]);
-        for (const side of [-1, 1]) spray(s.at, side, { kind: 'dirt', count: 12 * size, speed: [1, 2 + 2.6 * size], up: 62, spread: 26, life: [24, 48], size: [1, 1 + 2 * size], wide: 8 });
+        puff(s.at, 6 + 18 * size, 1 + 3 * size, [2, 2.5 + 4 * size]);
+        for (const side of [-1, 1]) spray(s.at, side, { kind: 'dirt', count: 16 * size, speed: [1, 2 + 3 * size], up: 62, spread: 26, life: [24, 48], size: [1, 1 + 2 * size], wide: 8 });
         break;
       }
       case 'footfall':

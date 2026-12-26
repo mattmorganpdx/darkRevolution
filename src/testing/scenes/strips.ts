@@ -81,7 +81,7 @@ const STRIPS: Strip[] = [
     const w = meet([['grusk', 60, 0]]);
     Object.assign(w.state.fighters.at(-1)!, { mind: 'stub', target: w.elf().id, turn: { mine: true, left: 100 } });
     return w;
-  }, play: () => ({}), from: is('attackStarted'), frames: [4, 30, 68, 72, 78, 96], grid: [2, 3] },
+  }, play: () => ({}), from: is('attackStarted'), frames: [4, 40, 71, 73, 79, 88], grid: [2, 3] },
   { id: 'strip-pile', make: () => {
     const w = meet([['blade', 50, 4]]);
     w.state.fighters.at(-1)!.action = { kind: 'pile', step: 150, length: 240, rises: true };
