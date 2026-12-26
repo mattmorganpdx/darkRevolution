@@ -1,6 +1,6 @@
 // Keys and gamepads, turned into an `InputFrame` a player a step, and into presses for the menus.
 import { KEYS, labelFor, MENU_KEYS, PAD, STICK, type Half } from './bindings';
-import { BUTTONS, type Axis, type InputFrame, type MenuInput, type PromptAction } from './types';
+import { BUTTONS, NOTHING_PRESSED, type Axis, type Device, type InputFrame, type MenuInput, type PromptAction } from './types';
 
 /** What a player plays with. */
 export interface Seat {
@@ -18,11 +18,36 @@ export interface Input {
   menu(typing?: boolean): MenuInput;
   /** Forgets presses nobody has asked for yet. Keys still held stay held. */
   forget(): void;
-  /** A second player sits down at the arrows, or at a gamepad. */
-  seatSecond(how: 'keys' | { pad: number }): void;
-  unseatSecond(): void;
+  /** Says who plays with what, by player. With nobody second, the first has the whole keyboard as well. */
+  seat(devices: readonly [Device, Device | null]): void;
+  readonly seated: readonly [Device, Device | null];
+  /** What was used last. */
+  readonly last: Device;
   /** What the key for an action is called, for whoever plays as `player`. */
   label(action: PromptAction, player: number): string;
+}
+
+export const isPad = (device: Device | null): device is { pad: number } => typeof device === 'object' && device !== null;
+export const sameDevice = (a: Device | null, b: Device | null): boolean => (isPad(a) && isPad(b) ? a.pad === b.pad : a === b);
+/** What the key for an action is called on one device. */
+export const labelOn = (device: Device, action: PromptAction): string => labelFor(action, isPad(device) ? null : device);
+
+/** What each player's frame is read from. Whoever has the keyboard to themselves has both halves of it. */
+export function seatsOf([first, second]: readonly [Device, Device | null]): [Seat, Seat] {
+  const seat = (mine: Device, other: Device | null): Seat => (isPad(mine) ? { keys: null, pad: mine.pad } : { keys: other === null || isPad(other) ? 'alone' : mine, pad: null });
+  // Alone with a gamepad, the keys still work: there is nobody else they could be for.
+  if (second === null) return [{ keys: 'alone', pad: isPad(first) ? first.pad : null }, { keys: null, pad: null }];
+  return [seat(first, second), seat(second, first)];
+}
+
+const DIRECTIONS = ['left', 'right', 'up', 'down'] as const;
+/** Which half of the keyboard a key is on, and whether it moves or acts. */
+function placeOf(code: string): { half: 'left' | 'right'; moves: boolean } | null {
+  for (const half of ['left', 'right'] as const) {
+    if (DIRECTIONS.some((d) => KEYS[half][d].includes(code))) return { half, moves: true };
+    if (BUTTONS.some((b) => KEYS[half][b].includes(code))) return { half, moves: false };
+  }
+  return null;
 }
 
 /**
@@ -82,15 +107,27 @@ export function frameOf(seat: Seat, keys: ReadonlySet<string>, pads: readonly Pa
   return frame;
 }
 
-const nothingPressed = (): MenuInput => ({ up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, join: null, typed: '', erased: 0 });
+const MOVES = ['up', 'down', 'left', 'right', 'confirm', 'back', 'pause'] as const;
+
+/** Buttons held on a gamepad, with a stick that leans counted as its arrow. */
+const buttonsOf = (pad: Pad): Set<number> => {
+  const { moveX, moveZ } = frameOf({ keys: null, pad: pad.index }, new Set(), [pad]);
+  const held = new Set(pad.buttons.flatMap((b, i) => (b.pressed ? [i] : [])));
+  if (moveX) held.add(PAD[moveX < 0 ? 'left' : 'right'][0]);
+  if (moveZ) held.add(PAD[moveZ < 0 ? 'down' : 'up'][0]);
+  return held;
+};
 
 /**
- * Listens to a window. `inStage` says whether plain Enter asks to join as well as confirming, and `lostFocus` is told
- * when the player has gone elsewhere.
+ * Listens to a window. `inStage` says whether the game is on the road, where Enter and a free gamepad ask to join.
+ * `lostFocus` is told when the player has gone elsewhere, or their gamepad has.
  */
 export function createInput(target: Window, { inStage, lostFocus, firstPress }: { inStage: () => boolean; lostFocus: () => void; firstPress: () => void }): Input {
   const keys = createKeys();
-  let second: 'keys' | { pad: number } | null = null;
+  let seated: readonly [Device, Device | null] = ['left', null];
+  let last: Device = 'left';
+  /** Halves last used to move and to act. Alone, a player may move with one and act with the other. */
+  const hands: { move: 'left' | 'right'; act: 'left' | 'right' } = { move: 'left', act: 'left' };
   let pressed: Array<{ code: string; key: string }> = [];
   let padsBefore = new Map<number, Set<number>>();
   const known = new Set([...Object.values(KEYS).flatMap((t) => Object.values(t).flat()), ...Object.values(MENU_KEYS).flat(), 'Backspace']);
@@ -98,7 +135,12 @@ export function createInput(target: Window, { inStage, lostFocus, firstPress }: 
   target.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (known.has(e.code)) e.preventDefault();
-    if (!e.repeat) keys.press(e.code);
+    if (!e.repeat) {
+      keys.press(e.code);
+      const place = placeOf(e.code);
+      if (place) hands[place.moves ? 'move' : 'act'] = place.half;
+      last = place?.half ?? (isPad(last) ? 'left' : last);
+    }
     // Backspace and the menu's arrows repeat while held; a choice does not.
     if (!e.repeat || e.code === 'Backspace' || e.code.startsWith('Arrow')) pressed.push({ code: e.code, key: e.key });
     firstPress();
@@ -108,44 +150,45 @@ export function createInput(target: Window, { inStage, lostFocus, firstPress }: 
     keys.releaseAll();
     lostFocus();
   });
+  target.addEventListener('gamepaddisconnected', (e) => {
+    if (seated.some((d) => sameDevice(d, { pad: e.gamepad.index }))) lostFocus();
+  });
 
   const pads = (): Pad[] => target.navigator.getGamepads?.().filter((p) => p !== null) ?? [];
-  /** The first player has the first gamepad that the second has not. */
-  const firstPad = (list: readonly Pad[]) => list.find((p) => !(second && second !== 'keys' && second.pad === p.index))?.index ?? null;
-  const seats = (list: readonly Pad[]): Seat[] => {
-    const first = firstPad(list);
-    if (!second) return [{ keys: 'alone', pad: first }, { keys: null, pad: null }];
-    if (second === 'keys') return [{ keys: 'left', pad: first }, { keys: 'right', pad: list.find((p) => p.index !== first)?.index ?? null }];
-    return [{ keys: 'alone', pad: first }, { keys: null, pad: second.pad }];
-  };
 
   return {
     frames() {
       const now = keys.advance();
       const list = pads();
-      return seats(list).map((seat) => frameOf(seat, now, list));
+      return seatsOf(seated).map((seat) => frameOf(seat, now, list));
     },
     menu(typing = false) {
-      const out = nothingPressed();
+      const out: MenuInput = { ...NOTHING_PRESSED };
       for (const { code, key } of pressed) {
         if (typing && /^[\p{L}\p{N} '-]$/u.test(key)) {
           out.typed += key;
           continue;
         }
         if (code === 'Backspace') out.erased++;
-        for (const what of ['up', 'down', 'left', 'right', 'confirm', 'back', 'pause'] as const) if ((MENU_KEYS[what] as readonly string[]).includes(code)) out[what] = true;
-        if ((MENU_KEYS.join as readonly string[]).includes(code) || (inStage() && code === 'Enter')) out.join = 'keys';
+        out.device = placeOf(code)?.half ?? out.device;
+        for (const what of MOVES) if ((MENU_KEYS[what] as readonly string[]).includes(code)) out[what] = true;
+        // The number pad's Enter is Enter.
+        if (code === 'NumpadEnter') out.confirm = true;
+        if (inStage() && (code === 'Enter' || code === 'NumpadEnter')) out.join = 'keys';
       }
       pressed = [];
-      const list = pads();
       const before = padsBefore;
-      padsBefore = new Map(list.map((p) => [p.index, new Set(p.buttons.flatMap((b, i) => (b.pressed ? [i] : [])))]));
-      for (const [index, buttons] of padsBefore) {
-        const fresh = [...buttons].filter((b) => !before.get(index)?.has(b));
+      const list = pads();
+      padsBefore = new Map(list.map((p) => [p.index, buttonsOf(p)]));
+      for (const [pad, buttons] of padsBefore) {
+        const fresh = [...buttons].filter((b) => !before.get(pad)?.has(b));
         if (!fresh.length) continue;
         firstPress();
-        if (!second && index !== firstPad(list)) out.join = { pad: index };
-        else for (const what of ['up', 'down', 'left', 'right', 'confirm', 'back', 'pause'] as const) if (PAD[what].some((b) => fresh.includes(b))) out[what] = true;
+        last = out.device = { pad };
+        if (inStage() && !seated.some((d) => sameDevice(d, { pad }))) {
+          // A stick that only leans may be a worn one.
+          if (fresh.some((b) => list.find((p) => p.index === pad)?.buttons[b]?.pressed)) out.join = { pad };
+        } else for (const what of MOVES) if (PAD[what].some((b) => fresh.includes(b))) out[what] = true;
       }
       return out;
     },
@@ -153,14 +196,19 @@ export function createInput(target: Window, { inStage, lostFocus, firstPress }: 
       pressed = [];
       keys.settle();
     },
-    seatSecond(how) {
-      second = how;
+    seat(devices) {
+      seated = devices;
     },
-    unseatSecond() {
-      second = null;
+    get seated() {
+      return seated;
+    },
+    get last() {
+      return last;
     },
     label(action, player) {
-      return labelFor(action, seats(pads())[player]?.keys ?? (player === 0 ? 'alone' : second && second !== 'keys' ? null : 'right'));
+      const device = seated[1] === null && player === 0 ? last : (seated[player] ?? 'right');
+      if (isPad(device) || seatsOf(seated)[player]?.keys !== 'alone') return labelOn(device, action);
+      return labelFor(action, action === 'move' ? hands.move : hands.act);
     },
   };
 }

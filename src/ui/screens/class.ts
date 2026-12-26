@@ -1,23 +1,83 @@
 import { classes } from '../../data/classes';
+import { drawParagraph, drawText } from '../../render/font';
+import { drawForged, METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
-import { heading, line } from '../kit';
+import type { Ctx } from '../../render/types';
+import { drawElf } from '../elf';
+import { backing, footer, heading, plate } from '../kit';
 import type { Screen } from '../types';
 
-export const chooseClass = (): Screen => ({
-  phase: 'class',
-  input(game, menu) {
-    if (menu.back) game.go('name');
-    else if (menu.confirm) {
-      for (const who of game.draft.players) if (who) who.cls = classes.all[0].id;
-      game.go('difficulty');
+/** Places covered with a cloth, for classes to come. */
+const TO_COME = 3;
+
+export const chooseClass = (): Screen => {
+  let time = 0;
+  return {
+    phase: 'class',
+    input(game, menu) {
+      if (menu.back) {
+        game.emit({ type: 'menuBack' });
+        game.go('name');
+      } else if (menu.confirm) {
+        game.emit({ type: 'menuChosen' });
+        for (const who of game.draft.players) if (who) who.cls = classes.all[0].id;
+        game.go('difficulty');
+      }
+    },
+    update() {
+      time++;
+    },
+    draw(game, ctx) {
+      const [cls] = classes.all;
+      backing(game, ctx, time);
+      heading(ctx, 'CHOOSE A CLASS', 14);
+      plate(ctx, 20, 50, 254, 188, PALETTE.gold);
+      drawDawn(ctx, 66, 116, time, game.options.lessFlashing);
+      const two = !!game.draft.players[1];
+      drawElf(ctx, two ? 52 : 66, 168, { colour: 0, time });
+      if (two) drawElf(ctx, 82, 168, { colour: 1, time });
+      drawForged(ctx, cls.name, 120, 62, { height: 20, metal: METALS.gold });
+      const wide = 142;
+      const y = drawParagraph(ctx, cls.about, 120, 90, wide, { colour: PALETTE.bone });
+      drawText(ctx, cls.power.name, 120, y + 8, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.power.about, 120, y + 20, wide, { colour: PALETTE.bone });
+      drawText(ctx, 'Good friend', 34, 186, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.knack.about, 34, 198, 226, { colour: PALETTE.bone });
+      for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 188, i);
+      drawText(ctx, 'More will come.', 374, 218, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
+      footer(game, ctx, { back: 'back' });
+    },
+  };
+};
+
+/** Light behind the elf. */
+function drawDawn(ctx: Ctx, x: number, y: number, time: number, still: boolean): void {
+  const breath = still ? 0 : Math.sin(time / 40) * 2;
+  for (const [r, colour] of [[40, '#2b2320'], [32, '#4a3828'], [23, '#7a5a38']] as const) {
+    const radius = r + breath;
+    ctx.fillStyle = colour;
+    for (let dy = -Math.floor(radius); dy <= radius; dy++) {
+      const half = Math.round(Math.sqrt(radius ** 2 - dy ** 2));
+      ctx.fillRect(x - half, y + dy, half * 2, 1);
     }
-  },
-  draw(game, ctx) {
-    const [cls] = classes.all;
-    heading(ctx, 'CLASS', 60);
-    heading(ctx, cls.name, 110, 2, PALETTE.gold);
-    line(ctx, cls.about, 140);
-    line(ctx, 'THREE MORE WILL COME LATER', 164, PALETTE.ash);
-    line(ctx, game.label('confirm'), 200, PALETTE.bone);
-  },
-});
+  }
+}
+
+/** Somebody under a cloth: a shape with folds, and a question mark. */
+function drawCovered(ctx: Ctx, x: number, y: number, width: number, height: number, seed: number): void {
+  plate(ctx, x, y, width, height, '#3a3541', '#100d14');
+  const middle = x + width / 2;
+  for (let row = 0; row < 106; row++) {
+    const half = Math.round(row < 14 ? 4 + Math.sqrt(row) * 2.2 : row < 26 ? 12 + (row - 14) * 0.5 : 18 + (row - 26) * 0.035);
+    const top = y + 52 + row;
+    ctx.fillStyle = '#332c3a';
+    ctx.fillRect(middle - half, top, half * 2, 1);
+    ctx.fillStyle = '#4a4153';
+    ctx.fillRect(middle - half, top, 2, 1);
+    if (row > 22) {
+      ctx.fillStyle = '#231d29';
+      for (const fold of [-9, 1, 10]) ctx.fillRect(middle + fold + Math.round(Math.sin(row / 19 + seed + fold) * 2), top, 2, 1);
+    }
+  }
+  drawForged(ctx, '?', middle, y + 16, { align: 'center', height: 24, metal: METALS.dull });
+}

@@ -1,3 +1,22 @@
+import type { SavedRun } from '../../core/types';
+import { FIRST_STAGE, stages } from '../../data/stages';
 import type { Scene } from './types';
 
-export const menus: Scene[] = (['title', 'name', 'class', 'difficulty'] as const).map((phase) => ({ id: phase, make: () => ({ phase }) }));
+const best = { 'cinder-road:squire': { time: 23_400, falls: 2, combo: 31, sparks: 540 } };
+const run = (): SavedRun => ({ stage: FIRST_STAGE, beacon: stages.get(FIRST_STAGE).beacons[0]?.id ?? '', difficulty: 'squire', sparks: 120, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9000, tallies: [] });
+
+export const menus: Scene[] = [
+  { id: 'title', make: () => ({ phase: 'title' }) },
+  { id: 'title-continue', make: () => ({ phase: 'title', run: run() }) },
+  { id: 'options', make: () => ({ phase: 'options' }) },
+  { id: 'seats', make: () => ({ phase: 'seats', players: 2 }) },
+  { id: 'seats-one', make: () => ({ phase: 'seats', players: 2, presses: [{ device: 'left' }] }) },
+  { id: 'seats-ready', make: () => ({ phase: 'seats', players: 2, presses: [{ device: 'left' }, { device: { pad: 0 } }] }) },
+  { id: 'name', make: () => ({ phase: 'name' }) },
+  { id: 'name-typed', make: () => ({ phase: 'name', presses: [{ typed: 'bramble' }] }) },
+  { id: 'name-two', make: () => ({ phase: 'name', players: 2, presses: [{ typed: 'bramble' }, { confirm: true }, { typed: 'dad' }] }) },
+  { id: 'class', make: () => ({ phase: 'class' }) },
+  { id: 'class-two', make: () => ({ phase: 'class', players: 2 }) },
+  { id: 'difficulty', make: () => ({ phase: 'difficulty', best }) },
+  { id: 'difficulty-knight', make: () => ({ phase: 'difficulty', presses: [{ right: true }] }) },
+];

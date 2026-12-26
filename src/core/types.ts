@@ -21,6 +21,9 @@ export const NO_INPUT: Readonly<InputFrame> = Object.freeze({
 /** Anything a prompt can name the key for. */
 export type PromptAction = Button | 'move' | 'pause' | 'join' | 'confirm' | 'back';
 
+/** What somebody plays with: a half of the keyboard, or a gamepad by its index. */
+export type Device = 'left' | 'right' | { pad: number };
+
 /** What was pressed in a menu since it was last asked. Anybody's keys count. */
 export interface MenuInput {
   up: boolean;
@@ -30,7 +33,9 @@ export interface MenuInput {
   confirm: boolean;
   back: boolean;
   pause: boolean;
-  /** A second player asks to come in: Enter, or any button on a gamepad nobody plays with. In a menu, only the numpad's Enter. */
+  /** The last thing pressed, if it is on one of these. */
+  device: Device | null;
+  /** A second player asks to come in: Enter, or any button on a gamepad nobody plays with. Only on the road. */
   join: 'keys' | { pad: number } | null;
   /** Letters, digits and spaces typed, while the screen says it is `typing`. They are not menu moves then. */
   typed: string;
@@ -38,7 +43,11 @@ export interface MenuInput {
   erased: number;
 }
 
-export const PHASES = ['title', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'results'] as const;
+export const NOTHING_PRESSED: Readonly<MenuInput> = Object.freeze({
+  up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0,
+});
+
+export const PHASES = ['title', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'results'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** Things that happen in the menus, for the audio. They travel on the same bus as the sim's events. */
@@ -60,14 +69,35 @@ export interface BestResult {
   sparks: number;
 }
 
+/** What a player has done so far, for the results. */
+export interface Tally {
+  falls: number;
+  /** The longest. */
+  combo: number;
+  /** Hits by weapon id. */
+  hits: Record<string, number>;
+}
+
+/** A game as it was at the last Beacon lit. */
+export interface SavedRun {
+  stage: string;
+  beacon: string;
+  difficulty: string;
+  sparks: number;
+  players: Array<{ name: string; cls: string }>;
+  /** Steps since the road began, and what was done in them. By player, as `players`. */
+  steps: number;
+  tallies: Tally[];
+}
+
 export interface SaveData {
   /** The names last given, by player. */
   names: string[];
+  /** Last chosen. */
   cls: string;
   difficulty: string;
-  /** The last Beacon lit, to go on from. */
-  beacon: { stage: string; beacon: string } | null;
-  sparks: number;
+  /** What Continue goes on from. */
+  run: SavedRun | null;
   /** By `stage:difficulty`. */
   best: Record<string, BestResult>;
 }

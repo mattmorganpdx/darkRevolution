@@ -1,0 +1,99 @@
+// Small pictures: the weapons, a flask, a Spark, an elf's face.
+import { PALETTE, PLAYER_COLOURS } from '../render/palette';
+import type { Ctx } from '../render/types';
+
+/** Rects as x, y, width, height, by colour. `y` is from the middle of the weapon's shaft. */
+type Rects = ReadonlyArray<readonly [colour: 'light' | 'steel' | 'deep' | 'wood' | 'gold' | 'grip', x: number, y: number, width: number, height: number]>;
+
+const BRIGHT = { light: '#ffffff', steel: '#c3ccd6', deep: '#76808f', wood: '#8a5a35', gold: '#f0d596', grip: '#5a2f2a' };
+const DULL = { light: '#8f8894', steel: '#6d6673', deep: '#4a4450', wood: '#4d3a30', gold: '#7d6d52', grip: '#38262a' };
+
+const WEAPONS: Record<string, { large: Rects; small: Rects }> = {
+  sword: {
+    large: [
+      ['gold', 0, -1, 3, 3], ['gold', 1, -2, 1, 5], ['grip', 3, -1, 7, 3], ['wood', 4, -1, 1, 3], ['wood', 6, -1, 1, 3], ['wood', 8, -1, 1, 3],
+      ['gold', 10, -5, 2, 11], ['gold', 9, -6, 2, 2], ['gold', 9, 5, 2, 2],
+      ['steel', 12, -2, 30, 5], ['steel', 42, -1, 3, 3], ['steel', 45, 0, 2, 1], ['light', 12, -2, 30, 1], ['light', 42, -1, 3, 1], ['deep', 12, 2, 30, 1], ['deep', 42, 1, 3, 1], ['deep', 13, 0, 22, 1],
+    ],
+    small: [['gold', 0, -1, 2, 2], ['grip', 2, -1, 4, 2], ['gold', 6, -3, 1, 6], ['steel', 7, -1, 16, 2], ['light', 7, -1, 16, 1], ['light', 23, 0, 2, 1]],
+  },
+  twinhead: {
+    large: [
+      ['wood', 0, 0, 46, 2], ['grip', 3, 0, 9, 2], ['gold', 0, -1, 2, 4], ['gold', 45, -1, 2, 4],
+      // The axe, its edge up and its beard back along the haft.
+      ['deep', 33, -2, 9, 2], ['steel', 32, -4, 11, 2], ['steel', 30, -6, 15, 2], ['steel', 27, -8, 20, 2], ['light', 26, -9, 21, 1], ['light', 28, -10, 17, 1], ['steel', 26, -7, 3, 4], ['light', 25, -8, 1, 5],
+      // The hammer.
+      ['deep', 34, 2, 7, 2], ['steel', 32, 4, 11, 3], ['deep', 31, 7, 13, 2], ['light', 32, 4, 11, 1],
+    ],
+    small: [['wood', 0, 0, 24, 1], ['steel', 16, -2, 6, 2], ['steel', 14, -4, 10, 2], ['light', 13, -5, 11, 1], ['deep', 17, 1, 4, 1], ['steel', 15, 2, 8, 3], ['deep', 15, 4, 8, 1]],
+  },
+  spear: {
+    large: [
+      ['wood', 0, 0, 33, 2], ['gold', 0, 0, 2, 2], ['grip', 12, 0, 8, 2], ['deep', 28, -1, 6, 4], ['gold', 33, -2, 2, 6],
+      ['steel', 35, -1, 1, 4], ['steel', 36, -2, 3, 6], ['steel', 39, -2, 2, 5], ['steel', 41, -1, 3, 4], ['steel', 44, 0, 2, 2], ['light', 46, 0, 2, 1], ['light', 36, -2, 5, 1], ['light', 41, -1, 3, 1], ['deep', 36, 0, 8, 1],
+    ],
+    small: [['wood', 0, 0, 17, 1], ['gold', 17, -1, 1, 3], ['steel', 18, -1, 5, 3], ['light', 18, -1, 4, 1], ['light', 23, 0, 3, 1]],
+  },
+};
+
+export const WEAPON_SIZE = { large: { width: 48, height: 20 }, small: { width: 26, height: 12 } };
+
+/** A weapon lying along the picture, its point to the right. `x`, `y` is the top left corner of `WEAPON_SIZE`. */
+export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'large' | 'small', dull = false): void {
+  const middle = size === 'large' ? 10 : 6;
+  const colours = dull ? DULL : BRIGHT;
+  for (const [colour, rx, ry, width, height] of WEAPONS[id]?.[size] ?? []) {
+    ctx.fillStyle = colours[colour];
+    ctx.fillRect(x + rx, y + middle + ry, width, height);
+  }
+}
+
+/** Draws rows of letters as pixels: each letter is a colour, and a dot is nothing. */
+function drawRows(ctx: Ctx, rows: readonly string[], colours: Record<string, string>, x: number, y: number, flip = false): void {
+  rows.forEach((row, dy) => {
+    for (const { 0: run, index } of row.matchAll(/([a-z])\1*/g)) {
+      ctx.fillStyle = colours[run[0]];
+      ctx.fillRect(x + (flip ? row.length - index - run.length : index), y + dy, run.length, 1);
+    }
+  });
+}
+
+const FLASK = ['..gg..', '..gg..', '.oooo.', 'owlllo', 'owlllo', 'ollllo', '.oooo.'];
+export const drawFlask = (ctx: Ctx, x: number, y: number, full: boolean): void =>
+  drawRows(ctx, FLASK, full ? { g: PALETTE.gold, o: '#8fd6e8', l: '#3f9fc4', w: '#ffffff' } : { g: '#4a4450', o: '#4a4450', l: '#15111a', w: '#15111a' }, x, y);
+
+const SPARK = ['...g...', '...g...', '..www..', 'ggwwwgg', '..www..', '...g...', '...g...'];
+export const drawSpark = (ctx: Ctx, x: number, y: number): void => drawRows(ctx, SPARK, { g: PALETTE.ember, w: '#ffe2a0' }, x, y);
+
+/** A rising flame, for a get-up left. */
+const FLAME = ['..e..', '.ee..', '.eee.', 'eegee', 'egwge', 'egwge', '.ege.'];
+export const drawGetUp = (ctx: Ctx, x: number, y: number, left: boolean): void => drawRows(ctx, FLAME, left ? { e: PALETTE.ember, g: PALETTE.gold, w: '#ffffff' } : { e: '#3a3541', g: '#262129', w: '#262129' }, x, y);
+
+/** The elf's face in a hood, looking right. */
+const FACE = [
+  '........cccccc......',
+  '......cccccccccc....',
+  '.....cccccccccccc...',
+  '....ccccccddddddcc..',
+  '....cccccdddddddddc.',
+  '...ccccchhhhhhhhhd..',
+  '...cccchhhssssssshh.',
+  '...ccchhhssssssssss.',
+  '.s.cchhhsskkssskkss.',
+  '.sssshhhssskesskess.',
+  '..sssssssssssssssss.',
+  '...sssssssssssssnss.',
+  '....ttssssssssssnn..',
+  '...ccttsssssssssss..',
+  '...cccttssskkkkss...',
+  '...ccccttsssssss....',
+  '..ccccccttttttt.....',
+  '.cccccccccttt.......',
+  '.ccccggccccccc......',
+  'cccccggcccccccc.....',
+];
+export function drawFace(ctx: Ctx, colour: number, x: number, y: number, flip = false, dull = false): void {
+  const hood = dull ? '#4a4450' : PLAYER_COLOURS[colour];
+  drawRows(ctx, FACE, { c: hood, d: dull ? '#262129' : colour === 0 ? '#2f5a3c' : '#6d2d26', h: dull ? '#6d6673' : '#e4c078', s: dull ? '#5d5763' : '#e3b48c', t: dull ? '#3a3541' : '#a8745a', n: dull ? '#4a4450' : '#c98f6c', k: PALETTE.soot, e: PALETTE.deadlight, g: PALETTE.gold }, x, y, flip);
+}
+export const FACE_SIZE = 20;

@@ -3,7 +3,7 @@ import { BUTTONS } from './types';
 import { KEYS, labelFor } from './bindings';
 import { createBus } from './bus';
 import { readFlags } from './flags';
-import { createKeys, frameOf } from './input';
+import { createInput, createKeys, frameOf, seatsOf } from './input';
 import { createStepper, MOST_STEPS } from './loop';
 import { defaultOptions, readOptions } from './options';
 import { createPhases } from './phase';
@@ -62,6 +62,70 @@ describe('keys', () => {
   });
 });
 
+describe('who plays with what', () => {
+  function desk(inStage = false) {
+    const target = new EventTarget();
+    const pads: Array<{ index: number; axes: number[]; buttons: Array<{ pressed: boolean }> }> = [];
+    Object.assign(target, { navigator: { getGamepads: () => pads } });
+    const input = createInput(target as unknown as Window, { inStage: () => inStage, lostFocus: () => {}, firstPress: () => {} });
+    const tap = (code: string, key = code) => target.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, key, repeat: false }));
+    const plug = (index: number, ...held: number[]) => (pads[index] = { index, axes: [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: held.includes(i) })) });
+    return { input, tap, plug };
+  }
+
+  it('gives the whole keyboard to whoever has it alone', () => {
+    expect(seatsOf(['left', null])).toEqual([{ keys: 'alone', pad: null }, { keys: null, pad: null }]);
+    expect(seatsOf(['left', 'right'])).toEqual([{ keys: 'left', pad: null }, { keys: 'right', pad: null }]);
+    expect(seatsOf([{ pad: 0 }, 'right'])).toEqual([{ keys: null, pad: 0 }, { keys: 'alone', pad: null }]);
+    expect(seatsOf(['left', { pad: 0 }])).toEqual([{ keys: 'alone', pad: null }, { keys: null, pad: 0 }]);
+  });
+
+  it('says which half of the keyboard or which gamepad was pressed', () => {
+    const { input, tap, plug } = desk();
+    tap(KEYS.right.light[0]);
+    expect(input.menu().device).toBe('right');
+    tap(KEYS.left.left[0]);
+    expect(input.menu()).toMatchObject({ device: 'left', left: true });
+    plug(1, 0);
+    expect(input.menu()).toMatchObject({ device: { pad: 1 }, confirm: true, join: null });
+    expect(input.menu().device).toBeNull();
+  });
+
+  it('lets Enter, or a gamepad nobody has, ask to join on the road', () => {
+    const { input, tap, plug } = desk(true);
+    tap('Enter');
+    expect(input.menu().join).toBe('keys');
+    plug(0, 9);
+    expect(input.menu()).toMatchObject({ join: { pad: 0 }, pause: false });
+    input.seat(['left', { pad: 0 }]);
+    plug(0);
+    input.menu();
+    plug(0, 9);
+    expect(input.menu()).toMatchObject({ join: null, pause: true });
+  });
+
+  it('names the keys the reader is using', () => {
+    const { input, tap, plug } = desk();
+    expect(input.label('light', 0)).toBe(labelFor('light', 'left'));
+    tap(KEYS.right.light[0]);
+    // One hand on WASD and the other on the right-hand keys.
+    expect([input.label('light', 0), input.label('move', 0)]).toEqual([labelFor('light', 'right'), labelFor('move', 'left')]);
+    plug(0, 2);
+    input.menu();
+    expect(input.label('light', 0)).toBe(labelFor('light', null));
+    input.seat(['left', 'right']);
+    expect([input.label('light', 0), input.label('light', 1)]).toEqual([labelFor('light', 'left'), labelFor('light', 'right')]);
+  });
+
+  it('types letters only where they are asked for', () => {
+    const { input, tap } = desk();
+    tap('KeyW', 'w');
+    expect(input.menu(true)).toMatchObject({ typed: 'w', up: false });
+    tap('KeyW', 'w');
+    expect(input.menu()).toMatchObject({ typed: '', up: true });
+  });
+});
+
 describe('loop', () => {
   it('takes 60 steps a second at any frame rate', () => {
     for (const rate of [30, 60, 144]) {
@@ -87,13 +151,25 @@ describe('what is kept', () => {
   it('comes back as it was', () => {
     const storage = memory();
     const store = openStore(() => storage);
-    const save = { ...newSave(), names: ['BRAMBLE'], sparks: 12, beacon: { stage: 'a', beacon: 'b' }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } } };
+    const save = { ...newSave(), names: ['BRAMBLE'], run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 12, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9, tallies: [{ falls: 1, combo: 7, hits: { sword: 3 } }] }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } } };
     storeSave(store, save);
     expect(loadSave(store)).toEqual(save);
   });
 
+  it('comes over from the first version', () => {
+    const storage = memory();
+    const old = { names: ['ASH', ''], cls: 'cleric', difficulty: 'knight', beacon: { stage: 'a', beacon: 'b' }, sparks: 40, best: { 'a:knight': { time: 1, falls: 2, combo: 3, sparks: 4 } } };
+    storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: old }));
+    expect(loadSave(openStore(() => storage))).toEqual({
+      names: ['ASH', ''], cls: 'cleric', difficulty: 'knight', best: old.best,
+      run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 40, players: [{ name: 'ASH', cls: 'cleric' }], steps: 0, tallies: [{ falls: 0, combo: 0, hits: {} }] },
+    });
+    storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: { ...old, beacon: null } }));
+    expect(loadSave(openStore(() => storage))).toMatchObject({ names: ['ASH', ''], run: null });
+  });
+
   it('is new again if it is nonsense, of another version, or storage is blocked', () => {
-    expect(readSave({ names: 3, sparks: 'many', best: { x: 1 } })).toEqual(newSave());
+    expect(readSave({ names: 3, run: { stage: 'a' }, best: { x: 1 } })).toEqual(newSave());
     expect(readOptions({ volume: { master: 7 }, shake: null })).toEqual(defaultOptions());
     const storage = memory();
     storage.setItem('dark-revolution:save', '{"version":99,"data":{"sparks":5}}');

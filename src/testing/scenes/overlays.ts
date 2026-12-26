@@ -1,0 +1,79 @@
+// The road with something to show on every part of the HUD, and the screens drawn over it.
+import type { Phase } from '../../core/types';
+import { classes } from '../../data/classes';
+import { FIRST_STAGE, stages } from '../../data/stages';
+import type { Moment } from '../../game';
+import type { SimEvent, SimState } from '../../sim/types';
+import { comboOf } from '../../ui/readout';
+import { fight } from './road';
+import type { Scene } from './types';
+
+/** A fight well under way. `hurt` leaves the first elf low, and `full` fills the meters. */
+function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty = 'squire' } = {}): SimState {
+  const { state } = fight(players);
+  state.stage.id = FIRST_STAGE;
+  state.stage.scroll = Math.min(state.stage.scroll, stages.get(FIRST_STAGE).length - 480);
+  state.difficulty = difficulty;
+  state.getUps = difficulty === 'squire' ? 2 : 0;
+  state.sparks = 145;
+  state.players.forEach((slot, player) => {
+    if (!slot.joined) return;
+    slot.name = ['BRAMBLE', 'DAD'][player];
+    slot.faith = classes.get(slot.cls).meter.full * (full ? 1 : 0.6 - player * 0.3);
+    slot.flasks = 2 - player;
+    slot.tally.falls = 1 + player;
+    slot.tally.hits = player ? { spear: 40, sword: 12 } : { sword: 30, twinhead: 62, spear: 18 };
+    Object.assign(comboOf(state, player), { count: player ? 4 : combo, left: 80, best: player ? 14 : 27 });
+    const elf = state.fighters.find((f) => f.id === slot.fighter)!;
+    elf.health = elf.maxHealth * (hurt && !player ? 0.2 : 0.7);
+    elf.stamina *= 0.55;
+    elf.weapon = player ? 'spear' : elf.weapon;
+  });
+  return state;
+}
+
+const scene = (id: string, make: () => Moment): Scene => ({ id, make });
+const banner = (event: SimEvent): (() => Moment) => () => ({ phase: 'stage', state: busy(), events: [event] });
+const at = { x: 0, y: 0, z: 0 };
+const over = (id: string, phase: Phase, players: number, more: Partial<Moment> = {}, look: Parameters<typeof busy>[0] = {}) => scene(id, () => ({ phase, state: busy({ players, ...look }), ...more }));
+
+/** A boss with three at its side. */
+function boss(): SimState {
+  const state = busy({ players: 2, full: true, combo: 34 });
+  const foe = state.fighters.find((f) => f.team === 'crown')!;
+  Object.assign(foe, { def: 'grusk', maxHealth: 400, health: 260, poise: 35, x: foe.x + 50, facing: -1 });
+  foe.action = { kind: 'idle', step: 0 };
+  return state;
+}
+
+export const overlays: Scene[] = [
+  over('hud', 'stage', 1),
+  over('hud-low', 'stage', 1, {}, { hurt: true, combo: 3, difficulty: 'knight' }),
+  over('hud-two', 'stage', 2, {}, { full: true, combo: 24 }),
+  scene('hud-boss', () => ({ phase: 'stage', state: boss() })),
+  scene('hud-friend-down', () => {
+    const state = busy({ players: 2 });
+    state.players[1].fallen = true;
+    const elf = state.fighters.find((f) => f.id === state.players[1].fighter)!;
+    elf.health = 0;
+    elf.action = { kind: 'dead', step: 60, length: 60 };
+    return { phase: 'stage', state };
+  }),
+  scene('go', () => ({ phase: 'stage', state: busy({ combo: 0 }), events: [{ type: 'screenUnlocked' }], waits: 20 })),
+  scene('banner-beacon', banner({ type: 'beaconLit', beacon: 'b', player: 0, at })),
+  scene('banner-sparks', banner({ type: 'sparksReclaimed', amount: 40, at })),
+  scene('banner-boss', banner({ type: 'died', who: 0, def: 'grusk', team: 'crown', by: null, at, dir: 1 })),
+  over('paused', 'paused', 1),
+  over('paused-two', 'paused', 2),
+  over('paused-sure', 'paused', 1, { presses: [{ up: true }, { confirm: true }] }),
+  over('options-road', 'options', 1),
+  over('fallen', 'fallen', 1),
+  scene('fallen-knight', () => {
+    const state = busy({ difficulty: 'knight' });
+    state.flame = { x: 0, z: 0, amount: 145 };
+    state.sparks = 0;
+    return { phase: 'fallen', state };
+  }),
+  over('results', 'results', 1),
+  over('results-two', 'results', 2, { records: ['time', 'combo'] }),
+];
