@@ -24,9 +24,11 @@ export const attack: ActionRule<'attack'> = {
     const now = attackOf(f);
     return !!now && now.at >= now.def.cancelFrom;
   },
-  step(world, f) {
+  step(world, f, action) {
     const { def, at } = attackOf(f)!;
-    const speed = def.moves.reduce((sum, m) => (at >= m.from && at < m.to ? sum + m.speed : sum), 0);
+    // A stretched wind-up is slower, not farther.
+    const pace = action.step < action.windup ? def.windup / action.windup : 1;
+    const speed = pace * def.moves.reduce((sum, m) => (at >= m.from && at < m.to ? sum + m.speed : sum), 0);
     f.vx = f.facing * (speed > 0 && !def.passes ? Math.min(speed, room(world, f)) : speed);
     f.vz = 0;
     if (at >= def.steps) idle(f);

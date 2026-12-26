@@ -5,9 +5,11 @@ import { cast } from './cast';
 import { dead } from './dead';
 import { down } from './down';
 import { drink } from './drink';
+import { enter } from './enter';
+import { guard } from './guard';
 import { idle, move } from './walk';
-import { idle as stand } from '../fighter';
-import { lasting, slide } from './lasting';
+import { lasting } from './lasting';
+import { pile } from './pile';
 import { roll } from './roll';
 import type { ActionRule } from './types';
 
@@ -19,14 +21,13 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   down,
   rise: lasting('rise', { open: false }),
   dead,
-  enter: lasting('enter', { open: false }),
+  enter,
   roll,
   drink,
   cast,
   stagger: lasting('stagger'),
-  // PLACEHOLDERS: these only pass the time. Each is to have a file of its own.
-  guard: { kind: 'guard', open: () => true, free: () => true, step: (_, f, __, intent) => (slide(f), intent.guard || stand(f)) },
-  pile: lasting('pile', { open: false }),
+  guard,
+  pile,
 };
 
 export const ruleFor = (action: Action): ActionRule => rules[action.kind] as unknown as ActionRule;
