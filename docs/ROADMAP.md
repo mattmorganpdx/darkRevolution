@@ -20,6 +20,7 @@ It goes foundation, then features side by side, then a playtest pass.
 | | Screens and HUD | `ui/`, `core/` | Title, name, class, difficulty, HUD, pause, the fall, results, a second player joining, saving, options |
 | Then | Grusk | `sim/`, `data/`, `render/` | The boss, his guard, his two phases, his rig |
 | | Hits and sound | `render/fx`, `audio/` | Hitstop, shake, sparks and bone, every sound, the road's music and the boss's |
+| | Phones and tablets | Touch controls for one player, every screen by touch, a picture that fits, speed on a phone. Touches input and screens only, so it is built beside the stages |
 | Last | Playtest pass | all | Bots and balance on both difficulties, the feel of each weapon, two players, every loose end, the browser run |
 
 ## M2: the whole game
@@ -37,7 +38,8 @@ What the new stages are built from, and how to use each piece, is in `docs/BUILD
 | | Skarn, the Walking Mountain | The colossus, his fall, the walk into his mouth, his gift |
 | | Inside the Mountain | Stage four's road, Marrowbound, the furnace |
 | | The Marrow King | The last boss, the reins, the ending, his gift |
-| Last | Playtest pass | The whole game by bots and in a browser, both difficulties, one and two players, the worth of every gift, the Second Revolution, every loose end |
+| | Phones and tablets | Touch controls for one player, every screen by touch, a picture that fits, speed on a phone. Touches input and screens only, so it is built beside the stages |
+| Last | Playtest pass | The whole game by bots and in a browser, both difficulties, one and two players, on a phone, the worth of every gift, the Second Revolution, every loose end |
 
 ## After M2
 

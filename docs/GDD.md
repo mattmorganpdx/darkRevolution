@@ -191,6 +191,10 @@ Keyboard first. A gamepad also works for either player.
 - If one player holds the road back, or has not touched a key for ten seconds, the screen says so and how to go on alone.
 - Some keyboards cannot report many keys held at once. The two sets are kept apart for that and for elbow room; rebinding comes in a later milestone.
 
+### 6.1 Touch
+
+The game is also played on a phone or tablet, by one player, in landscape. A stick appears under the left thumb. Under the right thumb are Light and Heavy, with Roll, Swap, Power and Flask around them. Touch is one more device: the same input frames, the same rules. A second player can still join by keyboard or gamepad.
+
 ## 7. The whole game
 
 Stage one was played and liked. The first player then asked for four things, and they shape the rest: a boss on a horse who must be led into a rock, a colossal fire-lizard seen only as legs with blue fire falling from the sky, a monster whose mouth you walk into, and a gift from every boss for one weapon. All four are in. Every name and shape below is our own (see the rule on original content): the colossus is not any monster from a film.
