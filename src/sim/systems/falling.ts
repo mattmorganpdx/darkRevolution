@@ -1,7 +1,7 @@
-import { FALLS, LENGTHS, PLAYERS } from '../../data/tuning';
-import { fighters } from '../../data/fighters';
-import { at, begin, elfOf, isAlive } from '../fighter';
-import type { Fighter, World } from '../types';
+import { FALLS } from '../../data/tuning';
+import { at, elfOf, isAlive } from '../fighter';
+import type { World } from '../types';
+import { raise, standUp } from '../raise';
 import type { System } from '.';
 import { dropSparks } from './sparks';
 
@@ -22,7 +22,7 @@ export const falling: System = (world) => {
     if (!slot.fallen) return;
     const by = helperOf(world, player);
     slot.raising = Math.max(0, slot.raising + (by >= 0 ? 1 : -0.5) / FALLS.raise);
-    if (slot.raising >= 1) raiseFallen(world, player, by);
+    if (slot.raising >= 1) raise(world, player, by);
   });
 
   const elves = state.players.flatMap((_, player) => elfOf(state, player) ?? []);
@@ -30,10 +30,7 @@ export const falling: System = (world) => {
   if (state.getUps > 0) {
     state.getUps--;
     state.players.forEach((_, player) => {
-      const elf = elfOf(state, player);
-      if (!elf) return;
-      standUp(world, player, elf);
-      emit({ type: 'gotUp', player, left: state.getUps, at: at(elf) });
+      if (standUp(world, player)) emit({ type: 'gotUp', player, left: state.getUps, at: at(elfOf(state, player)!) });
     });
     return;
   }
@@ -50,19 +47,4 @@ function helperOf({ state }: World, player: number): number {
     const elf = elfOf(state, other);
     return other !== player && !!elf && isAlive(elf) && slot.last.power && Math.abs(elf.x - fallen.x) <= FALLS.near.x && Math.abs(elf.z - fallen.z) <= FALLS.near.z;
   });
-}
-
-/** Raises a fallen player at half health: by a partner holding Power, a Dawnburst, or a Beacon. `by` is a player. False if they have not fallen. */
-export function raiseFallen(world: World, player: number, by: number): boolean {
-  const elf = elfOf(world.state, player);
-  if (elf?.action.kind !== 'dead') return false;
-  standUp(world, player, elf);
-  world.emit({ type: 'raised', player, by, at: at(elf) });
-  return true;
-}
-
-function standUp({ state }: World, player: number, elf: Fighter): void {
-  Object.assign(state.players[player], { fallen: false, raising: 0 });
-  Object.assign(elf, { health: Math.round(elf.maxHealth * FALLS.health), stamina: PLAYERS.stamina, poise: fighters.get(elf.def).poise, vx: 0, vz: 0, waiting: null });
-  begin(elf, { kind: 'rise', step: 0, length: LENGTHS.getUp });
 }

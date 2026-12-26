@@ -93,12 +93,12 @@ export const FLASK = {
 export const COMBO = {
   /** Steps without a hit before it ends. */
   lasts: 120,
-  /** What each hit gives, from so many hits on. */
+  /** What each hit gives, from so many hits on. `felled` multiplies the Sparks an enemy leaves. */
   ranks: [
-    { from: 1, faith: 2, sparks: 0 },
-    { from: 8, faith: 3, sparks: 1 },
-    { from: 20, faith: 4, sparks: 2 },
-    { from: 40, faith: 5, sparks: 3 },
+    { from: 1, faith: 2, sparks: 0, felled: 1 },
+    { from: 8, faith: 3, sparks: 1, felled: 1.5 },
+    { from: 20, faith: 4, sparks: 2, felled: 2 },
+    { from: 40, faith: 5, sparks: 3, felled: 3 },
   ],
 };
 
@@ -121,12 +121,6 @@ export const PICKUPS = {
   near: { x: 14, z: 10 },
   /** How far apart they fall when there is more than one. */
   apart: 16,
-};
-
-export const SPARKS = {
-  /** What each hit of a combo adds to what an enemy leaves, as a share of it, and the most hits that count. */
-  perHit: 0.05,
-  mostHits: 40,
 };
 
 export const SIGNS = {

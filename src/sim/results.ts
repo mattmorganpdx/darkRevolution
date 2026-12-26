@@ -19,7 +19,7 @@ export function resultsOf(state: SimState): Results {
   return {
     time: state.step,
     falls: state.players.reduce((sum, p) => sum + p.tally.falls, 0),
-    combo: state.combo.best,
+    combo: Math.max(...state.players.map((p) => p.combo.best)),
     sparks: state.sparks,
     hits,
     weapon: Object.entries(hits).toSorted(([, a], [, b]) => b - a)[0]?.[0] ?? null,

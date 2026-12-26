@@ -3,7 +3,7 @@ import { stages } from '../data/stages';
 import { BEACONS, PLAYERS } from '../data/tuning';
 import { difficulties } from '../data/difficulties';
 import { elfOf, isAlive } from './fighter';
-import { raiseFallen } from './systems/falling';
+import { raise } from './raise';
 import type { Intent, SimState, World } from './types';
 
 /** The cold Beacon a player stands close enough to to light, if any. For the rule, the prompt and the bots. */
@@ -14,12 +14,12 @@ export function coldBeaconBy(state: SimState, player: number): BeaconPlace | und
   return stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - elf.x) <= x && Math.abs(b.z - elf.z) <= z);
 }
 
-/** Power or Light beside a cold Beacon lights it. The press is used up, so a full meter is not spent on it. */
+/** Light beside a cold Beacon lights it, and the press is used up. */
 export function tendBeacon(world: World, player: number, intent: Intent): void {
-  if (!intent.pressed.light && !intent.pressed.power) return;
+  if (!intent.pressed.light) return;
   const beacon = coldBeaconBy(world.state, player);
   if (!beacon) return;
-  intent.pressed = { ...intent.pressed, light: false, power: false };
+  intent.pressed = { ...intent.pressed, light: false };
   lightBeacon(world, player, beacon);
 }
 
@@ -33,7 +33,7 @@ export function lightBeacon(world: World, player: number, beacon: BeaconPlace): 
   state.players.forEach((slot, each) => {
     const elf = elfOf(state, each);
     if (!elf) return;
-    if (!isAlive(elf)) raiseFallen(world, each, player);
+    if (!isAlive(elf)) raise(world, each, player);
     elf.health = elf.maxHealth;
     slot.flasks = PLAYERS.flasks;
   });

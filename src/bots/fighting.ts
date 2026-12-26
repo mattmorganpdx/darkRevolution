@@ -6,6 +6,7 @@ import { weapons } from '../data/weapons';
 import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
+import { errand, foesOf } from './errands';
 import type { Bot } from './types';
 
 export interface Habits {
@@ -47,8 +48,8 @@ export const fighting = ({ rolls, heavies, swaps }: Habits): Bot => (state: SimS
   // Only a press does anything, so let go in between.
   const press = (button: 'light' | 'heavy' | 'roll' | 'swap' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
 
-  const foes = state.fighters.filter((f) => f.team !== me.team && isAlive(f));
-  if (!foes.length) return { ...out, moveX: 1 };
+  const foes = foesOf(state);
+  if (!foes.length) return errand(state, player);
   const far = (f: Fighter) => Math.abs(f.x - me.x) + 2 * Math.abs(f.z - me.z);
   const foe = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
   const [dx, dz] = [foe.x - me.x, foe.z - me.z];

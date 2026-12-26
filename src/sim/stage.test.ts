@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { stages } from '../data/stages';
-import { FALLS, PLAYERS, ROAD, SPARKS, VIEW } from '../data/tuning';
+import { COMBO, FALLS, PLAYERS, ROAD, VIEW } from '../data/tuning';
 import { fighters } from '../data/fighters';
 import { coldBeaconBy, holdsRoad, pointsOn, resultsOf, returnToBeacon } from '.';
 import { addFighter } from './fighter';
 import { worldOf } from './create';
-import { raiseFallen } from './systems/falling';
+import { raise } from './raise';
 import { makeWorld, type TestWorld } from './test-kit';
 import type { Fighter, SimSetup } from './types';
 
@@ -104,7 +104,7 @@ describe('a Beacon', () => {
     Object.assign(w.elf(player), { x: SQUARE.x - 20, z: SQUARE.z - 10 });
   };
 
-  it.each(['light', 'power'] as const)('is lit by %s beside it, and makes everybody whole', (button) => {
+  it('is lit by Light beside it, and makes everybody whole', () => {
     const w = onRoad({ difficulty: 'squire', players: 2 });
     beside(w);
     beside(w, 1);
@@ -114,7 +114,9 @@ describe('a Beacon', () => {
     fell(w, 1);
     w.run(2);
     expect(coldBeaconBy(w.state, 0)?.id).toBe(SQUARE.id);
-    w.press({ [button]: true });
+    w.press({ power: true });
+    expect(w.count('beaconLit')).toBe(0);
+    w.press({ light: true });
     expect(w.all('beaconLit')).toMatchObject([{ beacon: SQUARE.id, player: 0 }]);
     expect(w.count('attackStarted')).toBe(0);
     expect(w.state.stage).toMatchObject({ beacon: SQUARE.id, lit: [SQUARE.id] });
@@ -131,17 +133,17 @@ describe('a Beacon', () => {
     const w = onRoad();
     beside(w);
     w.elf().x -= 60;
-    w.press({ power: true });
+    w.press({ light: true });
     w.elf().x += 60;
     w.state.stage.locked = true;
-    w.press({ power: true });
+    w.press({ light: true });
     expect(w.count('beaconLit')).toBe(0);
   });
 
   it('is where a fall goes back to, with what comes after it as it was', () => {
     const w = onRoad();
     beside(w);
-    w.press({ power: true });
+    w.press({ light: true });
     const { cleared } = structuredClone(w.state.stage);
     const after = () => w.state.things.filter((t) => t.x > SQUARE.x).length;
     const [before, many] = [w.state.things.filter((t) => t.x <= SQUARE.x), after()];
@@ -264,10 +266,12 @@ describe('a fallen partner', () => {
 
   it('can be raised at once, by a Dawnburst', () => {
     const w = makeWorld({ players: 2 });
-    expect(raiseFallen(worldOf(w.state, w.events), 0, 1)).toBe(false);
+    raise(worldOf(w.state, w.events), 0, 1);
+    expect(w.count('raised')).toBe(0);
     fell(w, 0);
     w.run(1);
-    expect(raiseFallen(worldOf(w.state, w.events), 0, 1)).toBe(true);
+    raise(worldOf(w.state, w.events), 0, 1);
+    expect(w.count('raised')).toBe(1);
     expect(w.run(60).elf(0).action.kind).toBe('idle');
   });
 });
@@ -287,8 +291,8 @@ describe('things and Sparks', () => {
     expect(w.count('thingBroken')).toBe(0);
     w.press({ light: true }).until('thingBroken');
     expect(w.state.things).toEqual([]);
-    expect(w.state.pickups.map((p) => p.kind)).toEqual(['sparks', 'flask']);
     w.hold({ moveX: 1 }, 60);
+    expect(w.all('pickedUp').map((e) => [e.kind, e.amount])).toEqual([['sparks', 5], ['flask', 1]]);
     expect(w.state).toMatchObject({ pickups: [], sparks: 5, players: [{ flasks: 2 }, {}] });
   });
 
@@ -310,13 +314,14 @@ describe('things and Sparks', () => {
     const left = (combo: number, hasRisen = false) => {
       const w = makeWorld();
       w.put('knifer', { ahead: 30, mind: null, health: 1, hasRisen });
-      Object.assign(w.state.combo, { count: combo, left: 1000 });
+      Object.assign(w.state.players[0].combo, { count: combo, left: 1000 });
       w.press({ light: true }).run(20);
       return w.state.sparks;
     };
     const { sparks } = fighters.get('knifer');
-    expect(left(0)).toBeGreaterThanOrEqual(sparks);
-    expect(left(SPARKS.mostHits)).toBe(Math.round(sparks * (1 + SPARKS.mostHits * SPARKS.perHit)));
+    const best = COMBO.ranks.at(-1)!;
+    expect(left(0)).toBe(sparks);
+    expect(left(best.from)).toBe(Math.round(sparks * best.felled) + best.sparks);
     expect(left(0, true)).toBe(0);
   });
 });

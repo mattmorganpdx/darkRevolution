@@ -1,14 +1,9 @@
 import { fighters } from '../../data/fighters';
-import { PICKUPS, SPARKS } from '../../data/tuning';
+import { PICKUPS } from '../../data/tuning';
 import { at, elfOf, isAlive, playerOf } from '../fighter';
-import type { Fighter, SimEvent, SimEventOf, SimState, World } from '../types';
+import type { Fighter, SimEvent, SimEventOf, World } from '../types';
 import type { System } from '.';
-
-/** What a combo multiplies Sparks by. */
-export const comboTimes = (count: number): number => 1 + Math.min(count, SPARKS.mostHits) * SPARKS.perHit;
-
-/** How long the combo of a player is now. */
-const comboOf = (state: SimState, player: number): number => (player < 0 ? 0 : state.combo.count);
+import { rankOf } from './combo';
 
 /** Enemies leave Sparks as they fall, and dropped ones are taken back by walking over them. */
 export const sparks: System = (world, events) => {
@@ -21,7 +16,7 @@ export const sparks: System = (world, events) => {
     if (!f || f.team !== 'crown' || f.hasRisen || paid.has(f.id)) continue;
     paid.add(f.id);
     const player = playerOf(state, event.type === 'died' ? event.by : felledBy(events, f.id));
-    const amount = Math.round(fighters.get(f.def).sparks * comboTimes(comboOf(state, player)));
+    const amount = Math.round(fighters.get(f.def).sparks * rankOf(state.players[player]?.combo.count ?? 0).felled);
     if (!amount) continue;
     state.sparks += amount;
     emit({ type: 'sparksGained', player, amount, at: at(f) });

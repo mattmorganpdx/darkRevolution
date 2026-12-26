@@ -1,11 +1,14 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { stages } from '../data/stages';
 import { FALLS } from '../data/tuning';
-import { coldBeaconBy, elfOf, holdsRoad, isAlive } from '../sim';
+import { coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 
-/** Enemies worth fighting: not the toll-dummy, nor a pile that stays down. */
-export const foesOf = (state: SimState): Fighter[] => state.fighters.filter((f) => holdsRoad(f) && f.action.kind !== 'pile');
+/** Enemies worth fighting: not the toll-dummy by the road, nor a pile. */
+export function foesOf(state: SimState): Fighter[] {
+  const { standing } = stages.get(state.stage.id);
+  return state.fighters.filter((f) => f.team === 'crown' && isAlive(f) && !standing.some((s) => s.fighter === f.def));
+}
 
 const towards = (me: Fighter, x: number, z: number, near: { x: number; z: number }): InputFrame | null => {
   const [dx, dz] = [x - me.x, z - me.z];

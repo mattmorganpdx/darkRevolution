@@ -19,13 +19,13 @@ export const breaking: System = (world) => {
     const { action } = by;
     if (by.team !== 'elves' || action.kind !== 'attack') continue;
     const { def } = attackOf(by)!;
-    for (const { blow, box } of strikeBoxes(by)) {
+    for (const { blow, box, gives } of strikeBoxes(by)) {
       // Kept apart from the blows on fighters, so that a barrel in the way never saves an enemy.
       const mark = -1 - blow;
       for (const thing of state.things) {
         if (thing.health <= 0 || action.struck.some((s) => s.id === thing.id && s.blow === mark) || !overlap(box, thingBox(thing))) continue;
         action.struck.push({ id: thing.id, blow: mark });
-        thing.health -= def.harm;
+        thing.health -= gives?.harm ?? def.harm;
         state.hold = Math.max(state.hold, def.hold);
         const at = { x: thing.x, y: things.get(thing.thing).size.height / 2, z: thing.z };
         emit({ type: 'thingHit', who: by.id, thing: thing.thing, weapon: by.weapon, at, dir: thing.x < by.x ? -1 : 1 });
