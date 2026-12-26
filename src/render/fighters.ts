@@ -1,4 +1,5 @@
 import { ENTRANCE } from '../data/crowd';
+import { THRONE } from '../data/fighters/marrow-king';
 import { fighters } from '../data/fighters';
 import { ROAD } from '../data/tuning';
 import { hurtBoxes, playerOf } from '../sim';
@@ -80,7 +81,9 @@ export function createFighterPainter(): FighterPainter {
   const painter: FighterPainter = {
     standing(frame, f) {
       const { rig } = fighters.get(f.def);
-      return giants.has(rig) ? piecesOf(giants.get(rig), frame, f) : [{ z: f.z, draw: () => painter.draw(frame, f) }];
+      const pieces = giants.has(rig) ? piecesOf(giants.get(rig), frame, f) : [];
+      // One who is both has a figure, and pieces of his own that stand about him.
+      return rigs.has(rig) ? [...pieces, { z: f.z, draw: () => painter.draw(frame, f) }] : pieces;
     },
     draw({ ctx, state, camera, marks, time, options }, f) {
       const def = fighters.get(f.def);
@@ -110,7 +113,9 @@ export function createFighterPainter(): FighterPainter {
       const flat = mark.flash ? { flat: FLASH } : {};
       const [ahead, up] = glintOf(look, pose);
       mark.tip = { x: Math.round(x + f.facing * ahead), y: Math.round(y - up) };
-      const lit = f.action.kind === 'enter' && f.action.from === 'gate' ? Math.round(clamp((f.action.step - ENTRANCE.opens + 4) / 34) * 6) / 6 : 1;
+      // Out of the dark of a gate, or awake on his seat.
+      const dawns = f.action.kind !== 'enter' ? null : f.action.from === 'gate' ? ENTRANCE.opens - 4 : f.action.from === 'seat' ? THRONE.wakes : null;
+      const lit = dawns === null ? 1 : Math.round(clamp((f.action.step - dawns) / 34) * 6) / 6;
       if (!isInGate(f)) return drawFigure(ctx, look, x, y, f.facing, { pose, finish: { ...flat, dark: 1 - lit } });
       const foot = project(camera, f.x, 0, ROAD.depth).y;
       clipToArch(ctx, x, foot);

@@ -13,6 +13,8 @@ export interface GiantLook {
   /** Whether this part is to be all one pale colour, for it has just been hit. Null is the body. */
   flash(part: string | null): boolean;
   /** Where a place is on the picture: from the foot of a part, wherever the sim has it now, or from the fighter's own place for null. Forward, up, and across the road. */
+  /** The same for a place on the road that is none of his: where something of his stands that he can leave. */
+  place(x: number, y: number, z: number): { x: number; y: number };
   at(part: string | null, forward?: number, up?: number, across?: number): { x: number; y: number };
 }
 

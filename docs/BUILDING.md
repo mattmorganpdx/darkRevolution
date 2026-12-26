@@ -26,7 +26,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 The three to come are short stand-ins in `src/data/stages`, marked `unfinished`: the game never offers them, `?stage=ID` reaches them. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
-A boss is named by fighter id. `varn`, `skarn` and `marrow-king` are stand-ins in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/rig/stand-in.ts` or `src/render/giants/stand-in.ts` when nobody uses it.
+A boss is named by fighter id. `varn` and `skarn` are stand-ins in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/rig/stand-in.ts` or `src/render/giants/stand-in.ts` when nobody uses it.
 
 `from: 'gate'` draws the Tollgate's own arch round whoever comes. Bring your boss in another way, or change `src/render/fighters.ts` with it.
 
@@ -89,6 +89,40 @@ In the state, `f.parts` has each part's place, health and whether it is `there`.
 
 A `GiantDef` gives `pieces`, each with a depth `z` of its own: more than `ROAD.depth` is behind everybody, less than 0 in front. `look.at(part, forward, up, across)` is where a place is on the picture, wherever the sim has the part now, and `look.flash(part)` whether it has just been hit. Draw with a plate of your own (`createPlate`, 420 wide, 300 up from the foot) or straight on the canvas.
 
+One who is both a giant and a rig, under one name, is drawn as both: the Marrow King is a figure, and his seat and reins are pieces that stay where he sat (`look.place` for a place on the road that is not his).
+
+## The Marrow King
+
+Name him in a stage's last encounter, and that is all: `{ fighter: 'marrow-king', from: 'seat', z: 64 }`. Whatever `from` and `x` say, he sits in the middle of the locked screen, behind the far edge of the road. The room has to leave him these places, from the middle of that screen:
+
+| What | Where |
+|---|---|
+| His seat | 95 px to either side, from the far edge of the road up to the top of the picture. Nothing in front of it |
+| The reins | come down to rings in the road at -128, 0 and +118 along it, 24 to 38 across. An old one, which snaps as he wakes, at +190 |
+| Fire | the whole depth of the road, from the walls behind it |
+| Rocks | none: the floor tilts |
+
+`?stage=throne&start` is he alone; `pnpm balance --stage throne --beacon heart --tries 0` plays him. Scenes `king-*`. His music plays by itself (a track with a boss's own id is his, unless the encounter names another).
+
+What he stands on, for others to use:
+
+```ts
+makes: [{ at: 44, calls: 'knifer', from: 'wall', x: 110, z: 50 }]   // somebody comes. Their Sparks are paid once, however many he calls
+makes: [{ at: 58, x: 0, knits: 2 }]                                  // the two nearest piles become one Blackbone
+makes: [{ at: 40, patch: 'tilt', x: 0, back: true }]                 // a patch laid the other way round
+{ id: 'tilt', slides: 1, harm: 0, harms: 'both', ... }               // ground that carries whoever stands on it. Harm 0 harms nobody
+```
+
+- Keep `slides` well under the elf's 1.7 a step, and see that whatever is at the low end goes when the slide does.
+- `PartDef.matter: 'iron'` and `FighterDef.bones` say what a hit looks and sounds like.
+- `roar.raises: false`: his shout calls up no piles.
+- `Strike.between`: poses between one blow of an attack and the next, for a weapon that is raised again.
+- A strip that burns right across the road is a wall to the bots: they walk out of it, roll if walking is too slow, and do not walk into it (`src/bots/dangers.ts`).
+
+## The ending
+
+`FighterDef.ends`: when that boss falls, the game goes from the gift to the phase `ending` (`src/ui/screens/ending.ts`), and from there to the results, whose GO ON turns the wheel.
+
 ## Bosses' last words
 
 `FighterDef.epitaph`: the banner when he falls. Left out it is TYRANT FALLEN, and `null` is none.
@@ -102,9 +136,11 @@ A file in `src/data/gifts` and a line in its `index.ts`. It is given when the st
 afterRoll: { carries: 40, times: { harm: 1.4, poiseHarm: 3 }, gives: { knocksDown: true, through: true } }
 // Skyfire: `blaze` is a patch to add, that `moves` and `harms: 'enemies'`
 every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 24, patch: 'blaze', x: 40 }] }
-// Crown
-every: { gives: { forGood: true, feeds: 8 } }
+// Crown, which is made: `src/data/gifts/crown.ts`
+every: { gives: { forGood: true, feeds: 12 } }
 ```
+
+`forGood` holds against a boss too: no roar and no king raises what such a weapon felled.
 
 `src/data/gifts/gifts.test.ts` plays all three. A heavy that `makes` something needs its `at` by weapon (`on`): their wind-ups are 18, 36 and 24 steps. `line` has six words at most, and room for 216 px.
 

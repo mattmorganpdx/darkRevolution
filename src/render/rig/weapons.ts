@@ -239,7 +239,32 @@ export const tollAxe: WeaponArt = {
   },
 };
 
-export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe };
+const KING_HALF: readonly Vec[] = [[4, 3.4], [8, 2.5], [26, 2.1], [32, 1.5], [36.5, 0]];
+const KING_BLADE = mirror(KING_HALF);
+/** The Marrow King's, in his own size: a sword for two hands, as long as the elf is tall and half as long again, with lugs above the guard. */
+export const kingSword: WeaponArt = {
+  id: 'kingSword',
+  tip: 36.5,
+  striking: KING_BLADE,
+  sweep: [[8, 0], [36.5, 0]],
+  round: [[30, -2], [30, 2]],
+  paint(plate, at, m) {
+    const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
+    plate.limb(at(-10, 0), at(1, 0), 0.9, 0.9, m.leather);
+    plate.disc(at(-11, 0), 1.6, m.brass);
+    shape(KING_BLADE, m.steel);
+    plate.inlay(() => {
+      shape(lower(KING_HALF), m.shadow);
+      plate.line(at(6, 0), at(23, 0), m.groove, 0.5);
+    });
+    // Two lugs that catch another blade, and a guard whose ends turn up like a crown's.
+    shape([[5.4, 2], [7.6, 5], [8.2, 2]], m.steel);
+    shape([[5.4, -2], [7.6, -5], [8.2, -2]], m.steel);
+    shape([[0.4, 1], [1.4, 7], [4.6, 8.6], [3, 5], [2.6, 0], [3, -5], [4.6, -8.6], [1.4, -7], [0.4, -1]], m.brass);
+  },
+};
+
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword };
 
 export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright', gifts: readonly string[] = []): void {
   art.paint(plate, (u, v) => onWeapon(held, u, v), sheen === 'bright' && gifts.length ? giftedMetals(gifts) : SHEENS[sheen]);

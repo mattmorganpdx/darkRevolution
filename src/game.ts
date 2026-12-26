@@ -8,6 +8,7 @@ import type { Store } from './core/storage';
 import { NOTHING_PRESSED, type BestResult, type Journey, type MenuInput, type Phase, type SavedRun, type Traveller } from './core/types';
 import { classes } from './data/classes';
 import { difficulties } from './data/difficulties';
+import { fighters } from './data/fighters';
 import type { Gifts } from './data/gifts';
 import { FIRST_STAGE, stages } from './data/stages';
 import { PLAYERS, VIEW } from './data/tuning';
@@ -62,6 +63,8 @@ export interface Moment {
   presses?: ReadonlyArray<Partial<MenuInput>>;
   /** Steps the words and bars have had to settle. */
   waits?: number;
+  /** Steps the screen has had after what was pressed. */
+  settles?: number;
   /** Steps it is played for first, with nobody at the keys, so that what the effects make of them is in the picture. */
   runs?: number;
 }
@@ -130,6 +133,8 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     return [one ? back(one, 0) : somebody(0), journey?.together && two ? back(two, 1) : null];
   };
   const owes = () => [0, 1].some((player) => game.owed(player));
+  /** Whether the boss of this stage is the last of all. */
+  const isLast = () => !!state && stages.get(state.stage.id).encounters.some((e) => e.boss && fighters.get(e.boss).ends);
   /** What Continue goes on from. */
   const keepRun = (beacon: string) => {
     if (!state || stages.get(state.stage.id).unfinished) return;
@@ -264,7 +269,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       bus.emit({ type: 'giftGiven', player, weapon, gift: owed.gift.id });
     },
     leaveGifts() {
-      if (state) phases.go('results');
+      if (state) phases.go(isLast() ? 'ending' : 'results');
       else if (bound) game.startStage();
       else phases.go('stages');
     },
@@ -295,7 +300,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       happened(step(state, input.frames()));
       hud.step(state);
       if (state.outcome === 'fallen') phases.go('fallen');
-      if (state.outcome === 'cleared') phases.go(owes() ? 'gift' : 'results');
+      if (state.outcome === 'cleared') phases.go(owes() ? 'gift' : isLast() ? 'ending' : 'results');
     },
     returnToBeacon() {
       if (!state) return;
@@ -341,7 +346,8 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       screen.update?.(game);
     },
     draw() {
-      if (state && ON_THE_ROAD.includes(phases.current)) renderer.draw(state, unseen, options);
+      // The ending has a picture of its own.
+      if (state && ON_THE_ROAD.includes(phases.current) && phases.current !== 'ending') renderer.draw(state, unseen, options);
       else {
         ctx.fillStyle = PALETTE.soot;
         ctx.fillRect(0, 0, VIEW.width, VIEW.height);
@@ -350,7 +356,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       if (phases.current === 'stage' || phases.current === 'paused') hud.draw(game, ctx);
       screens[phases.current].draw(game, ctx);
     },
-    show({ phase, state: shown = null, events = [], players = 1, run, travels, best, records: fresh = [], presses = [], waits = 60, runs = 0 }) {
+    show({ phase, state: shown = null, events = [], players = 1, run, travels, best, records: fresh = [], presses = [], waits = 60, settles = 0, runs = 0 }) {
       state = shown;
       if (run) save.run = run;
       journey = travels ? structuredClone(travels) : null;
@@ -368,6 +374,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       for (const event of events) if (shown) hud.hear(event, shown);
       for (let i = 0; i < waits; i++) shown && phase === 'stage' ? hud.step(shown) : screens[phase].update?.(game);
       for (const press of presses) screens[phases.current].input(game, { ...NOTHING_PRESSED, ...press });
+      for (let i = 0; i < settles; i++) screens[phases.current].update?.(game);
       for (let i = 0; i < runs; i++) {
         game.draw();
         game.stepSim();

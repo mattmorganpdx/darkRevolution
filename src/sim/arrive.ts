@@ -1,12 +1,14 @@
 import { ARRIVE, ENTRANCE } from '../data/crowd';
 import { fighters } from '../data/fighters';
 import { PUSH, ROAD, VIEW } from '../data/tuning';
+import { THRONE } from '../data/fighters/marrow-king';
 import type { Spawn } from '../data/types';
 import { addFighter, at, begin, elfOf, isAlive } from './fighter';
 import type { Fighter, World } from './types';
 
 /** Brings an enemy onto the road the way its `Spawn` says. Until it has arrived it is in the action `enter`. */
-export function arrive(world: World, { fighter, from, x, z }: Spawn): Fighter {
+export function arrive(world: World, { fighter, from: way, x, z }: Spawn): Fighter {
+  const from = fighters.get(fighter).seated ? 'seat' : way;
   const { scroll } = world.state.stage;
   const { along } = fighters.get(fighter).speed;
   const walks = from === 'left' || from === 'right';
@@ -16,9 +18,10 @@ export function arrive(world: World, { fighter, from, x, z }: Spawn): Fighter {
     ground: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
     wall: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
     gate: () => scroll + (x ?? VIEW.width / 2),
+    seat: () => scroll + VIEW.width / 2,
   }[from]();
-  const length = from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
-  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : 0, z: from === 'gate' ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 ? 1 : -1 });
+  const length = from === 'seat' ? THRONE.enters : from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
+  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : from === 'seat' ? THRONE.y : 0, z: from === 'gate' || from === 'seat' ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 ? 1 : -1 });
   begin(f, { kind: 'enter', step: 0, length, from });
   world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
   return f;

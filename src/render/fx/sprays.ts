@@ -54,9 +54,9 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
   };
 
   const hear = (e: SimEvent, state: SimState) => {
-    const madeOf = (who: number) => {
+    const madeOf = (who: number, part: string | null = null) => {
       const f = state.fighters.find((each) => each.id === who);
-      return f ? matterOf(fighters.get(f.def)) : 'bone';
+      return f ? matterOf(fighters.get(f.def), part) : 'bone';
     };
     switch (e.type) {
       case 'hit': {
@@ -66,12 +66,13 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         spray(e.at, e.dir, { kind: holy ? 'mote' : 'spark', count: (elf ? 7 : 10) * more, speed: [1.6, 3 + e.hold * 0.32], up: 18, spread: 48, life: [9, 20 + e.hold], size: [1, 1.4 + e.hold / 10] });
         // A few go back over whoever struck.
         spray(e.at, -e.dir, { kind: 'spark', count: 2 * more, speed: [1, 2.6], up: 40, spread: 30, life: [8, 16] });
-        const made = madeOf(e.whom);
+        const made = madeOf(e.whom, e.part);
         if (made === 'bone') bones(e.at, e.dir, 3.5 * more, 2.4 + e.hold * 0.12);
         if (made === 'wood') {
           spray(e.at, e.dir, { kind: 'straw', count: 7 * more, speed: [0.8, 2.6], up: 45, spread: 60, life: [30, 56], size: [1.5, 3], wide: 5 });
           spray(e.at, e.dir, { kind: 'wood', count: 1.5 * more, speed: [1, 2.6], life: [30, 50], size: [1.2, 2.2] });
         }
+        if (made === 'iron') spray({ ...e.at, y: e.at.y + 8 }, 1, { kind: 'spark', count: 7 * more, speed: [1, 3.4], up: 90, spread: 60, life: [14, 30], size: [1, 1.8] });
         if (made === 'flesh') spray({ ...e.at, y: e.at.y }, e.dir, { kind: 'dust', count: 2 * more, speed: [0.4, 1.4], life: [12, 22], size: [2, 3.5] });
         break;
       }

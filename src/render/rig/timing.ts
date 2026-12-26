@@ -14,6 +14,8 @@ export interface Strike {
    * that is the frame the game holds still.
    */
   blows: ReadonlyArray<readonly Key[]>;
+  /** Between one blow and the next, by the blow before: poses on the way, for a weapon that is raised again. Left out, it is thrown straight on. */
+  between?: ReadonlyArray<readonly Key[] | null>;
   /** From the last blow to the end. Ends in the stance. */
   rest?: readonly Key[];
 }
@@ -44,6 +46,8 @@ export function strikePose(strike: Strike, def: Pick<AttackDef, 'spans' | 'makes
     if (at < to) return sample(keysOf(i), stand, (at - from) / Math.max(1, to - from), outward);
     const next = blows[i + 1];
     // Held at the end of one blow, then thrown into the next.
+    const by = strike.between?.[i];
+    if (next && at < next.from && by) return sample([[0, keysOf(i).at(-1)![1]], ...by, [1, keysOf(i + 1)[0][1]]], stand, (at - to) / (next.from - to));
     if (next && at < next.from) return mix(sample(keysOf(i), stand, 1), sample(keysOf(i + 1), stand, 0), inward((at - to) / (next.from - to)));
   }
   const last = blows.at(-1)?.to ?? start;

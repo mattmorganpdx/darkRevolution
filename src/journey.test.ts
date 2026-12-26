@@ -33,9 +33,10 @@ describe('the way through the game', () => {
     const j = begin();
     for (const s of ROAD_OF_STAGES) finish(j, s, [0]);
     expect(nextOf(j, true)).toBe('wheel');
-    give(j.players[0], 'sword');
+    // Every boss's, one after another.
+    while (owedTo(j.players[0])) give(j.players[0], 'sword');
     turnWheel(j);
-    expect(j).toMatchObject({ revolution: 2, finished: [], players: [{ gifts: { sword: ['toll'] }, given: [] }] });
+    expect(j).toMatchObject({ revolution: 2, finished: [], players: [{ gifts: { sword: expect.arrayContaining(['toll', 'crown']) }, given: [] }] });
     finish(j, FIRST, [0]);
     expect(takers(j.players[0], owedTo(j.players[0])!.id)).toEqual(['twinhead', 'spear']);
   });

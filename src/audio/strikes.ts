@@ -98,6 +98,13 @@ export function impact({ kind, on, fit, hold, luck }: { kind: HarmKind; on: Matt
     case 'bone':
       notes.push(...clatter(luck, 2 + Math.round(4 * weight), 0.06 + 0.16 * weight, 0.32 * loud));
       break;
+    case 'iron':
+      notes.push(
+        ...ring(560 * by, 0.3 + 0.2 * weight, 0.2 * loud, 0, 0.35),
+        { voice: 'noise', at: 0, length: 0.05, level: 0.45 * loud, filter: { type: 'bandpass', hz: 3000 * by, q: 1.6 } },
+        { voice: 'triangle', at: 0.03, length: 0.08, level: 0.2 * loud, hz: 640 * by, to: 420 },
+      );
+      break;
     case 'wood':
       notes.push(
         { voice: 'triangle', at: 0, length: 0.1, level: 0.42 * loud, hz: 330 * by, to: 190 },

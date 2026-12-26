@@ -3,9 +3,11 @@
 import { patches } from '../data/patches';
 import type { PatchShape } from '../data/types';
 import { isOpen } from './actions';
-import { hurtBoxes, type WorldBox } from './boxes';
+import { roadFor } from './bounds';
+import { hurtBox, hurtBoxes, type WorldBox } from './boxes';
 import { fighterOf } from './fighter';
 import { awayFrom, deal } from './hits';
+import { stopAtRocks } from './rocks';
 import type { Fighter, Patch, Side, World } from './types';
 
 export function layPatch({ state, difficulty, emit }: World, id: string, { x, z, dir = 1, by = null }: { x: number; z: number; dir?: Side; by?: Fighter | null }): Patch {
@@ -40,6 +42,15 @@ export function isUnder(p: Patch, box: WorldBox): boolean {
 /** A foot this far off the ground is not on it. */
 const LOW = 12;
 
+/** A floor that tilts takes everybody along who stands on it, but never off the road they may be on. */
+function carry(world: World, p: Patch, f: Fighter, by: number): void {
+  if (f.warded || f.y > 0 || f.action.kind === 'enter' || !isUnder(p, hurtBox(f))) return;
+  const [from, to] = roadFor(world, f);
+  const was = { x: f.x, z: f.z };
+  f.x = Math.max(from, Math.min(to, f.x + by));
+  if (world.state.things.length) stopAtRocks(world.state, f, was);
+}
+
 /** Moves every patch on a step, and harms whoever stands on a live one. */
 export function scorch(world: World): void {
   const { state, emit } = world;
@@ -49,7 +60,8 @@ export function scorch(world: World): void {
     if (p.step === p.warns && def.lives > 0) emit({ type: 'patchLit', id: p.id, patch: p.patch, at: { x: p.x, y: 0, z: p.z } });
     if (livesNow(p)) {
       p.x += p.dir * (def.moves ?? 0);
-      for (const whom of state.fighters) {
+      if (def.slides) for (const f of state.fighters) carry(world, p, f, p.dir * def.slides);
+      if (def.harm > 0) for (const whom of state.fighters) {
         if (def.harms !== 'both' && (def.harms === 'players') !== (whom.team === 'elves')) continue;
         if (!isOpen(whom) || whom.warded || whom.action.kind === 'pile') continue;
         const last = p.struck.find((s) => s.id === whom.id);

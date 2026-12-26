@@ -21,12 +21,12 @@ const seeded = (seed: number) => rngOf({ rng: seed }).float;
 /** Somebody of each kind, by name. */
 function crowd() {
   const w = makeWorld();
-  const [bone, wood, boss] = [w.put('blade'), w.put('dummy'), w.put('grusk')];
-  return { state: w.state, elf: w.elf().id, bone: bone.id, wood: wood.id, boss: boss.id };
+  const [bone, wood, boss, king] = [w.put('blade'), w.put('dummy'), w.put('grusk'), w.put('marrow-king')];
+  return { state: w.state, elf: w.elf().id, bone: bone.id, wood: wood.id, boss: boss.id, king: king.id };
 }
 
 /** An event of every type. A new type is a mistake here until it has one. */
-export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E in GameEvent['type']]: Extract<GameEvent, { type: E }> } {
+export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'>): { [E in GameEvent['type']]: Extract<GameEvent, { type: E }> } {
   const { elf, bone } = ids;
   return {
     attackStarted: { type: 'attackStarted', who: bone, def: 'blade', attack: 'blade.overhead', weapon: null, windup: 46, at },
@@ -42,6 +42,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state'>): { [E 
     patchLit: { type: 'patchLit', id: 91, patch: 'skyfire', at },
     rammed: { type: 'rammed', who: ids.boss, thing: 92, def: 'stone', broken: false, at, dir: 1 },
     giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
+    lastBeaconLit: { type: 'lastBeaconLit' },
     wheelTurned: { type: 'wheelTurned', revolution: 2 },
     staggered: { type: 'staggered', who: bone, at },
     knockedDown: { type: 'knockedDown', who: bone, at },
@@ -114,8 +115,15 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   for (const patch of ['embers', 'shock', 'crawl']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
   add('rammed, broken', { ...all.rammed, broken: true });
 
+  add('partBroken, a rein', { ...all.partBroken, who: ids.king, part: 'rein-fire' });
+  add('hit, a rein', { ...all.hit, whom: ids.king, part: 'rein-fire', fit: 'right' });
+  add('attackStarted, a rein', { ...all.attackStarted, who: ids.king, def: 'marrow-king', attack: 'king.breath-left', windup: 34 });
+  add('died, the King', { ...all.died, who: ids.king, def: 'marrow-king' });
+  add('enemyEntered, seat', { ...all.enemyEntered, who: ids.king, def: 'marrow-king', from: 'seat' });
+  for (const patch of ['breath', 'tilt', 'grate', 'bone-ring', 'heart-drop']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+
   const holds = { cut: 2, crush: 10, pierce: 3, fire: 3 };
-  for (const on of ['bone', 'flesh', 'wood'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
+  for (const on of ['bone', 'flesh', 'wood', 'iron'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
     list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck }) });
   }
   for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });

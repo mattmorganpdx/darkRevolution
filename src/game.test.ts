@@ -290,6 +290,8 @@ describe('stage after stage', () => {
       win(game);
       run(2);
       for (let i = 0; i < 4 && game.phase === 'gift'; i++) run(60), press({ confirm: true }), run(100);
+      expect(game.phase).toBe(id === 'inside-the-mountain' ? 'ending' : 'results');
+      if (game.phase === 'ending') run(80), press({ confirm: true }), run(340), press({ confirm: true });
       expect(game.phase).toBe('results');
       run(60);
       press({ confirm: true });
@@ -299,6 +301,33 @@ describe('stage after stage', () => {
     expect(heard).toContain('wheelTurned');
     // Nothing of a trial is kept.
     expect(saved(kept).journey).toBeNull();
+  });
+
+  it('ends on the shore, where the last Beacon is lit with Light, not by mashing, or by itself', () => {
+    const begin = () => {
+      const made = play();
+      made.game.draft.stage = 'throne';
+      made.game.startStage();
+      win(made.game);
+      made.run(1);
+      expect(made.game.phase).toBe('ending');
+      return made;
+    };
+    const lit = begin();
+    // Still held from the fight.
+    lit.run(200, { light: true });
+    expect(lit.heard).not.toContain('lastBeaconLit');
+    lit.run(2);
+    lit.run(2, { light: true });
+    expect(lit.heard).toContain('lastBeaconLit');
+    lit.run(400);
+    lit.run(2, { light: true });
+    expect(lit.game.phase).toBe('results');
+
+    const left = begin();
+    left.run(60 * 30);
+    expect(left.heard).toContain('lastBeaconLit');
+    expect(left.game.phase).toBe('results');
   });
 
   it('offers no unfinished stage, and an unfinished one leaves nothing behind', () => {

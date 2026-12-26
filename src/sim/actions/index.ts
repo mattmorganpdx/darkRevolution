@@ -4,6 +4,7 @@ import { attack } from './attack';
 import { cast } from './cast';
 import { dead } from './dead';
 import { down } from './down';
+import { drop } from './drop';
 import { drink } from './drink';
 import { enter } from './enter';
 import { guard } from './guard';
@@ -25,6 +26,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   enter,
   roll,
   roar,
+  drop,
   drink,
   cast,
   stagger: lasting('stagger'),

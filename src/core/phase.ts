@@ -10,16 +10,18 @@ export const ROUTES: Record<Phase, readonly Phase[]> = {
   name: ['title', 'seats', 'class'],
   class: ['name', 'difficulty'],
   difficulty: ['class', 'stage'],
-  stage: ['paused', 'fallen', 'gift', 'results', 'title'],
+  stage: ['paused', 'fallen', 'gift', 'ending', 'results', 'title'],
   paused: ['stage', 'title', 'options', 'seats'],
   fallen: ['stage', 'title'],
   // From the road at the end of a stage, or from the menus if somebody left before giving it.
-  gift: ['results', 'stage', 'stages'],
+  gift: ['ending', 'results', 'stage', 'stages'],
+  // After the last boss of all.
+  ending: ['results'],
   results: ['title', 'difficulty', 'stage'],
 };
 
 /** Phases drawn over the road, if there is a game on it. */
-export const ON_THE_ROAD: readonly Phase[] = ['stage', 'paused', 'options', 'seats', 'fallen', 'gift', 'results'];
+export const ON_THE_ROAD: readonly Phase[] = ['stage', 'paused', 'options', 'seats', 'fallen', 'gift', 'ending', 'results'];
 
 export interface PhaseMachine {
   readonly current: Phase;

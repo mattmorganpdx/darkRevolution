@@ -2,6 +2,9 @@
 // x runs along the road to the right, z across it away from the viewer, y up from the ground.
 import type { Button } from '../core/types';
 
+/** What a thing is made of, for how a blow on it looks and sounds. */
+export type Matter = 'bone' | 'flesh' | 'wood' | 'iron';
+
 export const HARM_KINDS = ['cut', 'crush', 'pierce', 'fire'] as const;
 export type HarmKind = (typeof HARM_KINDS)[number];
 
@@ -69,9 +72,18 @@ export interface StrikeDef {
 /**
  * Something an attack makes at step `at`: a thing that flies (id in `src/data/missiles`) or a patch of ground that harms
  * (id in `src/data/patches`). `x` is forward from the feet, `y` up, `z` across the road. With `aims: 'target'` a missile
- * is thrown so as to come down where the target stands now, and a patch is laid there, `x` and `z` from it.
+ * is thrown so as to come down where the target stands now, and a patch is laid there, `x` and `z` from it. `back` lays a
+ * patch the other way round, for one that `moves` or `slides`.
+ *
+ * Or somebody: `calls` a fighter onto the road, `x` from the feet, and `knits` as many piles as that, the nearest, into one
+ * Blackbone.
  */
-export type MakeDef = { at: number; x: number; z?: number; aims?: 'target' } & ({ missile: string; y: number } | { patch: string });
+export type MakeDef = { at: number; x: number; z?: number; aims?: 'target'; back?: boolean } & (
+  | { missile: string; y: number }
+  | { patch: string }
+  | { calls: string; from: EntryWay }
+  | { knits: number }
+);
 
 export interface AttackDef extends StrikeDef {
   /** Unique among all attacks: `sword.light1`, `knifer.cuts`. */
@@ -146,6 +158,8 @@ export interface PatchDef extends StrikeDef {
   grows?: number;
   /** Pixels a step while it is live, the way it was laid. */
   moves?: number;
+  /** While it is live, carries everybody who stands on it so many pixels a step, the way it was laid: a floor that tilts. */
+  slides?: number;
   /** Id in `src/render/props/patches.ts`. */
   look: string;
 }
@@ -187,6 +201,8 @@ export interface PartDef {
   size: { width: number; height: number; depth: number };
   /** Its own health, and `partBroken` when that is gone. Left out, a hit on it is a hit on the fighter. */
   health?: number;
+  /** What it is made of, if not of what the fighter is. */
+  matter?: Matter;
   /** As for the fighter, if it differs. */
   takes?: Partial<Record<HarmKind, number>>;
   /** Not there when the fight begins. */
@@ -229,6 +245,8 @@ export interface FighterDef {
   guard?: { stops: HarmKind[]; takes: number };
   /** Falls into a bone pile (GDD §4.3). */
   leavesPile?: boolean;
+  /** Is bones, though it leaves no pile. */
+  bones?: boolean;
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
   /** Nothing hurts it from the start: sets `Fighter.warded`, which its own rules may take away and give back. */
@@ -240,8 +258,12 @@ export interface FighterDef {
   bars?: { health?: string[]; poise?: string[] };
   /** For a boss: the large words when it falls. TYRANT FALLEN if left out, and none if null. */
   epitaph?: string | null;
-  /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. */
-  roar?: { steps: number; at: number; radius: number; push: number };
+  /** When it falls the whole game is over, and the ending is shown before the results. */
+  ends?: boolean;
+  /** Begins on a seat over the road (`THRONE` in `src/data/fighters/marrow-king.ts`), however its `Spawn` says it comes, and out of reach until all of its parts that have health are cut. */
+  seated?: boolean;
+  /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. The piles rise at it, unless `raises` is false. */
+  roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
   /** For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road. */
@@ -288,8 +310,11 @@ export interface DifficultyDef {
   crowd: number;
 }
 
-/** Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a boss, and takes a while. */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate';
+/**
+ * Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a
+ * boss, and takes a while. `seat` is for one who is `seated`.
+ */
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat';
 
 export interface Spawn {
   /** Fighter id. */
@@ -317,7 +342,7 @@ export interface EncounterDef {
   waves: Wave[];
   /** Fighter id of a boss in it. */
   boss?: string;
-  /** Id of the music while it lasts, for one with a boss. `boss` if left out. */
+  /** Id of the music while it lasts, for one with a boss. If left out, the track with the boss's own id, or else `boss`. */
   music?: string;
   /** Enemies that may attack one player at once here, where the difficulty would allow more: for the first fights. */
   attackers?: number;

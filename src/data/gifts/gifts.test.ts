@@ -1,9 +1,10 @@
-// Toll, and the shape of a gift: the three still to come are made here, to show that each is only a table.
+// Toll and Crown, and the shape of a gift: the two still to come are made here, to show that each is only a table.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fighters } from '../fighters';
 import type { GiftDef } from '../types';
 import { weapons } from '../weapons';
-import { attackOf } from '../../sim';
+import { attackOf, raiseAllPiles } from '../../sim';
+import { worldOf } from '../../sim/create';
 import { makeWorld } from '../../sim/test-kit';
 import { gifts } from '.';
 
@@ -15,7 +16,6 @@ const TO_COME: GiftDef[] = [
     // The patch would be one of its own that harms enemies.
     heavy: { makes: [{ at: 24, patch: 'skyfire', x: 40 }] },
   },
-  { id: 'crown', name: 'Crown', from: 'marrow-king', line: 'The fallen stay down. Gives Faith.', colour: '#d8b0ff', every: { gives: { forGood: true, feeds: 8 } } },
 ];
 const withThem = () => {
   const { get } = gifts;
@@ -73,6 +73,33 @@ describe('Toll', () => {
   });
 });
 
+describe('Crown', () => {
+  /** A Knifer felled by a weapon that holds it, or does not. */
+  const fell = (weapon: string, held: Record<string, string[]>) => {
+    const w = holding(held, weapon);
+    const foe = w.put('knifer', { ahead: 30, mind: null, health: 1 });
+    w.press({ light: true });
+    return { w, foe, pile: w.until('becamePile') };
+  };
+
+  it('the fallen stay down, and feed Faith, with every weapon', () => {
+    for (const weapon of ['sword', 'twinhead', 'spear']) {
+      const [without, wth] = [fell(weapon, {}), fell(weapon, { [weapon]: ['crown'] })];
+      expect([without.pile.rises, wth.pile.rises], weapon).toEqual([true, false]);
+      expect(wth.w.state.players[0].faith - without.w.state.players[0].faith).toBe(12);
+    }
+  });
+
+  it('they stay down for a boss who calls them too, and others do not', () => {
+    for (const [held, up] of [[{}, 1], [{ sword: ['crown'] }, 0]] as const) {
+      const { w, foe } = fell('sword', structuredClone(held) as Record<string, string[]>);
+      w.run(40);
+      expect(raiseAllPiles(worldOf(w.state, w.events))).toBe(up);
+      expect(foe.action.kind).toBe(up ? 'rise' : 'pile');
+    }
+  });
+});
+
 describe('the gifts to come are each a table', () => {
   it('Charge: the first blow out of a roll carries him forward and knocks down', () => {
     withThem();
@@ -108,22 +135,11 @@ describe('the gifts to come are each a table', () => {
     expect(w.count('patchLaid')).toBe(1);
   });
 
-  it('Crown: the fallen stay down, and feed Faith', () => {
-    withThem();
-    for (const [held, rises] of [[{}, true], [{ sword: ['crown'] }, false]] as const) {
-      const w = holding(structuredClone(held) as Record<string, string[]>);
-      w.put('knifer', { ahead: 26, mind: null, health: 1 });
-      w.press({ light: true });
-      expect(w.until('becamePile').rises).toBe(rises);
-      expect(w.state.players[0].faith).toBe(rises ? 2 : 10);
-    }
-  });
-
   it('they add up on one weapon', () => {
     withThem();
     const w = holding({ sword: ['toll', 'skyfire', 'crown'] });
     w.press({ light: true });
-    expect(attackOf(w.elf())!.def).toMatchObject({ breaksGuard: true, forGood: true, feeds: 8, burns: { harm: 2 } });
+    expect(attackOf(w.elf())!.def).toMatchObject({ breaksGuard: true, forGood: true, feeds: 12, burns: { harm: 2 } });
     expect(fighters.get('elf').weapons).toHaveLength(3);
   });
 });

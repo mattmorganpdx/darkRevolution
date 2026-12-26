@@ -6,7 +6,7 @@ import { project } from '../view';
 const STONE = { mid: '#5a515e', light: '#8d8290', dark: '#342d38', line: '#17121a', iron: '#2a2630', ironLight: '#77717f' };
 
 /** A stone pillar with an iron basket on it. Cold, it is grey. Lit, its flame is pale gold. */
-export function drawBeacon({ ctx, camera, time }: RoadFrame, { x: at, z, small }: BeaconPlace, lit: boolean): void {
+export function drawBeacon({ ctx, camera, time }: Pick<RoadFrame, 'ctx' | 'camera' | 'time'>, { x: at, z, small }: BeaconPlace, lit: boolean): void {
   const { x, y } = project(camera, at, 0, z);
   if (x < -80 || x > 560) return;
   const rect = (dx: number, up: number, width: number, height: number, colour: string) => {

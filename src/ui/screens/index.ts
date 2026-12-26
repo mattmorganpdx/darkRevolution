@@ -2,6 +2,7 @@ import type { Phase } from '../../core/types';
 import type { Screen } from '../types';
 import { chooseClass } from './class';
 import { difficulty } from './difficulty';
+import { ending } from './ending';
 import { fallen } from './fallen';
 import { gift } from './gift';
 import { name } from './name';
@@ -26,5 +27,6 @@ export const createScreens = (): Record<Phase, Screen> => ({
   paused: paused(),
   fallen: fallen(),
   gift: gift(),
+  ending: ending(),
   results: results(),
 });
