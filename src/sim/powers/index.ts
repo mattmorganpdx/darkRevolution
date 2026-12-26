@@ -1,0 +1,5 @@
+import { registry } from '../../core/registry';
+import { dawnburst } from './dawnburst';
+import type { PowerRule } from './types';
+
+export const powers = registry<PowerRule>('power', [dawnburst]);

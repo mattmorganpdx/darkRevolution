@@ -7,6 +7,7 @@ export const knifer: FighterDef = {
   health: 30,
   speed: { along: 1.3, across: 0.9 },
   poise: 1,
+  staggers: 30,
   size: { width: 16, height: 40, depth: 8 },
   takes: { crush: 1.5, pierce: 0.6 },
   attacks: [

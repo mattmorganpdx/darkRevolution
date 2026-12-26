@@ -11,7 +11,8 @@
     "check": "tsc --noEmit && vitest run && node scripts/build-sized.mjs",
     "shot": "vite build && node scripts/shot.mjs",
     "e2e": "vite build && node scripts/e2e.mjs",
-    "balance": "node scripts/balance.mjs"
+    "balance": "node scripts/balance.mjs",
+    "harm": "node scripts/harm.mjs"
   },
   "license": "UNLICENSED",
   "devEngines": { "packageManager": { "name": "pnpm", "version": "12.30.1", "onFail": "download" } },

@@ -7,6 +7,7 @@ export const dummy: FighterDef = {
   health: 1000,
   speed: { along: 0, across: 0 },
   poise: 1000,
+  steady: true,
   size: { width: 16, height: 42, depth: 8 },
   takes: {},
   attacks: [],

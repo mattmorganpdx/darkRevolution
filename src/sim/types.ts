@@ -70,11 +70,17 @@ export interface Fighter extends Point {
   health: number;
   maxHealth: number;
   stamina: number;
+  /** Steps before stamina refills. */
+  rest: number;
   /** Harm to poise it can still take. */
   poise: number;
   action: Action;
   /** Weapon in hand, for those that carry any. */
   weapon: string | null;
+  /** The next hit of the light chain, and how many steps are left to press for it once the last is over. */
+  chain: { link: number; left: number } | null;
+  /** Steps its weapons still glow, after a Dawnburst. */
+  glow: number;
   /** A press waiting until the fighter is free. */
   waiting: { button: Button; steps: number } | null;
   /** Mind id, or null for a player's and for one that only stands. */
@@ -122,6 +128,8 @@ export interface PlayerSlot {
   /** The class's meter. */
   faith: number;
   flasks: number;
+  /** Hits in a row, steps left before it ends, and the most there have been. */
+  combo: { count: number; left: number; best: number };
   /** What was held the step before, to find presses. */
   last: InputFrame;
   /** For the results. */
@@ -189,11 +197,10 @@ export interface SimState {
   stage: StageState;
   things: Thing[];
   pickups: Pickup[];
+  /** Shared by the players. */
   sparks: number;
   /** Sparks left where the players fell, to be reclaimed. */
   flame: { x: number; z: number; amount: number } | null;
-  /** Shared by the players. */
-  combo: { count: number; left: number; best: number };
   /** Get-ups left until the next Beacon, shared. */
   getUps: number;
   /** Once it is not `playing`, `step` does nothing. `returnToBeacon` goes on from `fallen`. */
@@ -241,16 +248,20 @@ export type SimEvent =
   | { type: 'guarded'; who: number; whom: number; attack: string; at: Point; dir: Side }
   | { type: 'staggered'; who: number; at: Point }
   | { type: 'knockedDown'; who: number; at: Point }
-  | { type: 'died'; who: number; def: string; team: Team; by: number | null; at: Point; dir: Side }
+  | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; at: Point; dir: Side }
   | { type: 'becamePile'; who: number; rises: boolean; at: Point }
   | { type: 'roseAgain'; who: number; at: Point }
   | { type: 'pileDestroyed'; who: number; at: Point }
   | { type: 'rolled'; who: number; at: Point }
   | { type: 'swapped'; who: number; weapon: string }
+  /** Wanted to, and had no stamina left. */
+  | { type: 'winded'; who: number; at: Point }
   | { type: 'swapStrike'; who: number; weapon: string; at: Point }
   | { type: 'comboChanged'; count: number; player: number }
-  | { type: 'comboEnded'; count: number }
-  | { type: 'powerCast'; player: number; power: string; at: Point }
+  | { type: 'comboEnded'; count: number; player: number }
+  /** The moment a power does its work, and how far from `at` it reaches: not when the elf begins to cast. */
+  | { type: 'powerCast'; player: number; power: string; radius: number; at: Point }
+  /** The moment the drink does its work. */
   | { type: 'flaskDrunk'; player: number; at: Point }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }

@@ -15,11 +15,19 @@ describe('keys', () => {
   const held = (half: 'alone' | 'left' | 'right', ...codes: string[]) => frameOf({ keys: half, pad: null }, new Set(codes), []);
 
   it('gives one player both sets, and two players one each', () => {
-    expect(held('alone', 'KeyJ').light && held('alone', 'KeyF').light).toBe(true);
+    expect(held('alone', 'KeyK').light && held('alone', 'KeyF').light).toBe(true);
     expect(held('alone', 'ArrowLeft').moveX).toBe(-1);
     expect(held('left', 'ArrowLeft', 'KeyK').moveX).toBe(0);
     expect(held('left', 'KeyF').light && held('right', 'KeyK').light).toBe(true);
-    expect(held('left', 'KeyT').power && held('alone', 'KeyT').swapBack).toBe(true);
+    expect(held('alone', 'Space').roll).toBe(true);
+    expect(held('left', 'Space').roll || held('right', 'Space').roll).toBe(false);
+  });
+
+  it('gives a key the same meaning alone as in its half', () => {
+    for (const half of ['left', 'right'] as const) {
+      for (const [what, codes] of Object.entries(KEYS[half])) expect(KEYS.alone[what as keyof typeof KEYS.alone]).toEqual(expect.arrayContaining([...codes]));
+    }
+    expect(['Q', 'U']).toEqual([labelFor('swapBack', 'left'), labelFor('swapBack', 'right')]);
   });
 
   it('never gives a key two meanings', () => {
@@ -49,8 +57,8 @@ describe('keys', () => {
   });
 
   it('names a key for every action either player has', () => {
-    expect([labelFor('light', 'alone'), labelFor('light', 'left'), labelFor('roll', 'right'), labelFor('light', null)]).toEqual(['J', 'F', ';', 'X']);
-    for (const button of BUTTONS.filter((b) => b !== 'swapBack')) for (const half of ['alone', 'left', 'right', null] as const) expect(labelFor(button, half)).not.toBe('');
+    expect([labelFor('light', 'alone'), labelFor('light', 'left'), labelFor('roll', 'right'), labelFor('light', null)]).toEqual(['F', 'F', ';', 'X']);
+    for (const button of BUTTONS) for (const half of ['alone', 'left', 'right', null] as const) expect(labelFor(button, half)).not.toBe('');
   });
 });
 

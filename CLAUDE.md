@@ -10,6 +10,7 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
 - `pnpm e2e`: the built game played by keyboard in headless Chrome
 - `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`
+- `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies
 
 Switches in the address (`src/core/flags.ts`), in the dev server and the built game: `?stage=ID`, `?seed=N`, `?difficulty=ID`, `?players=2`, `?start` (past the menus), `?debug` (hit and hurt boxes), `?scene=ID` (a named state, held still; `&live` lets it go on), `?probe` (`window.darkRevolution()` gives a copy of the state).
 
@@ -21,6 +22,7 @@ Each is a file, and a line in the `index.ts` beside it:
 |---|---|
 | Weapon, enemy, class, stage | `src/data/weapons`, `fighters`, `classes`, `stages`. Attacks are found through their weapon or fighter |
 | What a fighter does in an action (roll, guard, pile) | `src/sim/actions`. What a button begins is in `src/sim/commands.ts` |
+| What a class's power does | `src/sim/powers`; its numbers are with the class |
 | A rule over the whole road (combo, falling, encounters) | `src/sim/systems`. They run in the order listed |
 | An enemy's mind | `src/sim/ai` |
 | A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx` |

@@ -1,5 +1,24 @@
 import type { ClassDef } from '../types';
 
+/** The Cleric's power. What it does is in `src/sim/powers/dawnburst.ts`. */
+export const DAWNBURST = {
+  steps: 40,
+  /** The step at which the ring goes out. */
+  at: 16,
+  /** From the elf's feet, along the road and across it alike. */
+  radius: 90,
+  /** Share of full health. */
+  heals: 1 / 3,
+  /** How long the elf's weapons glow after it, and what their harm to the dead is multiplied by. */
+  glow: { steps: 480, harm: 1.5 },
+};
+
+/** The Cleric's knack: what a Dewflask does for the other player. */
+export const SHARED_FLASK = {
+  near: 80,
+  heals: 0.15,
+};
+
 export const cleric: ClassDef = {
   id: 'cleric',
   name: 'Cleric',

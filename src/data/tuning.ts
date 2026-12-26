@@ -22,6 +22,8 @@ export const PLAYERS = {
   patience: 10,
   flasks: 3,
   stamina: 100,
+  /** Steps after a light or a swap strike is over in which the next light still goes on with the chain. */
+  grace: 12,
   /** How far apart they begin, across the road. */
   apart: 20,
   /** Longest name. */
@@ -35,10 +37,8 @@ export const LENGTHS = {
   stagger: 60,
   down: 46,
   rise: 22,
-  roll: 26,
   enter: 40,
-  drink: 50,
-  cast: 40,
+  drink: 44,
   dead: 50,
 };
 
@@ -50,7 +50,45 @@ export const PUSH = {
   lift: 2.2,
 };
 
+export const ROLL = {
+  steps: 24,
+  /** Of its steps, the first so many cannot be hurt. */
+  safe: 12,
+  /** How far it goes, along the road and across it. */
+  along: 60,
+  across: 34,
+  stamina: 25,
+};
+
+export const STAMINA = {
+  /** Steps after spending any before it refills. */
+  rest: 30,
+  /** The same, after spending the last of it. */
+  winded: 60,
+  /** What comes back each step. */
+  refill: 1.2,
+  /** What a swap strike gives back. */
+  swapStrike: 12,
+};
+
+/** The share of its poise a fighter gets back each step. */
+export const POISE_REFILL = 1 / 300;
+
+export const FLASK = {
+  /** The step of the drink at which it does its work. Hit before that, the elf keeps the flask. */
+  at: 26,
+  /** Share of full health. */
+  heals: 0.4,
+};
+
 export const COMBO = {
   /** Steps without a hit before it ends. */
   lasts: 120,
+  /** What each hit gives, from so many hits on. */
+  ranks: [
+    { from: 1, faith: 2, sparks: 0 },
+    { from: 8, faith: 3, sparks: 1 },
+    { from: 20, faith: 4, sparks: 2 },
+    { from: 40, faith: 5, sparks: 3 },
+  ],
 };

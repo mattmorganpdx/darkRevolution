@@ -7,20 +7,21 @@ export type KeyTable = Record<Direction | Button, readonly string[]>;
 /** Alone, or the two halves of a shared keyboard. */
 export type Half = 'alone' | 'left' | 'right';
 
+const LEFT: KeyTable = {
+  left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+  light: ['KeyF'], heavy: ['KeyG'], roll: ['KeyH'], swap: ['KeyR'], swapBack: ['KeyQ'], power: ['KeyT'], flask: ['KeyY'],
+};
+const RIGHT: KeyTable = {
+  left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+  light: ['KeyK'], heavy: ['KeyL'], roll: ['Semicolon'], swap: ['KeyI'], swapBack: ['KeyU'], power: ['KeyO'], flask: ['KeyP'],
+};
+/** Both sets, so that no key changes its meaning when a second player takes the right one. */
+const alone = Object.fromEntries((Object.keys(LEFT) as Array<keyof KeyTable>).map((what) => [what, [...LEFT[what], ...RIGHT[what]]])) as unknown as KeyTable;
+
 export const KEYS: Record<Half, KeyTable> = {
-  alone: {
-    left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-    light: ['KeyJ', 'KeyF'], heavy: ['KeyK', 'KeyG'], roll: ['KeyL', 'KeyH', 'Space'],
-    swap: ['KeyU', 'KeyR'], swapBack: ['KeyI', 'KeyT'], power: ['KeyO', 'KeyY'], flask: ['KeyP', 'KeyE'],
-  },
-  left: {
-    left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-    light: ['KeyF'], heavy: ['KeyG'], roll: ['KeyH'], swap: ['KeyR'], swapBack: [], power: ['KeyT'], flask: ['KeyY'],
-  },
-  right: {
-    left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-    light: ['KeyK'], heavy: ['KeyL'], roll: ['Semicolon'], swap: ['KeyI'], swapBack: [], power: ['KeyO'], flask: ['KeyP'],
-  },
+  alone: { ...alone, roll: [...alone.roll, 'Space'] },
+  left: LEFT,
+  right: RIGHT,
 };
 
 export const MENU_KEYS = {
