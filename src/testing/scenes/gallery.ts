@@ -196,7 +196,7 @@ const large = page('weapons', (ctx) => {
     plate.begin(1, 3);
     paintWeapon(plate, art, { at: [0, 0], turn: 0, long: 1, wide: 1 });
     plate.print(ctx, x, y);
-    drawText(ctx, name.toUpperCase(), art === twinhead ? x - 46 : x, y + (art === twinhead ? 14 : art === spear ? 16 : 27), { colour: PALETTE.mist });
+    drawText(ctx, name.toUpperCase(), art === twinhead ? x - 46 : art === spear ? x + 60 : x, y + (art === twinhead ? 14 : art === spear ? 16 : 27), { colour: PALETTE.mist });
   }
   WEAPONS.forEach(([art], i) => {
     plate.begin(1);

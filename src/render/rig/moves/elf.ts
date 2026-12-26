@@ -31,15 +31,15 @@ export const STRIKES: Record<string, Strike> = {
     // Down, from over the shoulder.
     wind: [[0.55, { lean: 0, turn: -0.8, arm: 118, reach: 0.75, aim: 142, off: -20, x: -2, nearX: -8, farX: 7 }]],
     blows: [[
-      [0, { lean: 14, turn: 0.9, arm: 4, reach: 0.72, aim: 8, off: -130, offReach: 0.8, nearX: -10, farX: 9 }],
-      [1, { lean: 20, turn: 1, arm: -44, reach: 0.85, aim: -50, off: -140, offReach: 0.8, nearX: -10, farX: 9 }],
+      [0, { lean: 14, turn: 0.9, arm: 4, reach: 0.72, aim: 8, off: -130, offReach: 0.8, x: -2, nearX: -10, farX: 9 }],
+      [1, { lean: 20, turn: 1, arm: -44, reach: 0.85, aim: -50, off: -140, offReach: 0.8, x: -2, nearX: -10, farX: 9 }],
     ]],
   },
   'sword.light2': {
     // Back up, from where the first ended.
     wind: [[0.5, { lean: 16, turn: 0.4, arm: -95, reach: 0.8, aim: -118, off: -110, nearX: -9, farX: 9 }]],
     blows: [[
-      [0, { lean: 12, turn: 0.9, arm: -10, reach: 0.72, aim: -6, off: -150, offReach: 0.8, nearX: -10, farX: 9 }],
+      [0, { lean: 12, turn: 0.9, arm: -10, reach: 0.72, aim: -6, off: -150, offReach: 0.8, x: -2, nearX: -10, farX: 9 }],
       [1, { lean: 0, turn: 0.6, arm: 62, reach: 0.95, aim: 84, off: -150, offReach: 0.8, y: 0, nearX: -9, farX: 9 }],
     ]],
   },
@@ -47,18 +47,18 @@ export const STRIKES: Record<string, Strike> = {
     // Across, from behind the back, coming round towards the viewer.
     wind: [[0.5, { lean: 4, turn: -1, arm: 165, reach: 0.75, aim: 172, off: -10, offReach: 0.8, x: -2, nearX: -9, farX: 8 }]],
     blows: [[
-      [0, { lean: 18, turn: 1, arm: -8, reach: 0.72, aim: -8, off: -165, offReach: 0.85, y: -3, nearX: -11, farX: 10 }],
-      [1, { lean: 18, turn: 1, arm: -52, reach: 0.8, aim: -28, long: 0.55, off: -165, offReach: 0.85, y: -3, nearX: -11, farX: 10 }],
+      [0, { lean: 18, turn: 1, arm: -8, reach: 0.72, aim: -8, off: -165, offReach: 0.85, y: -3, x: -2, nearX: -11, farX: 10 }],
+      [1, { lean: 18, turn: 1, arm: -52, reach: 0.8, aim: -28, long: 0.55, off: -165, offReach: 0.85, y: -3, x: -2, nearX: -11, farX: 10 }],
     ]],
   },
   'sword.light4': {
     // The last: both hands, all of the body, down to the ground.
     wind: [[0.6, { ...TWO, lean: -10, y: 1, turn: 0, arm: 98, reach: 0.85, aim: 140, hold: -5, x: -3, nearX: -8, farX: 6 }]],
     blows: [[
-      [0, { ...TWO, lean: 24, turn: 0.4, arm: 2, reach: 0.68, aim: 2, hold: -5, y: -3, nearX: -13, farX: 11 }],
-      [1, { ...TWO, lean: 34, turn: 0.5, arm: -46, reach: 0.9, aim: -40, hold: -5, y: -5, nearX: -13, farX: 11 }],
+      [0, { ...TWO, lean: 24, turn: 0.4, arm: 2, reach: 0.68, aim: 2, hold: -5, y: -3, x: -2, nearX: -13, farX: 11 }],
+      [1, { ...TWO, lean: 34, turn: 0.5, arm: -46, reach: 0.9, aim: -40, hold: -5, y: -5, x: -2, nearX: -13, farX: 11 }],
     ]],
-    rest: [[0.45, { ...TWO, lean: 34, turn: 0.5, arm: -48, reach: 0.9, aim: -42, hold: -5, y: -5, nearX: -13, farX: 11 }]],
+    rest: [[0.45, { ...TWO, lean: 34, turn: 0.5, arm: -48, reach: 0.9, aim: -42, hold: -5, y: -5, x: -2, nearX: -13, farX: 11 }]],
   },
   'sword.heavy': {
     // A lunge: coiled low, then one long line from the back foot to the point. The arm goes straight, not over: from behind
