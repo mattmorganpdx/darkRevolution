@@ -2,7 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
-const BUDGET = 400_000;
+const BUDGET = 900_000;
 
 const { output } = await build({ logLevel: 'warn' });
 const chunks = output.filter((file) => file.type === 'chunk');

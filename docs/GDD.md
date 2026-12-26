@@ -212,7 +212,7 @@ Not in this plan: hidden and optional bosses, more classes, something to buy wit
 
 ### 7.2 Gifts
 
-When a boss falls, each player chooses **one of his three weapons** to take that boss's **gift**. It is for good: it is saved, and it carries through every Revolution. A weapon can hold more than one gift. A gift can be given once per Revolution; beating the same boss in a later Revolution lets you give his gift to a second weapon.
+When a boss falls, each player chooses **one of his three weapons** to take that boss's **gift**. It is for good: it is saved, and it carries through every Revolution. A weapon can hold more than one gift. A gift can be given once per Revolution; beating the same boss in a later Revolution lets you give his gift to a second weapon. Once all three weapons hold it, he gives Sparks instead.
 
 The choosing screen shows the three weapons, what the gift will do in six words or fewer, and the weapon moving with it. A weapon with a gift shows it on the blade in the HUD and in the hand.
 
@@ -252,7 +252,7 @@ A black beach under a red dawn. Sand burned to glass, wrecked boats, huge footpr
 
 **Skarn, the Walking Mountain.** At the end the smoke parts and two legs like towers stand on the beach, with a tail behind. The rest of him is above the screen. He is the thing that has been dropping the blue fire.
 
-- **What he does:** a stamp (a shadow grows, then a shock ring to jump or roll), a tail sweep along the road, pillars of blue fire called down in patterns, and a line of blue fire that walks along the beach.
+- **What he does:** a stamp (a shadow grows, then a thin, quick shock ring to roll through; there is no jumping), a tail sweep along the road, pillars of blue fire called down in patterns, and a line of blue fire that walks along the beach.
 - **How he is hurt:** his claws. Harm enough to a foot and he **stoops**: his great head comes down into the picture for a few seconds, and the head is where his health is. Then he rises, and the other foot must be worked.
 - **At half health** Emberlings come out of the surf, and the fire falls faster.
 - **When he falls** he comes down along the beach with his jaw open on the sand. The banner does not say TYRANT FALLEN. The road goes on into his mouth, and the player walks in. That walk is the end of the stage.
