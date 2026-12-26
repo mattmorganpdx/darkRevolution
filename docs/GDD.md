@@ -88,7 +88,7 @@ All three are carried from the start. The one in hand is drawn in the elf's hand
 - Press Swap while standing or moving and the next weapon is in hand at once.
 - Press Swap during an attack, from the moment it could hit, and the elf goes straight into a **swap strike** with the next weapon, with no pause between. Each weapon has its own: the sword comes in with a rising cut, the Twinhead with a spinning axe blow, the spear with a long lunge.
 - A swap strike costs no stamina, gives a little back, hits harder than a light attack, and keeps the combo going. After it, that weapon's light chain goes on from its second hit.
-- The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. The longer it is, the more Faith and Sparks each hit gives. So the best way to fight is to keep changing weapons.
+- The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. Each player has their own; Sparks are shared. The longer it is, the more Faith and Sparks each hit gives. So the best way to fight is to keep changing weapons.
 - The order is sword, Twinhead, spear, and round again. Solo there is also a key for the other direction.
 
 ### 3.5 Dying
@@ -168,22 +168,23 @@ After the boss: **THE ROAD IS FREE**, a results card (time, falls, best combo, S
 
 Keyboard first. A gamepad also works for either player.
 
-| Action | One player | Player 1 of two | Player 2 of two | Gamepad |
-|---|---|---|---|---|
-| Move | WASD or arrows | WASD | Arrows | Stick or D-pad |
-| Light | J or F | F | K | X |
-| Heavy | K or G | G | L | Y |
-| Roll | L, H or Space | H | ; | A |
-| Swap | U or R (I or T goes back) | R | I | RB (LB goes back) |
-| Power | O or Y | T | O | B |
-| Flask | P or E | Y | P | LT or RT |
-| Pause | Esc | Esc | Esc | Start |
-| Confirm, back (menus) | Enter, Esc | | | A, B |
+| Action | Left-hand set (player 1) | Right-hand set (player 2) | Gamepad |
+|---|---|---|---|
+| Move | WASD | Arrows | Stick or D-pad |
+| Light | F | K | X |
+| Heavy | G | L | Y |
+| Roll | H | ; | A |
+| Swap | R (Q goes back) | I (U goes back) | RB (LB goes back) |
+| Power | T | O | B |
+| Flask | Y | P | LT or RT |
+| Pause | Esc | Esc | Start |
+| Confirm, back (menus) | Enter, Esc | | A, B |
 
-- Alone, both sets of action keys work, so either hand position is right. When a second player joins, the right-hand set becomes theirs and the HUD says so.
-- A second player joins by pressing Enter on the arrow-side (or any button on a second gamepad) at the title or in a stage, and names their own elf, who wears a different colour.
+- **A key never changes its meaning.** Alone, both sets work, and Space also rolls, so either hand position is right. When a second player joins, the right-hand set is theirs.
+- **Two players.** The title offers 1 PLAYER and 2 PLAYERS. With two, each names their own elf, and each presses a button on what they will play with: the left-hand keys, the right-hand keys, or a gamepad. One on the keys and one on a single gamepad is allowed.
+- **Joining on the road.** Enter, or a button on a gamepad nobody is using, brings a second elf in at once under a default name, in a different colour. Nothing stops for it. They can leave from the pause screen.
 - Every prompt on screen shows the key for whoever is reading it.
-- Some keyboards cannot report many keys held at once. The layout keeps each player's keys in separate rows where it can; rebinding comes in a later milestone.
+- Some keyboards cannot report many keys held at once. The two sets are kept apart for that and for elbow room; rebinding comes in a later milestone.
 
 ## 7. What comes after stage one
 
@@ -198,7 +199,7 @@ Not designed yet, on purpose: stage one is played first, and what its first play
 - **Palette.** Soot, ash grey and bone, a dusk sky from deep violet to a band of orange, ember orange for fire, pale gold for anything holy, a cold green-white for the eyes of the dead.
 - **The road** has layers that scroll at different speeds: sky, far hills and the Crown's tower, burned houses, the road, and things in front of it.
 - **Hits.** A few frames of freeze, a shake scaled to the blow, sparks for metal, splinters of black bone for the dead, dust for the ground. Numbers are not shown.
-- **HUD.** Top left: the elf's name, health, stamina, Faith, flasks, and the three weapons with the one in hand large. Top right the same for player two. Top centre: Sparks, the combo. Bottom: the boss's name and bar. Banners across the middle.
+- **HUD.** Top left: the elf's name, health, stamina, Faith, flasks, and the three weapons with the one in hand large. Each has their own combo beside it. Top right the same for player two. Top centre: Sparks. Bottom: the boss's name and bar. Banners across the middle.
 - **Sound** is synthesized in the browser: a swish for each weapon, a different impact for each kind of harm and a brighter one for the right kind, bone clatter, a low horn for a wind-up, a bell and choir for Dawnburst. Music: slow, low and modal on the road, drums and a horn line for the boss. Silent until the first key.
 - **Screens:** title, name your elf, class, difficulty, the stage, pause (with the controls), the fall, results.
 - **Options** for stage one: sound volumes, screen shake, flashing reduced. More later.
