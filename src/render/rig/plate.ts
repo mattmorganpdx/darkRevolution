@@ -109,8 +109,8 @@ interface Stamp {
   words: Uint32Array;
 }
 const stamps = new Map<string, { all: Stamp[]; next: number }>();
-const IN_TURN = 6;
-const GRAIN = 32;
+const IN_TURN = 12;
+const GRAIN = 128;
 
 function stampOf(wide: number, high: number): Stamp {
   const [w, h] = [Math.ceil(wide / GRAIN) * GRAIN, Math.ceil(high / GRAIN) * GRAIN];
