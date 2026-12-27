@@ -43,7 +43,7 @@ export const ground: Scene[] = [
   }),
   after('flying-made', 62, () => {
     const w = makeWorld();
-    attack(w, w.put('varn', { ahead: 170, mind: null, target: w.elf().id }), 'varn.throw');
+    attack(w, w.put('varn', { ahead: 170, mind: null, target: w.elf().id }), 'varn.lance');
     return w;
   }),
   // Everything that burns or breaks out of the road, one still warning.

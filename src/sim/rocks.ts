@@ -31,8 +31,8 @@ function blockOf(f: Readonly<Fighter>, rock: Thing): Block {
 }
 const within = (b: Block, x: number, z: number): boolean => x > b.x0 + TOUCH && x < b.x1 - TOUCH && z > b.z0 + TOUCH && z < b.z1 - TOUCH;
 
-/** Those who are coming in, or down for good, are not stopped. Nor is a giant, who stands on legs. */
-const isStopped = (f: Readonly<Fighter>): boolean => !['enter', 'dead', 'pile'].includes(f.action.kind) && !fighters.get(f.def).bodiless;
+/** Those who are coming in, or down for good, are not stopped. Nor is one in the air or in the saddle, nor a horse at a trot, which knows its own way round. Nor is a giant, who stands on legs. */
+const isStopped = (f: Readonly<Fighter>): boolean => !['enter', 'dead', 'pile', 'ride', 'thrown', 'trot'].includes(f.action.kind) && !fighters.get(f.def).bodiless;
 
 /** Pixels a step at which one who is inside a rock, having come in there or been thrown, is let out of it. */
 const OUT = 2;

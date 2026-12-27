@@ -26,8 +26,8 @@ export function dealHits(world: World): void {
           // One blow hits one place of a fighter, the one nearest to whoever strikes.
           return places.length ? [{ f, part: places.length > 1 ? nearest(places, by.x) : places[0].part }] : [];
         })
-        // The nearest first, but a bone pile never takes a blow meant for somebody standing.
-        .sort((a, b) => Number(a.f.action.kind === 'pile') - Number(b.f.action.kind === 'pile') || Math.abs(a.f.x - by.x) - Math.abs(b.f.x - by.x));
+        // The nearest first, but a bone pile never takes a blow meant for somebody standing, nor one whom nothing hurts a blow meant for one it does.
+        .sort((a, b) => Number(a.f.warded && !a.f.parts.length) - Number(b.f.warded && !b.f.parts.length) || Number(a.f.action.kind === 'pile') - Number(b.f.action.kind === 'pile') || Math.abs(a.f.x - by.x) - Math.abs(b.f.x - by.x));
       for (const { f: whom, part } of now.def.through ? reached : reached.slice(0, 1)) {
         action.struck.push({ id: whom.id, blow });
         const x = part === null ? whom.x : middleOf(whom, part);

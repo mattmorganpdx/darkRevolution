@@ -6,6 +6,8 @@ import type { Fighter, World } from './types';
 /** How far along the road a fighter may be: players and bosses stay on the screen, others may be a little off it. */
 export function roadFor({ state, stage }: Pick<World, 'state' | 'stage'>, f: Fighter): [from: number, to: number] {
   const { scroll } = state.stage;
-  const inside = f.team === 'elves' ? ROAD.margin : fighters.get(f.def).boss && f.action.kind !== 'enter' ? BOSS.inside : -ROAD.beyond;
+  const { boss, mount } = fighters.get(f.def);
+  if (f.rides !== null) return [-Infinity, Infinity];
+  const inside = f.team === 'elves' ? ROAD.margin : boss && f.action.kind !== 'enter' ? BOSS.inside : -(mount?.beyond ?? ROAD.beyond);
   return [scroll + inside, Math.min(scroll + VIEW.width, stage.length) - inside];
 }

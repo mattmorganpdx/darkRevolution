@@ -9,6 +9,7 @@ import { menus } from './menus';
 import { overlays } from './overlays';
 import { road } from './road';
 import { strips } from './strips';
+import { varn } from './varn';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...king, ...ground]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...king, ...ground, ...varn]);

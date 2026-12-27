@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { missiles } from '../data/missiles';
 import { ROAD } from '../data/tuning';
 import { worldOf } from './create';
+import { beginAttack } from './fighter';
 import { throwMissile, type Throw } from './missiles';
 import { makeWorld, type TestWorld } from './test-kit';
 
@@ -96,8 +97,9 @@ describe('an attack that makes something', () => {
   it('throws it once, at its step, however the wind-up is stretched', () => {
     for (const difficulty of ['knight', 'squire']) {
       const w = makeWorld({ difficulty });
-      const foe = w.put('varn', { ahead: 160, turn: { mine: true, left: 200 } });
-      const { windup } = w.until('attackStarted');
+      const foe = w.put('varn', { ahead: 160, mind: null, target: w.elf().id });
+      beginAttack(worldOf(w.state, w.events), foe, 'varn.lance', 'own');
+      const [{ windup }] = w.all('attackStarted');
       const from = w.state.step;
       const thrown = w.until('missileThrown');
       expect(thrown.who).toBe(foe.id);

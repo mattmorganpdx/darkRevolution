@@ -41,6 +41,11 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     patchLaid: { type: 'patchLaid', id: 91, patch: 'skyfire', warns: 66, at },
     patchLit: { type: 'patchLit', id: 91, patch: 'skyfire', at },
     rammed: { type: 'rammed', who: ids.boss, thing: 92, def: 'stone', broken: false, at, dir: 1 },
+    chargeSet: { type: 'chargeSet', who: ids.boss, at, dir: 1 },
+    thrown: { type: 'thrown', who: ids.boss, at, dir: 1 },
+    whistled: { type: 'whistled', who: ids.boss, at },
+    mounted: { type: 'mounted', who: ids.boss, at },
+    shookFree: { type: 'shookFree', who: ids.boss, at },
     giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
     lastBeaconLit: { type: 'lastBeaconLit' },
     wheelTurned: { type: 'wheelTurned', revolution: 2 },
@@ -113,6 +118,8 @@ export function samples(): Array<{ name: string; sound: Sound }> {
 
   add('missileThrown, gob', { ...all.missileThrown, missile: 'gob' });
   for (const patch of ['embers', 'shock', 'crawl']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  add('attackStarted, a charge', { ...all.attackStarted, def: 'varn-horse', attack: 'varn-horse.charge', windup: 92 });
+  add('died, the rider', { ...all.died, who: ids.boss, def: 'varn' });
   add('rammed, broken', { ...all.rammed, broken: true });
 
   add('partBroken, a rein', { ...all.partBroken, who: ids.king, part: 'rein-fire' });
@@ -136,6 +143,8 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['footfall, elf', { ...seen, team: 'elves', type: 'footfall', heavy: false }],
     ['footfall, bone', { ...seen, type: 'footfall', heavy: false }],
     ['footfall, giant', { ...seen, type: 'footfall', heavy: true }],
+    ['hoof, trot', { ...seen, type: 'hoof', hard: false }],
+    ['hoof, gallop', { ...seen, type: 'hoof', hard: true }],
     ['landed', { ...seen, type: 'landed', heavy: false, knocked: true }],
     ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
   ];

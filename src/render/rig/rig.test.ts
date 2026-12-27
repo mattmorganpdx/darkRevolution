@@ -280,6 +280,34 @@ describe('the Marrow King', () => {
   });
 });
 
+describe('Varn’s lance', () => {
+  const { attacks } = fighters.get('varn');
+  it.each(attacks.filter((a) => a.spans.length).map((a) => [a.id, a] as const))('%s is in its box when it hits', (_, a) => {
+    for (const { from } of blowsOf(a)) {
+      const { box } = a.spans.find((s) => s.from === from)!;
+      const { build, pose: poseOf } = rigs.get('varn');
+      const p = poseOf(lookAt('varn', inAttack(a, from)));
+      const b = solve(build, p);
+      const [x, y] = turned(onWeapon(b.weapon, weaponArt.lance.tip, 0), b.hips[0], p.yaw);
+      expect(x * build.scale).toBeGreaterThan(box.x1 - 4);
+      expect(x * build.scale).toBeLessThan(box.x1 + 20);
+      expect(y * build.scale).toBeGreaterThan(box.y0 - 3);
+      expect(y * build.scale).toBeLessThan(box.y1 + 6);
+    }
+  });
+
+  it('winds up in three ways that cannot be taken for each other', () => {
+    const points = ['thrust', 'sweep', 'hop'].map((id) => {
+      const a = attacks.find((each) => each.id === `varn.${id}`)!;
+      const { build, pose: poseOf } = rigs.get('varn');
+      const p = poseOf(lookAt('varn', inAttack(a, Math.floor(a.windup * 0.8))));
+      const b = solve(build, p);
+      return { lance: turned(onWeapon(b.weapon, weaponArt.lance.tip, 0), b.hips[0], p.yaw), head: b.head };
+    });
+    points.forEach((a, i) => points.slice(i + 1).forEach((b) => expect(distance(a.lance, b.lance) + distance(a.head, b.head)).toBeGreaterThan(18)));
+  });
+});
+
 describe('what the picture remembers', () => {
   const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
   const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], marks: new Map(), camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions(), label: () => '' });

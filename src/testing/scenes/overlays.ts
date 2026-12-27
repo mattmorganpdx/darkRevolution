@@ -104,6 +104,7 @@ export const overlays: Scene[] = [
   over('ending-1', 'ending', 1, { waits: 240 }),
   over('ending-2', 'ending', 2, { waits: 120, presses: [{ confirm: true }], settles: 150 }),
   over('ending-3', 'ending', 1, { waits: 120, presses: [{ confirm: true }], settles: 420 }),
+  over('gift-charge', 'gift', 1, { travels: { ...owed(1), players: [{ name: 'BRAMBLE', cls: 'cleric', gifts: { sword: ['toll'] }, given: ['toll'], owed: ['charge'] }] }, waits: 100 }),
   over('results', 'results', 1),
   over('results-two', 'results', 2, { records: ['time', 'combo'] }),
 ];

@@ -1,4 +1,4 @@
-// Toll and Crown, and the shape of a gift: the two still to come are made here, to show that each is only a table.
+// Toll, Charge and Crown, and the shape of a gift: the one still to come is made here, to show that it is only a table.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fighters } from '../fighters';
 import type { GiftDef } from '../types';
@@ -9,7 +9,6 @@ import { makeWorld } from '../../sim/test-kit';
 import { gifts } from '.';
 
 const TO_COME: GiftDef[] = [
-  { id: 'charge', name: 'Charge', from: 'varn', line: 'Lunge out of a roll.', colour: '#8fd0ff', afterRoll: { carries: 40, times: { harm: 1.4, poiseHarm: 3 }, gives: { knocksDown: true, through: true } } },
   {
     id: 'skyfire', name: 'Skyfire', from: 'skarn', line: 'Burns foes. Big hits throw fire.', colour: '#4fa0ff',
     every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } },
@@ -100,15 +99,14 @@ describe('Crown', () => {
   });
 });
 
-describe('the gifts to come are each a table', () => {
-  it('Charge: the first blow out of a roll carries him forward and knocks down', () => {
-    withThem();
+describe('Charge', () => {
+  it.each(['sword', 'twinhead', 'spear'])('the first blow of the %s out of a roll carries him forward and knocks down', (weapon) => {
     const strike = (rolls: boolean) => {
-      const w = holding({ sword: ['charge'] });
+      const w = holding({ [weapon]: ['charge'] }, weapon);
       if (rolls) w.press({ roll: true, moveX: 1 }).run(24);
       const { x } = w.elf();
-      const foe = w.put('knifer', { ahead: 60, mind: null, health: 1e6 });
-      w.press({ light: true }).run(20);
+      const foe = w.put('knifer', { ahead: weapon === 'spear' ? 92 : 70, mind: null, health: 1e6 });
+      w.press({ light: true }).run(28);
       return { by: w.elf().x - x, down: foe.action.kind === 'down', hits: w.count('hit') };
     };
     expect(strike(false)).toMatchObject({ down: false, hits: 0 });
@@ -117,6 +115,20 @@ describe('the gifts to come are each a table', () => {
     expect(lunge.by).toBeGreaterThan(25);
   });
 
+  it('is for the first blow only, and only soon after the roll', () => {
+    const w = holding({ sword: ['charge'] });
+    const harm = () => attackOf(w.elf())!.def.harm;
+    const plain = weapons.get('sword').light[0].harm;
+    w.press({ roll: true, moveX: 1 }).run(24).press({ light: true });
+    expect(harm()).toBeGreaterThan(plain * 2);
+    w.run(14).press({ light: true }).run(2);
+    expect(harm()).toBe(weapons.get('sword').light[1].harm);
+    w.run(60).press({ roll: true, moveX: 1 }).run(24 + 20).press({ light: true });
+    expect(harm()).toBe(plain);
+  });
+});
+
+describe('the gift to come is only a table', () => {
   it('Skyfire: a hit goes on burning, a kill by it is the player’s, and the heavy makes fire', () => {
     withThem();
     const w = holding({ spear: ['skyfire'] }, 'spear');

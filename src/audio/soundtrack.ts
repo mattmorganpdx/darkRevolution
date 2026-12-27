@@ -20,7 +20,7 @@ const AT_ONCE = 0.05;
 const CROWD = [1, 0.55, 0.35, 0.22];
 /** With more notes than this sounding, whatever is least missed is left out. */
 const MOST_NOTES = 150;
-const MINOR = ['step', 'bone step', 'stir', 'pickup', 'swish'];
+const MINOR = ['step', 'bone step', 'hoof', 'stir', 'pickup', 'swish'];
 
 export interface Soundtrack {
   hear(event: GameEvent, state: SimState | null, t: number): void;

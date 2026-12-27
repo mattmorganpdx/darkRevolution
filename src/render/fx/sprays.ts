@@ -96,6 +96,20 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         spray(e.at, -e.dir, { kind: 'dirt', count: e.broken ? 40 : 18, speed: [1, 4], up: 50, spread: 50, life: [26, 56], size: [1.4, e.broken ? 5 : 3], wide: 8 });
         puff({ ...e.at, y: 0 }, 16, 2.4, [2.5, 5]);
         break;
+      case 'thrown':
+        spray({ ...e.at, y: e.at.y + 30 }, e.dir, { kind: 'spark', count: 16, speed: [1.4, 4], up: 50, spread: 60, life: [14, 34] });
+        break;
+      case 'chargeSet':
+        // Seen from the edge of the screen it is about to come over.
+        puff({ ...e.at, x: Math.max(state.stage.scroll + 4, Math.min(state.stage.scroll + 476, e.at.x)) }, 14, 2.4, [2, 4.5]);
+        break;
+      case 'mounted':
+        puff(e.at, 8, 1.4, [2, 3.5]);
+        break;
+      case 'shookFree':
+        for (const side of [-1, 1]) spray({ ...e.at, y: 44 }, side, { kind: 'bone', count: 16, speed: [1, 4], up: 40, spread: 60, life: [30, 60], size: [1.4, 3.2], wide: 22 });
+        rise(e.at, 'mote', 34, 34, 60);
+        break;
       case 'partBroken':
         spray(e.at, 1, { kind: 'spark', count: 24, speed: [1.5, 4.5], up: 90, spread: 80, life: [14, 34] });
         puff(e.at, 12, 2, [2.5, 5]);
@@ -169,6 +183,9 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'footfall':
         if (s.heavy) puff(s.at, 6, 1.2, [2, 3.5]);
         else spray({ ...s.at, y: 0 }, luck.chance(0.5) ? 1 : -1, { kind: 'dust', count: 1, speed: [0.1, 0.5], up: 15, life: [10, 18], size: [1, 1.8] });
+        break;
+      case 'hoof':
+        puff(s.at, s.hard ? 5 : 2, s.hard ? 2 : 0.8, [1.5, s.hard ? 4 : 2.6]);
         break;
       case 'landed':
         puff(s.at, s.heavy ? 18 : 9, s.heavy ? 2.6 : 1.7, [2, s.heavy ? 5 : 3.5]);

@@ -6,6 +6,7 @@ import { createFx } from './fx';
 import { VIEW } from '../data/tuning';
 import { drawGround } from './props/patches';
 import { drawPrompts, standingProps, type Standing } from './props';
+import { drawWays } from './props/ways';
 import type { Camera, Ctx, Renderer, RoadFrame } from './types';
 
 /** The light of the place, on everybody and everything on the road. What shines by itself is drawn after it. */
@@ -31,6 +32,7 @@ export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { 
       backdrop.behind(frame);
       for (const layer of fx) layer.under?.(frame);
       drawGround(frame);
+      drawWays(frame);
       for (const f of state.fighters) drawShadow(frame, f);
       const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.flatMap((f) => figures.standing(frame, f))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();

@@ -25,7 +25,7 @@ const LIMITS = {
   small: -56,
   music: [-50, -24],
   /** How far an ordinary cut of the sword stands over the loudest moment of the music. */
-  over: { menu: 12, quiet: 12, 'cinder-road': 8, boss: 6, 'marrow-king': 6, shore: 12 },
+  over: { menu: 12, quiet: 12, 'cinder-road': 8, boss: 6, rider: 6, 'marrow-king': 6, shore: 12 },
   /** In the great fight: how far the effects are over the music, whole against whole. */
   fight: 6,
   /** How much more there is above 3 kHz in a hit of the right kind. */

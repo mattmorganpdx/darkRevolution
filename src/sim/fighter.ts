@@ -31,6 +31,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     glow: 0,
     rolled: 0,
     warded: from.warded ?? false,
+    rides: null,
     parts: (from.parts ?? []).map((p) => partOf(p, team === 'crown' ? tough : 1)),
     burn: null,
     waiting: null,

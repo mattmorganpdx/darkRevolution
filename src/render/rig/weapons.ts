@@ -264,7 +264,29 @@ export const kingSword: WeaponArt = {
   },
 };
 
-export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword };
+const PENNON = ink('#2f6f78', { light: '#4fa0a4', dark: '#1d454c', rim: '#8fe0d8' });
+/** Varn's, in his own units. Pale ash bound with iron, a long head, a plate to keep the hand, and what is left of a pennon. */
+export const lance: WeaponArt = {
+  id: 'lance',
+  tip: 56,
+  striking: [[42, 1.4], [46, 3], [56, 0], [46, -3], [42, -1.4]],
+  sweep: [[34, 0], [56, 0]],
+  round: [[46, -3], [46, 3]],
+  paint(plate, at, m) {
+    const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
+    plate.limb(at(-24, 0), at(42, 0), 1.3, 0.9, m.wood);
+    plate.inlay(() => {
+      for (let u = -20; u < 38; u += 7) plate.line(at(u, -1.2), at(u + 2, 1.2), m.iron, 1);
+      plate.line(at(-4, 0), at(4, 0), m.leather, 2);
+    });
+    shape([[36, 0], [28, 3.4], [22, 1.6], [16, 5.4], [18, 0.4]], PENNON);
+    shape([[7, -3.6], [9.4, -1.4], [9.4, 1.4], [7, 3.6], [6, 0]], m.brass);
+    shape([[40, 1.6], [45, 3.2], [56, 0], [45, -3.2], [40, -1.6]], m.steel);
+    plate.inlay(() => plate.line(at(42, 0), at(52, 0), m.groove));
+  },
+};
+
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword, lance };
 
 export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright', gifts: readonly string[] = []): void {
   art.paint(plate, (u, v) => onWeapon(held, u, v), sheen === 'bright' && gifts.length ? giftedMetals(gifts) : SHEENS[sheen]);

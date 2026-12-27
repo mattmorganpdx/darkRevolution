@@ -154,6 +154,42 @@ const shore: Track = {
   },
 };
 
+// ---- Varn. A gallop: three beats and a rest that never comes, a hunting horn over it, and in the second half a drum for each hoof.
+
+const RIDER_TUNE = bars('D3:2 A3:1 D4:3 | C4:1.5 A3:1.5 G3:3 | F3:2 G3:1 A3:3 | E3:3 C3:3 | D3:2 A3:1 F4:3 | E4:1.5 D4:1.5 C4:3 | Bb3:2 A3:1 G3:2 E3:1 | D3:6');
+const RIDER_ROOTS = ['D2', 'C2', 'F2', 'C2', 'D2', 'A2', 'Bb2', 'D2'];
+const HOOVES = ['X.xX.x', 'X.xXxx'];
+
+const rider: Track = {
+  id: 'rider',
+  write(bar, step, luck) {
+    const hard = step >= 2;
+    // By sixths of a bar.
+    const beat = 60 / (hard ? 392 : 340);
+    const long = beat * 12;
+    const key = hard ? 2 ** (2 / 12) : 1;
+    const notes: Note[] = [];
+    // Two rounds of the gallop to a bar of the tune.
+    for (let i = 0; i < 12; i++) {
+      const hit = HOOVES[i < 6 ? 0 : 1][i % 6];
+      if (hit !== '.') notes.push(...skin(i * beat, hit === 'X' ? 0.52 : 0.24, hit === 'X' ? 70 : 140));
+      else if (hard) notes.push({ voice: 'noise', at: i * beat, length: 0.03, level: 0.08, filter: { type: 'highpass', hz: 5200 } });
+    }
+    const root = pitch(RIDER_ROOTS[bar % 8]) * key;
+    [1, 1.5, 2, 1, 1.5, 2].forEach((times, i) => notes.push(...pluck(root * times, i * 2 * beat, i % 3 ? 0.13 : 0.18, 0.5)));
+    notes.push({ voice: 'sawtooth', at: 0, length: long * 0.98, level: 0.1, hz: root, attack: 0.05, held: long * 0.6, filter: { type: 'lowpass', hz: hard ? 900 : 620, to: 300 }, wet: 0.2 });
+    const line = bar % 16;
+    if (line >= 1 || hard) for (const n of barOf(RIDER_TUNE, bar)) {
+      const horn = { voice: 'horn' as const, at: n.at * 2 * beat, length: n.beats * 2 * beat + 0.1, attack: 0.03, held: 0.12, wet: 0.45 };
+      notes.push({ ...horn, level: 0.23, hz: n.hz * key });
+      if (hard || line >= 8) notes.push({ ...horn, level: 0.12, hz: n.hz * key * (hard ? 1.5 : 0.5) });
+    }
+    if (bar % 2 === 0 && (hard || line >= 8)) for (const times of [2, 3, 4]) notes.push({ voice: 'choir', at: 0, length: long * 1.7, level: 0.08, hz: root * times, attack: 0.3, held: long * 0.8, wet: 0.7 });
+    if (bar % 8 === 7) for (let i = 0; i < 6; i++) notes.push(...skin(beat * (6 + i), 0.2 + i * 0.05 + luck() * 0.03, 150 - i * 12));
+    return { notes: notes.map((n) => ({ ...n, level: n.level * UNDER })), seconds: long };
+  },
+};
+
 // ---- The menus. Embers after a fire.
 
 const MENU_CHORDS = ['D3 A3 E4', 'C3 G3 D4', 'Bb2 F3 C4', 'A2 E3 A3'];
@@ -187,7 +223,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, rider, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

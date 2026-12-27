@@ -16,4 +16,11 @@ export const missiles = registry<MissileDef>('missile', [
     speed: 3.2, rises: 2.6, falls: 0.1, lasts: 240, clearable: true, leaves: 'embers',
     harm: 10, kind: 'fire', poiseHarm: 6, knockback: 10, knocksDown: false, hold: 3,
   },
+  // Varn's, from the saddle: over whoever is near, and down where its target stood.
+  {
+    id: 'lance', look: 'lance',
+    size: { width: 26, height: 6, depth: 7 },
+    speed: 6.4, rises: 0.6, falls: 0.07, lasts: 200, clearable: true,
+    harm: 24, kind: 'pierce', poiseHarm: 20, knockback: 30, knocksDown: true, hold: 5,
+  },
 ]);

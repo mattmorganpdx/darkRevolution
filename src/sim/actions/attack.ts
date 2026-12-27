@@ -4,6 +4,7 @@ import type { AttackDef } from '../../data/types';
 import { attackOf } from '../attack-clock';
 import { boxOfThing } from '../rocks';
 import { roadFor } from '../bounds';
+import { zAt } from '../ways';
 import { idle, isAlive, stagger } from '../fighter';
 import type { Fighter, Side, World } from '../types';
 import type { ActionRule } from './types';
@@ -27,7 +28,10 @@ function atEdge(world: World, f: Fighter): boolean {
 }
 
 /** The step of a charge at which its running is over. */
-const runsUntil = (def: AttackDef): number => Math.max(...def.moves.map((m) => m.to), ...def.spans.map((s) => s.to));
+export const runsUntil = (def: AttackDef): number => Math.max(...def.moves.map((m) => m.to), ...def.spans.map((s) => s.to));
+
+/** Pixels a step across the road, before a charge that has a line. */
+const LINES_UP = 3;
 
 /** Moves the fighter as its `AttackDef` says. Whom it hits is decided in `../hits.ts`, once everybody has moved. */
 export const attack: ActionRule<'attack'> = {
@@ -48,7 +52,9 @@ export const attack: ActionRule<'attack'> = {
     const pace = action.step < action.windup ? def.windup / action.windup : 1;
     const speed = pace * def.moves.reduce((sum, m) => (at >= m.from && at < m.to ? sum + m.speed : sum), 0);
     f.vx = f.facing * (speed > 0 && !def.passes ? Math.min(speed, room(world, f)) : speed);
-    f.vz = 0;
+    // Along its line, if it has one. It lines up before it runs.
+    const across = action.way ? zAt(action.way.line, f.x + f.vx) - f.z : 0;
+    f.vz = at < def.windup ? Math.max(-LINES_UP, Math.min(LINES_UP, across)) : across;
     if (at >= def.steps) idle(f);
   },
   /** A charge ends on a rock, and the rock may break. Anything else only stands against it. */

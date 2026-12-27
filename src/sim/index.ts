@@ -12,3 +12,4 @@ export { hurtBox, hurtBoxes, partBox, strikeBoxes, type WorldBox } from './boxes
 export { layPatch, livesNow, sizeNow } from './patches';
 export { throwMissile } from './missiles';
 export { rocksOf } from './rocks';
+export { runsUntil } from './actions/attack';

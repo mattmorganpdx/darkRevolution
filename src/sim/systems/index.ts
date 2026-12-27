@@ -11,6 +11,7 @@ import { hazards } from './hazards';
 import { parts } from './parts';
 import { pickups } from './pickups';
 import { piles } from './piles';
+import { riding } from './riding';
 import { scroll } from './scroll';
 import { signs } from './signs';
 import { sparks } from './sparks';
@@ -19,4 +20,4 @@ import { turns } from './turns';
 /** `events` is what has happened so far this step. */
 export type System = (world: World, events: readonly SimEvent[]) => void;
 
-export const systems: readonly System[] = [combo, parts, king, bosses, sparks, breaking, piles, falling, pickups, signs, scroll, encounters, hazards, turns, ending];
+export const systems: readonly System[] = [combo, parts, king, bosses, sparks, breaking, piles, falling, pickups, signs, scroll, encounters, riding, hazards, turns, ending];

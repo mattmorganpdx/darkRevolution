@@ -59,6 +59,39 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
   });
 });
 
+describe('Varn, from the Beacon before the ring of stones, on a first try', () => {
+  const tries = (bot: string, difficulty: string, { games = 40, gifts = {} }: { games?: number; gifts?: Record<string, string[]> } = {}) => {
+    const players = bot.split('+').map(() => ({ name: 'BOT', cls: 'cleric', gifts }));
+    const runs = Array.from({ length: games }, (_, i) => runStage({ stage: 'stone-ring', beacon: 'ring', difficulty, seed: i + 1, players }, bot));
+    const won = runs.filter((r) => r.end === 'cleared');
+    expect(runs.filter((r) => r.end === 'stuck')).toHaveLength(0);
+    return { won: won.length / games, seconds: won.reduce((sum, r) => sum + r.steps / 60, 0) / won.length };
+  };
+
+  it('on Squire a child wins nearly always, and somebody who only mashes sometimes', { timeout: 120_000 }, () => {
+    expect(tries('child', 'squire').won).toBeGreaterThan(0.8);
+    const { won } = tries('masher', 'squire');
+    expect(won).toBeGreaterThan(0.15);
+    expect(won).toBeLessThan(0.7);
+  });
+
+  it('on Knight mashing does not do it, and leading him into the stones does about half the time', { timeout: 120_000 }, () => {
+    expect(tries('masher', 'knight', { games: 20 }).won).toBeLessThan(0.1);
+    const { won, seconds } = tries('learner', 'knight');
+    expect(won).toBeGreaterThan(0.25);
+    expect(won).toBeLessThan(0.75);
+    expect(seconds).toBeGreaterThan(60);
+    expect(seconds).toBeLessThan(120);
+  });
+});
+
+it('Varn never leaves two players waiting', { timeout: 240_000 }, () => {
+  for (let seed = 90; seed < 100; seed++) {
+    const players = [0, 1].map(() => ({ name: 'BOT', cls: 'cleric' }));
+    expect(runStage({ stage: 'stone-ring', beacon: 'ring', difficulty: 'squire', seed, players }, 'learner+child', { most: 60 * 60 * 6 }).end, `seed ${seed}`).not.toBe('stuck');
+  }
+});
+
 describe('the whole road, for whom it was made (GDD §10)', () => {
   const road = (bot: string, difficulty: string, games: number) =>
     Array.from({ length: games }, (_, i) => runStage({ stage: 'cinder-road', difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot, { tries: 5 }));

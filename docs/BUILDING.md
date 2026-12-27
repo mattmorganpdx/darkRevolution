@@ -26,7 +26,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 The three to come are short stand-ins in `src/data/stages`, marked `unfinished`: the game never offers them, `?stage=ID` reaches them. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
-A boss is named by fighter id. `varn` and `skarn` are stand-ins in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/rig/stand-in.ts` or `src/render/giants/stand-in.ts` when nobody uses it.
+A boss is named by fighter id. `skarn` is a stand-in in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/rig/stand-in.ts` or `src/render/giants/stand-in.ts` when nobody uses it.
 
 `from: 'gate'` draws the Tollgate's own arch round whoever comes. Bring your boss in another way, or change `src/render/fighters.ts` with it.
 
@@ -63,14 +63,33 @@ hazards: [{ patch: 'skyfire', every: 200, first: 100, x: 1760, z: 46 }]   // or 
 An attack with `charges` ends on a rock, and `onRock: 'staggers'` staggers whoever charged. For more than that, read the event in a system of your own:
 
 ```ts
-for (const e of events) if (e.type === 'rammed' && fighterOf(world.state, e.who)?.def === 'varn') throwRider(...);
+for (const e of events) if (e.type === 'rammed' && e.who === horse.id) throwOff(...);   // src/sim/systems/riding.ts
 ```
 
 An action of your own gets `blocked(world, f, action, rock)` in its `ActionRule`, every step a rock stops it. `rams` is how many charges break a rock where the difficulty's `rocksBreak` is set: Knight, not Squire. `Thing.rams` counts them, and the picture cracks.
 
 ## Nothing hurts him now
 
-`f.warded = true`. A hit sends `turned`: a clang, no hold, no combo, no Faith. Parts with health of their own can still be hurt. Bots do not strike at him, and only keep out of his way: a bot that baits him is for his own issue.
+`f.warded = true`. A hit sends `turned`: a clang, no hold, no combo, no Faith. Parts with health of their own can still be hurt. Bots do not strike at him, and only keep out of his way.
+
+## A rider and his horse
+
+Varn is two fighters. `FighterDef.rides` names the horse and `FighterDef.mount` says that something can be ridden; `Fighter.rides` is the id of the horse he sits on, or null. `src/sim/systems/riding.ts` decides what the two of them do next, and the numbers are `RIDING` in `src/data/fighters/varn.ts`. Watch him: `?stage=stone-ring&start`, or `&scene=varn-follows`.
+
+To put him at the end of a stage:
+
+```ts
+{ id: 'rider', at: 2520, boss: 'varn', music: 'rider', waves: [{ spawns: [{ fighter: 'varn', from: 'right', z: 32 }] }] }
+```
+
+- `from: 'left'` or `'right'`: he brings his horse, and his own entrance. Anything else and he comes on foot.
+- He reads the stones from `state.things`: any `solid` thing will do. For his first charge he needs one at least 110 px in front of where he stops, which is 116 px inside his edge. If he can reach none from there, he rides out and shows it on his way back in.
+- With no stone left he gets down and stays down, so a fight never stalls.
+- The encounter is over when his horse has gone free, about five seconds after he falls.
+
+**A line that is shown first.** An attack with `followsUntil` gets a `Way` in its action (`way.line`, `way.into`, `way.set`): where it will run, round every rock but the one it does not see. `findWay` in `src/sim/ways.ts` works it out for any horse and any stones, `zAt` reads it, and `src/render/props/ways.ts` draws it.
+
+**Bots.** `src/bots/baiting.ts`. A bot's `baits` say for how many charges he goes to stand before a stone (`tries`), how often he is too slow to step off the line (`late`), and how badly he lines up (`sloppy`).
 
 ## A boss made of parts
 
@@ -132,8 +151,6 @@ makes: [{ at: 40, patch: 'tilt', x: 0, back: true }]                 // a patch 
 A file in `src/data/gifts` and a line in its `index.ts`. It is given when the stage of the boss in `from` is finished. It is only a table: what it does to `every` attack of its weapon, to the `heavy`, and to the first attack `afterRoll`; `on` says otherwise for one weapon. `attackOf` gives the changed attack to every rule and every picture alike.
 
 ```ts
-// Charge
-afterRoll: { carries: 40, times: { harm: 1.4, poiseHarm: 3 }, gives: { knocksDown: true, through: true } }
 // Skyfire: `blaze` is a patch to add, that `moves` and `harms: 'enemies'`
 every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 24, patch: 'blaze', x: 40 }] }
 // Crown, which is made: `src/data/gifts/crown.ts`
@@ -142,7 +159,7 @@ every: { gives: { forGood: true, feeds: 12 } }
 
 `forGood` holds against a boss too: no roar and no king raises what such a weapon felled.
 
-`src/data/gifts/gifts.test.ts` plays all three. A heavy that `makes` something needs its `at` by weapon (`on`): their wind-ups are 18, 36 and 24 steps. `line` has six words at most, and room for 216 px.
+`src/data/gifts/gifts.test.ts` plays them all. For one that asks for a roll, see `charge.ts`: bots roll in to use any gift with `afterRoll`. A heavy that `makes` something needs its `at` by weapon (`on`): their wind-ups are 18, 36 and 24 steps. `line` has six words at most, and room for 216 px.
 
 ## Touch
 

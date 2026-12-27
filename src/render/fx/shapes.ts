@@ -2,6 +2,7 @@
 import { matterOf, sizeOf } from '../../data/blows';
 import { attacks, strikeOf } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
+import { isLunge } from '../../data/gifts';
 import type { HarmKind } from '../../data/types';
 import type { Fit, Point, Side, SimEvent, SimState } from '../../sim/types';
 import { fillPolygon } from '../pixels';
@@ -181,6 +182,7 @@ export function createShapes(pulse: Pulse): Layer {
     switch (e.type) {
       case 'attackStarted':
         if (fighters.get(e.def).weapons.length === 0) glint(e.who, e.attack, e.windup);
+        else if (isLunge(state.fighters.find((f) => f.id === e.who)?.action)) streak(e.who, STREAKS.sword);
         break;
       case 'hit': {
         const whom = state.fighters.find((f) => f.id === e.whom);
@@ -205,6 +207,9 @@ export function createShapes(pulse: Pulse): Layer {
       case 'rammed':
         impact(e.at, 'crush', e.dir, 8, COLOURS.plain, 1.4);
         burst(e.at, 70, 18, COLOURS.plain, { from: 12, count: 14 });
+        break;
+      case 'shookFree':
+        burst({ ...e.at, y: 40 }, 90, 30, COLOURS.holy, { from: 20, count: 16 });
         break;
       case 'partBroken':
         burst(e.at, 80, 20, COLOURS.right, { from: 10, count: 16 });

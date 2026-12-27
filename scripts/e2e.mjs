@@ -270,6 +270,38 @@ const runs = {
     await finish(game);
   },
 
+  /** Varn, on Squire: he shows how it is done, is led into a stone, and leaves his gift; and his horse goes free. */
+  async varn(open) {
+    const seed = 3;
+    const game = await open(`start&stage=stone-ring&difficulty=squire&seed=${seed}`, undefined, { fast: true });
+    const met = { rode: false, shown: false, lines: 0, set: false, thrown: 0, free: false };
+    let was = null;
+    const last = await drive(game, {
+      many: 1, seed,
+      async each(state) {
+        const rider = state.fighters.find((f) => f.def === 'varn');
+        const horse = state.fighters.find((f) => f.def === 'varn-horse');
+        met.rode ||= !!rider && rider.rides === horse?.id;
+        met.shown ||= !!rider?.memory.shows;
+        met.set ||= !!horse?.action.way?.set && horse.action.way.into !== null && !rider?.memory.shows;
+        if (rider?.action.kind === 'thrown' && was !== 'thrown') met.thrown++;
+        was = rider?.action.kind;
+        met.free ||= horse?.memory.free >= 3;
+      },
+    });
+    assert.ok(met.rode && met.shown && met.set && met.free, JSON.stringify(met));
+    assert.ok(met.thrown >= 2, `thrown ${met.thrown} times`);
+    pass(`Varn is thrown ${met.thrown} times and falls, and his horse goes free, in ${Math.round(last.state.step / 60)} s`);
+    assert.equal(last.phase, 'results');
+    await finish(game);
+    // The ring is no part of the road, so what he leaves is given here.
+    const after = await open('scene=gift-charge&live', undefined, { fast: true });
+    await take(after, ['KeyF']);
+    assert.deepEqual((await after.look()).journey.players[0].gifts, { sword: ['toll', 'charge'] });
+    pass('his gift is given to a weapon');
+    await finish(after);
+  },
+
   'whole-squire': (open) => whole(open, 'squire', 1),
   'whole-knight': (open) => whole(open, 'knight', 1),
   'whole-squire-two': (open) => whole(open, 'squire', 2),
@@ -632,7 +664,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || name === 'journey' || name === 'king');
+  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

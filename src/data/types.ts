@@ -105,6 +105,8 @@ export interface AttackDef extends StrikeDef {
   charges?: boolean;
   /** What a charge does when it runs into a rock: goes on to what follows its moves, as at the end of the road, or staggers. `stops` if left out. */
   onRock?: 'stops' | 'staggers';
+  /** For a charge that is shown on the road first: the line it will take follows its target up to this step of the wind-up, and then stays (`src/sim/ways.ts`). */
+  followsUntil?: number;
   /** Knocks things that fly out of the air, if they are `clearable`. */
   clears?: boolean;
   /** From this step the next action may cut it short. */
@@ -247,6 +249,10 @@ export interface FighterDef {
   leavesPile?: boolean;
   /** Is bones, though it leaves no pile. */
   bones?: boolean;
+  /** Comes in on the back of this fighter, by id, and gets up again when he can: `src/sim/systems/riding.ts`. */
+  rides?: string;
+  /** Can be ridden. How far off the screen it may go, and how high the saddle is. */
+  mount?: { beyond: number; seat: number };
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
   /** Nothing hurts it from the start: sets `Fighter.warded`, which its own rules may take away and give back. */

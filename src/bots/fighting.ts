@@ -3,11 +3,13 @@ import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
 import { patches } from '../data/patches';
+import { gifts } from '../data/gifts';
 import { weapons } from '../data/weapons';
 import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
 import { reachesIn, staysOut, wayOut } from './dangers';
+import { bait, type Baiting } from './baiting';
 import { aimAt, canHurt, errand, foesOf } from './errands';
 import type { Bot } from './types';
 
@@ -24,7 +26,11 @@ export interface Habits {
   only?: string;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
+  /** Leads a rider into the stones, so well. Left out, he has seen once how it is done and does it every time. */
+  baits?: Baiting;
 }
+
+const KNOWS: Baiting = { tries: 1, late: 0, sloppy: 0 };
 
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
@@ -35,7 +41,8 @@ const IMPATIENT = 60 * 60;
 /** Steps until an enemy's next blow could land on somebody who stays where they are, or null if none would. */
 export function blowIn(foe: Fighter, me: Fighter): number | null {
   const now = attackOf(foe);
-  if (!now) return null;
+  // A charge along a line is not met by waiting for it: `baiting.ts`.
+  if (!now || (foe.action.kind === 'attack' && foe.action.way)) return null;
   for (const { from, to, box } of now.def.spans) {
     if (now.at >= to) continue;
     // It may still move forward before then.
@@ -69,10 +76,13 @@ function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
   return ((((began * 73 + foe.id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
 }
 
+/** With a gift for the first blow out of a roll he rolls in to strike when nobody is about to: from so far out of reach, if he has this much stamina. */
+const ROLLS_IN = { from: 20, to: 110, stamina: 75 };
+
 /** Whether there is time for all of this player's next light before the first blow lands. */
 const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
 
-export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: Habits): Bot => (state: SimState, player: number): InputFrame => {
+export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, baits = KNOWS }: Habits): Bot => (state: SimState, player: number, seed = 0): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
@@ -99,6 +109,8 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
     const out = wayOut(state, me);
     if (out) return { ...NO_INPUT, ...out, roll: !!out.roll && !slot.last.roll };
   }
+  const led = rolls ? bait(state, player, baits, seed) : null;
+  if (led) return led;
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
   if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
   if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
@@ -116,6 +128,11 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
   const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
   // Nothing to be done but to stay out of its way.
   if (!hurtable.length) return out;
+  if (rolls && (slot.gifts[weapon.id] ?? []).some((id) => gifts.get(id).afterRoll)) {
+    const far = Math.abs(dx);
+    if (me.rolled > 0 && Math.abs(dz) <= 8 && far < reach + 40 && hasTime(soonest, me)) return { ...press('light'), moveX: towards };
+    if (far >= reach + ROLLS_IN.from && far <= reach + ROLLS_IN.to && Math.abs(dz) <= 8 && me.stamina >= ROLLS_IN.stamina && foes.every((f) => f.action.kind !== 'attack')) return { ...press('roll'), moveX: towards };
+  }
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) {
     const walk = { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : (0 as Axis), moveZ };
