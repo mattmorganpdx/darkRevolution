@@ -3,18 +3,12 @@ import { classes } from '../data/classes';
 import { stages } from '../data/stages';
 import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
-import { aimAt, errand, foesOf } from './errands';
 import { burnsUnder, wayOut } from './dangers';
+import { bait } from './baiting';
+import { chanceOf } from './chance';
+import { aimAt, canHurt, errand, foesOf } from './errands';
 import { blowIn } from './fighting';
 import type { BotEntry } from './types';
-
-/** Luck in [0, 1) that is the same for the same numbers: a bot has no memory to keep dice in. */
-export function chanceOf(...numbers: number[]): number {
-  let h = 2166136261;
-  for (const n of numbers) h = Math.imul(h ^ (n | 0), 16777619) ^ (h >>> 13);
-  h = Math.imul(h ^ (h >>> 15), 2246822519);
-  return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
-}
 
 /** How a nine-year-old plays the first time. All in steps, or as a share. */
 const CHILD = {
@@ -32,6 +26,8 @@ const CHILD = {
   looks: 120, power: 0.5, flask: 0.3,
   /** Things to break that are this near are broken first. */
   breaks: 110,
+  /** Knows that the stones are the thing, but not always which way round, and is often slow to get off the line. */
+  baits: { tries: 0.6, late: 0.3, sloppy: 14 },
 };
 
 /** Mashes unevenly, and does not always do the sensible thing. */
@@ -52,6 +48,9 @@ export const child: BotEntry = {
     const foes = foesOf(state);
     if (!foes.length) return idling(state, player, me, press);
 
+    const led = bait(state, player, CHILD.baits, seed);
+    if (led) return { ...led, roll: led.roll && press };
+
     for (const foe of foes) {
       const began = foe.action.kind === 'attack' ? now - foe.action.step : 0;
       if (!began || luck(2 + foe.id, began) > CHILD.sees) continue;
@@ -71,7 +70,7 @@ export const child: BotEntry = {
 
     const kind = luck(7);
     if (kind < CHILD.stands) return { ...NO_INPUT };
-    const near = foes.map((f) => aimAt(me, f)).reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
+    const near = (foes.some(canHurt) ? foes.filter(canHurt) : foes).map((f) => aimAt(me, f)).reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
     const [dx, dz] = [near.x - me.x, near.z - me.z];
     // Lines up only roughly, and swings from too far off.
     const go = { ...NO_INPUT, moveX: Math.sign(dx) as Axis, moveZ: (Math.abs(dz) > 9 ? Math.sign(dz) : 0) as Axis };

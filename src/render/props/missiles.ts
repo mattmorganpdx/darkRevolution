@@ -2,7 +2,7 @@
 import { missiles } from '../../data/missiles';
 import type { Missile } from '../../sim/types';
 import { glow } from '../light';
-import { drawLine } from '../pixels';
+import { drawLine, fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 
@@ -34,7 +34,21 @@ const gob: Painter = ({ ctx, time, options }, x, y, m) => {
   }
 };
 
-const painters: Record<string, Painter> = { arrow, gob };
+/** Varn's: as long as he is, and it dips as it falls. */
+const lance: Painter = ({ ctx }, x, y, m) => {
+  const fast = Math.hypot(m.vx, m.vy) || 1;
+  const [ux, uy] = [m.vx / fast, -m.vy / fast];
+  const at = (u: number, v = 0): [number, number] => [x + ux * u - uy * v, y + uy * u + ux * v];
+  for (const v of [-3, 3]) drawLine(ctx, at(-58, v), at(-38, v), 'rgba(190, 230, 230, 0.3)');
+  drawLine(ctx, at(-44), at(20), '#1c1210', 4);
+  drawLine(ctx, at(-44), at(20), '#a0744a', 2);
+  for (let u = -38; u < 16; u += 9) drawLine(ctx, at(u), at(u + 2), '#535d6b', 2);
+  fillPolygon(ctx, [at(17, -3), at(32), at(17, 3), at(13)], '#1c1210');
+  fillPolygon(ctx, [at(18, -2), at(30), at(18, 2), at(15)], '#e6edf2');
+  fillPolygon(ctx, [at(8), at(-3, -5), at(-14, -2), at(-6)], '#4fa0a4');
+};
+
+const painters: Record<string, Painter> = { arrow, gob, lance };
 
 /** Its shadow is on the road under it, so that one can see how deep it flies. */
 export function drawMissile(frame: RoadFrame, m: Missile): void {

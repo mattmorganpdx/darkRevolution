@@ -9,19 +9,24 @@ import { shout } from '../roar';
 import type { Action, Fighter, World } from '../types';
 import type { ActionRule } from './types';
 
-/** On his way out of a gate, and not yet planted before the players; or waking on his seat, and not yet awake. */
-export const isComing = ({ action }: Pick<Fighter, 'action'>): boolean =>
-  action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'seat' && action.step < THRONE.shouts));
+/** On his way out of a gate or riding in, and not yet planted before the players; or waking on his seat, and not yet awake. */
+export const isComing = ({ action, memory }: Pick<Fighter, 'action' | 'memory'>): boolean =>
+  memory.comes > 0 ||
+  (action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'seat' && action.step < THRONE.shouts)));
 
 type Enter = Extract<Action, { kind: 'enter' }>;
 
+/** Whether a player has held Roll for long enough to have a boss's entrance over with. Asked once a step. */
+export function isHurried({ state }: World, f: Fighter): boolean {
+  f.memory.held = state.players.some((p) => p.joined && !p.fallen && p.last.roll) ? (f.memory.held ?? 0) + 1 : 0;
+  if (f.memory.held >= ENTRANCE.holds) f.memory.hurry = 1;
+  return !!f.memory.hurry;
+}
+
 /** A player who holds Roll has it over with. Gives back whether the entrance came to a step just now. */
 function hurried(world: World, f: Fighter, action: Enter): (at: number) => boolean {
-  const { holds, hurry } = ENTRANCE;
-  f.memory.held = world.state.players.some((p) => p.joined && !p.fallen && p.last.roll) ? (f.memory.held ?? 0) + 1 : 0;
-  if (f.memory.held >= holds) f.memory.hurry = 1;
   const before = action.step - 1;
-  if (f.memory.hurry) action.step = Math.min(action.length, action.step + hurry - 1);
+  if (isHurried(world, f)) action.step = Math.min(action.length, action.step + ENTRANCE.hurry - 1);
   return (at) => before < at && action.step >= at;
 }
 

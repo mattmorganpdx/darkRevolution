@@ -23,6 +23,16 @@ interface Lasting extends Timed {
   length: number;
 }
 
+/** Where a horse will run, as it is drawn on the road (`src/sim/ways.ts`). */
+export interface Way {
+  /** From where it starts to where it ends. It goes straight from each place to the next. */
+  line: Array<{ x: number; z: number }>;
+  /** Id of the rock it ends on, because somebody hid that from the rider. Null if it goes round them all. */
+  into: number | null;
+  /** It follows nobody any more. */
+  set: boolean;
+}
+
 /** What a fighter is doing. The rules for each are in `src/sim/actions`, a file each. */
 export type Action =
   | ({ kind: 'idle' } & Timed)
@@ -44,6 +54,8 @@ export type Action =
       /** Gifts of the weapon it was begun with, and whether it came out of a roll. `attackOf` gives the attack as they make it. */
       gifts?: string[];
       rolled?: boolean;
+      /** For a charge that is shown first (`AttackDef.followsUntil`). */
+      way?: Way;
     } & Timed)
   | ({ kind: 'roll'; dirX: Axis; dirZ: Axis } & Lasting)
   | ({ kind: 'guard' } & Timed)
@@ -62,6 +74,16 @@ export type Action =
   | ({ kind: 'roar' } & Lasting)
   /** A king whose reins are cut, on his way down from his seat: `src/sim/actions/drop.ts`. */
   | ({ kind: 'drop' } & Lasting)
+  /** In the saddle, for as long as `Fighter.rides` says. It climbs up in the first steps of it. */
+  | ({ kind: 'ride' } & Timed)
+  /** In the air, off the back of a horse. `stunned` if that was not its own idea. */
+  | ({ kind: 'thrown'; stunned: boolean } & Timed)
+  /** Whistles for its horse, and stands there until it comes. */
+  | ({ kind: 'calls' } & Lasting)
+  /** A horse on its way somewhere: to the end of the line. */
+  | ({ kind: 'trot'; line: Way['line']; pace: number } & Timed)
+  /** A horse shaking off the Marrow. */
+  | ({ kind: 'shakes' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
@@ -113,6 +135,8 @@ export interface Fighter extends Point {
   rolled: number;
   /** Nothing hurts it: a hit only rings (`turned`), and costs it neither health nor poise. Parts with health of their own can be hurt all the same. */
   warded: boolean;
+  /** Id of the horse it sits on, or null. */
+  rides: number | null;
   /** Empty for all but a boss made of parts. */
   parts: PartState[];
   burn: (BurnDef & { by: number | null }) | null;
@@ -384,6 +408,15 @@ export type SimEvent =
   | { type: 'patchLit'; id: number; patch: string; at: Point }
   /** A charge has run into a rock. `broken` if that was the end of the rock. */
   | { type: 'rammed'; who: number; thing: number; def: string; broken: boolean; at: Point; dir: Side }
+  // Rider and horse
+  /** The line of a charge has stopped following anybody: now is the time to step off it. */
+  | { type: 'chargeSet'; who: number; at: Point; dir: Side }
+  /** Thrown off its horse, by a rock. */
+  | { type: 'thrown'; who: number; at: Point; dir: Side }
+  | { type: 'whistled'; who: number; at: Point }
+  | { type: 'mounted'; who: number; at: Point }
+  /** The Marrow is off it, and it is nobody's horse any more. */
+  | { type: 'shookFree'; who: number; at: Point }
   // The road
   | { type: 'pickedUp'; player: number; kind: PickupKind; amount: number; at: Point }
   | { type: 'thingHit'; who: number; thing: string; attack: string; weapon: string | null; at: Point; dir: Side }

@@ -1,5 +1,5 @@
 // Bosses who are named by a stage and not made yet. Each goes as soon as a real one with its id is in `index.ts`, so a
-// stage and its boss can be finished in either order. PLACEHOLDER: all three.
+// stage and its boss can be finished in either order. PLACEHOLDER: both.
 import type { AttackDef, FighterDef } from '../types';
 
 const blow = (id: string): AttackDef => ({
@@ -33,10 +33,6 @@ const boss = (id: string, name: string, more: Partial<FighterDef> = {}): Fighter
 const foot = { size: { width: 46, height: 40, depth: 22 }, y: 0, health: 160, brings: { part: 'head', steps: 300 } };
 
 export const standIns: readonly FighterDef[] = [
-  // Throws, too: the worked example of an attack that makes something.
-  boss('varn', 'Varn the Barrow Rider', {
-    attacks: [blow('varn'), { ...blow('varn'), id: 'varn.throw', pose: 'varn.throw', spans: [], moves: [], makes: [{ at: 50, missile: 'gob', x: 24, y: 60, aims: 'target' }] }],
-  }),
   // Made of parts, and larger than the screen: work a foot, and the head comes down, where his health is.
   boss('skarn', 'Skarn, the Walking Mountain', {
     speed: { along: 0, across: 0 },

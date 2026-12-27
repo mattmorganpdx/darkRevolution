@@ -12,7 +12,10 @@ import { idle, move } from './walk';
 import { lasting } from './lasting';
 import { pile } from './pile';
 import { roar } from './roar';
+import { calls, ride } from './ride';
 import { roll } from './roll';
+import { thrown } from './thrown';
+import { shakes, trot } from './trot';
 import type { ActionRule } from './types';
 
 const rules: { [K in ActionKind]: ActionRule<K> } = {
@@ -27,6 +30,11 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   roll,
   roar,
   drop,
+  ride,
+  thrown,
+  calls,
+  trot,
+  shakes,
   drink,
   cast,
   stagger: lasting('stagger'),

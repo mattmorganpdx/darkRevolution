@@ -7,7 +7,8 @@ import { grusk } from './grusk';
 import { knifer } from './knifer';
 import { marrowKing } from './marrow-king';
 import { standIns } from './stand-ins';
+import { horse, varn } from './varn';
 
-const made: readonly FighterDef[] = [elf, dummy, knifer, blade, grusk, marrowKing];
+const made: readonly FighterDef[] = [elf, dummy, knifer, blade, grusk, varn, horse, marrowKing];
 
 export const fighters = registry<FighterDef>('fighter', [...made, ...standIns.filter(({ id }) => !made.some((f) => f.id === id))]);

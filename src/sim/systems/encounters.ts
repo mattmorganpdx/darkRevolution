@@ -8,7 +8,11 @@ import { willRise } from './piles';
 import type { System } from '.';
 
 /** Whether a fighter keeps an encounter from being over: every enemy that stands or will stand again, but not one that only stands there, like the toll-dummy. */
-export const holdsRoad = (f: Readonly<Fighter>): boolean => f.team === 'crown' && fighters.get(f.def).mind !== null && (isAlive(f) || willRise(f));
+export function holdsRoad(f: Readonly<Fighter>): boolean {
+  const { mind, mount } = fighters.get(f.def);
+  // Nor a horse that is nobody's any more, on its way off.
+  return f.team === 'crown' && mind !== null && !(mount && f.mind === null) && (isAlive(f) || willRise(f));
+}
 
 /** Whether to tell the players to go on: an encounter is over and they have not moved on yet. For the arrow. */
 export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean {

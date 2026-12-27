@@ -18,6 +18,8 @@ export type Sight =
   /** A blow has struck the road, whoever it hit. */
   | (Seen & { type: 'slam'; size: number; dir: Side })
   | (Seen & { type: 'footfall'; heavy: boolean })
+  /** A horse's, one of the four. */
+  | (Seen & { type: 'hoof'; hard: boolean })
   /** Came down: knocked off its feet, off a wall, or felled. */
   | (Seen & { type: 'landed'; heavy: boolean; knocked: boolean })
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
@@ -40,6 +42,8 @@ interface Last {
   /** The step of its attack it was at. */
   at: number;
   y: number;
+  /** Strides, for a horse. */
+  gait: number;
 }
 
 export interface Watch {
@@ -56,7 +60,7 @@ export function createWatch(): Watch {
       for (const f of state.fighters) {
         const { action } = f;
         const attack = attackOf(f);
-        const is: Last = { action, kind: action.kind, attack: attack?.def.id ?? null, step: action.step, at: attack?.at ?? 0, y: f.y };
+        const is: Last = { action, kind: action.kind, attack: attack?.def.id ?? null, step: action.step, at: attack?.at ?? 0, y: f.y, gait: f.memory.gait ?? 0 };
         now.set(f.id, is);
         const was = last.get(f.id);
         // Seen for the first time, it did whatever it is doing before.
@@ -92,6 +96,12 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
     const speed = Math.max(0.5, Math.hypot(f.vx, f.vz * 1.4));
     const steps = (step: number) => Math.floor((step * speed * 2) / def.size.height);
     if (steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
+  }
+  if (def.mount) {
+    // As `foot` in `render/rig/horse.ts`: at a trot two feet come down together, at a gallop one after another.
+    const hard = action.kind === 'attack';
+    const beats = (gait: number) => (hard ? [0, 0.12, 0.5] : [0, 0.5]).reduce((sum, at) => sum + Math.floor(gait - at + 1), 0);
+    if (beats(is.gait) > beats(was.gait)) sights.push({ ...one, type: 'hoof', hard });
   }
   if (action.kind === 'enter' && action.from === 'gate') {
     const steps = (step: number) => Math.floor(Math.min(ENTRANCE.walks, Math.max(0, step - ENTRANCE.opens)) / GATE_STRIDE);
