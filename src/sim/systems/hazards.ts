@@ -7,7 +7,11 @@ import type { System } from '.';
 export const hazards: System = (world) => {
   const { state, stage, rng } = world;
   const { scroll } = state.stage;
-  stage.hazards?.forEach(({ patch, every, x, z, seeks, between: [from, to] = [-Infinity, Infinity] }, i) => {
+  stage.hazards?.forEach(({ patch, every, x, z, seeks, until, between: [from, to] = [-Infinity, Infinity] }, i) => {
+    if (until && !state.things.some((t) => t.place === until)) {
+      if (state.patches.length) state.patches = state.patches.filter((p) => p.patch !== patch || p.x !== x || p.by !== null);
+      return;
+    }
     if (scroll < from || scroll > to) return;
     if (--state.stage.hazards[i] > 0) return;
     state.stage.hazards[i] = every;

@@ -3,8 +3,8 @@
 import { sizeOf, slamOf } from './data/blows';
 import { DESCENT, ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
-import { VIEW } from './data/tuning';
 import { stages } from './data/stages';
+import { VIEW } from './data/tuning';
 import { attackOf } from './sim';
 import type { AttackDef } from './data/types';
 import type { Action, Fighter, Point, Side, SimState, Team } from './sim/types';
@@ -27,6 +27,8 @@ export type Sight =
   /** One who has fallen for good, and whose mouth is the way on, still breathes; and his heart beats. `near` is how close the players are to it, 0 to 1. */
   | (Seen & { type: 'breath'; near: number })
   | (Seen & { type: 'heart'; near: number })
+  /** The heart of a place that has one (`StageDef.parts`, `beat`). */
+  | { type: 'heartbeat'; who: null; at: Point }
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
   | (Seen & { type: 'stirred'; near: number })
   /** A horn, far off down the road (`StageDef.horns`). */
@@ -44,6 +46,16 @@ const HEARS = 420;
 const GATE_STRIDE = 29;
 /** From this height on, a body shakes the ground. */
 const GIANT = 70;
+
+/**
+ * How far into a beat the heart of this place is, and how long one lasts, by how far along the road the screen is. Null
+ * where there is none, and once the boss of the stage has fallen: it is his to stop.
+ */
+export function heartNow({ step, stage: { id, scroll, cleared } }: Pick<SimState, 'step' | 'stage'>): { at: number; every: number } | null {
+  const { parts, encounters } = stages.get(id);
+  const every = parts.findLast((p) => p.from <= scroll + VIEW.width / 2)?.beat;
+  return every && !encounters.some((e) => e.boss && cleared.includes(e.id)) ? { at: step % every, every } : null;
+}
 
 interface Last {
   action: Action;
@@ -65,10 +77,14 @@ export interface Watch {
 export function createWatch(): Watch {
   let last = new Map<number, Last>();
   let scroll: number | null = null;
+  let step: number | null = null;
   return {
     look(state) {
       const sights: Sight[] = [];
       const now = new Map<number, Last>();
+      const heart = heartNow(state);
+      if (heart && step !== null && state.step - step > heart.at) sights.push({ type: 'heartbeat', who: null, at: { x: state.stage.scroll + VIEW.width / 2, y: 0, z: 0 } });
+      step = state.step;
       for (const f of state.fighters) {
         const { action } = f;
         const attack = attackOf(f);

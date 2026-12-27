@@ -1,11 +1,16 @@
-import { ROAD } from '../../data/tuning';
+import { ROAD, VIEW } from '../../data/tuning';
 import { fighters } from '../../data/fighters';
 import { stages } from '../../data/stages';
+import type { Wave } from '../../data/types';
 import { arrive } from '../arrive';
 import { isAlive } from '../fighter';
-import type { Fighter, SimState } from '../types';
+import type { Fighter, SimState, World } from '../types';
 import { willRise } from './piles';
 import type { System } from '.';
+
+/** How large a crowd comes here: see `Spawn.more`. */
+const crowdOf = ({ state, difficulty }: Pick<World, 'state' | 'difficulty'>): number => difficulty.crowd + state.players.filter((p) => p.joined).length - 1;
+const inOrderOf = (wave: Wave) => wave.spawns.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0));
 
 /** Still on its way down, one who `stays` where it falls. */
 const isFalling = ({ def, action }: Readonly<Fighter>): boolean => action.kind === 'dead' && action.step < action.length && !!fighters.get(def).falls?.stays;
@@ -26,7 +31,7 @@ export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean 
 
 /** Locks the screen, sends the waves, and unlocks it when nobody holds it any more. */
 export const encounters: System = (world) => {
-  const { state, stage, difficulty, emit } = world;
+  const { state, stage, emit } = world;
   const road = state.stage;
   if (!road.encounter) {
     const next = stage.encounters.find((e) => !road.cleared.includes(e.id));
@@ -41,8 +46,8 @@ export const encounters: System = (world) => {
   }
   const now = road.encounter;
   const def = stage.encounters.find((e) => e.id === now.id)!;
-  const crowd = difficulty.crowd + state.players.filter((p) => p.joined).length - 1;
-  const inOrder = def.waves[now.wave].spawns.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const crowd = crowdOf(world);
+  const inOrder = inOrderOf(def.waves[now.wave]);
   for (; now.come < inOrder.length; now.come++) {
     const spawn = inOrder[now.come];
     // Nobody waits for one who will not come.
@@ -65,3 +70,20 @@ export const encounters: System = (world) => {
     emit({ type: 'screenUnlocked' });
   }
 };
+
+/** Whoever hangs in the walls and is not on the road: those still to come, and those who have been pulled back. For the picture. */
+export function hangingOf({ state, stage, difficulty }: Pick<World, 'state' | 'stage' | 'difficulty'>): Array<{ fighter: string; x: number; spent: boolean }> {
+  const { cleared, encounter } = state.stage;
+  const crowd = crowdOf({ state, difficulty });
+  return stage.encounters.flatMap(({ id, at, waves }) =>
+    waves.flatMap((wave, w) =>
+      inOrderOf(wave).flatMap(({ fighter, from, x = VIEW.width / 2, more = 0 }, i) => {
+        if (from !== 'bound' || crowd < more) return [];
+        const now = encounter?.id === id ? encounter : null;
+        const come = cleared.includes(id) || (now && (w < now.wave || (w === now.wave && i < now.come)));
+        if (come && state.fighters.some((f) => f.spawn === `${id}:${w}:${i}`)) return [];
+        return [{ fighter, x: at + x, spent: !!come }];
+      }),
+    ),
+  );
+}

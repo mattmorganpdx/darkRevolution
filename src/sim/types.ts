@@ -258,6 +258,8 @@ export interface Thing {
   /** Times something has charged into it. Left out, never. */
   rams?: number;
   holds: { kind: PickupKind; amount: number } | null;
+  /** `ThingPlace.id`, if it has one. */
+  place?: string;
 }
 
 export interface Pickup {

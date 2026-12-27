@@ -12,7 +12,7 @@ export function arrive(world: World, spawn: Spawn): Fighter {
   const { seated, comes } = fighters.get(fighter);
   const { from, x, z } = { ...spawn, ...comes, ...(seated ? { from: 'seat' as const } : {}) };
   const { scroll } = world.state.stage;
-  const { along } = fighters.get(fighter).speed;
+  const { speed: { along }, bound } = fighters.get(fighter);
   const walks = from === 'left' || from === 'right';
   const place = {
     left: () => scroll - ARRIVE.outside,
@@ -22,11 +22,14 @@ export function arrive(world: World, spawn: Spawn): Fighter {
     gate: () => scroll + (x ?? VIEW.width / 2),
     above: () => scroll + (x ?? VIEW.width / 2),
     seat: () => scroll + VIEW.width / 2,
+    bound: () => scroll + (x ?? VIEW.width / 2),
   }[from]();
-  const length = from === 'above' ? DESCENT.steps : from === 'seat' ? THRONE.enters : from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
-  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : from === 'seat' ? THRONE.y : 0, z: from === 'gate' || from === 'seat' ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 && from !== 'above' ? 1 : -1 });
+  const length = from === 'above' ? DESCENT.steps : from === 'seat' ? THRONE.enters : from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : from === 'bound' ? bound!.tears : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
+  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : from === 'seat' ? THRONE.y : 0, z: ['gate', 'seat', 'bound'].includes(from) ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 && from !== 'above' ? 1 : -1 });
   begin(f, { kind: 'enter', step: 0, length, from });
-  world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
+  // Until it wakes it has not come: `actions/enter.ts` says when.
+  if (from === 'bound') f.memory.home = place;
+  else world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
   return f;
 }
 

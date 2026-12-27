@@ -288,7 +288,52 @@ const tail: PatchLook = {
   flames: ({ frame, p, live }) => sweepingTail(frame, p, live),
 };
 
-const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail };
+/** Out of a grate in the floor: it smokes and glows under the bars, then stands up as high as the elf. */
+const vent: PatchLook = {
+  ground({ frame: { ctx, options, time }, size, live, t, x, y }) {
+    const r = radiusOf(size);
+    glow(ctx, x, y, r * (live ? 2 : 1.3), '#4fa0ff', live ? 0.9 : 0.2 + 0.6 * t, 0.9);
+    if (live) return;
+    const lit = options.lessFlashing || t < 0.6 || Math.floor(time / 4) % 2 === 0;
+    ring(ctx, x, y, r, r, lit ? '#a8d8ff' : '#4fa0ff', 2);
+  },
+  flames({ frame, p, size, live, t }) {
+    const r = radiusOf(size);
+    // Little tongues between the bars are the warning.
+    const high = live ? 46 * Math.min(1, t * 6 + 0.4, (1 - t) * 4) : 3 + 8 * t;
+    return [[0, 0, 1], [-0.62, 0.1, 0.72], [0.62, 0.1, 0.72], [-0.3, -0.6, 0.8], [0.34, -0.6, 0.76], [0, 0.66, 0.7]].map(([dx, dz, by], i) => {
+      const z = p.z + dz * r;
+      return { z, draw: () => flameAt(frame, p.x + dx * r, z, high * by, i * 9, 'blue') };
+    });
+  },
+};
+
+/** From a mouth in the wall down over the road, right to the near edge. */
+const mouth: PatchLook = {
+  ground: wall.ground,
+  flames({ frame, p, size, live, t }) {
+    if (!live || size.is !== 'strip') return [];
+    // It rolls out from the wall, and dies back to it.
+    const reach = Math.min(1, t * 7 + 0.3);
+    const left = Math.min(1, (1 - t) * 5);
+    return Array.from({ length: 9 }, (_, row) => row / 8).filter((out) => out <= reach).flatMap((out, row) => {
+      const z = ROAD.depth * (1 - out);
+      return [-0.36, -0.12, 0.12, 0.36].map((dx, i) => ({
+        z: z + 0.01 * i,
+        draw() {
+          const { ctx, camera, time } = frame;
+          const from = project(camera, p.x + dx * size.width, 0, z);
+          // High where it leaves the wall, and lower as it spreads.
+          const high = (44 - 18 * out + ((row * 5 + i * 7) % 9)) * left;
+          drawFlame(ctx, from.x + Math.round(((row % 2) - 0.5) * 7), from.y - Math.round(16 * (1 - out)), Math.max(4, high), time * 1.6 + row * 11 + i * 5, 'blue');
+          if (i === 1 && row % 3 === 0) glow(ctx, from.x, from.y - 20, 70, '#4fa0ff', 0.4 * left);
+        },
+      }));
+    });
+  },
+};
+
+const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

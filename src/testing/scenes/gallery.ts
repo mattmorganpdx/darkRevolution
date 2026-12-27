@@ -102,7 +102,8 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
     lasting('stagger', LENGTHS.stagger),
     lasting('down', LENGTHS.down),
     lasting('rise', LENGTHS.rise),
-    lasting('dead', LENGTHS.dead),
+    lasting('dead', fighters.get(def).falls?.steps ?? LENGTHS.dead),
+    ...(fighters.get(def).bound ? [{ name: 'enter: bound', length: fighters.get(def).bound!.tears, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: fighters.get(def).bound!.tears, from: 'bound' as const } }) }] : []),
     ...(held ? [lasting('drink', LENGTHS.drink), { name: 'cast', length: DAWNBURST.steps, at: (step: number) => ({ action: { kind: 'cast' as const, step, length: DAWNBURST.steps, power: 'dawnburst' } }) }] : []),
     ...(fighters.get(def).leavesPile
       ? [
@@ -382,6 +383,36 @@ const moves = [
   ]),
 ];
 
+const BOUND: Shown = { def: 'marrowbound', action: idle };
+const TEARS = fighters.get('marrowbound').bound!.tears;
+const HAULS = fighters.get('marrowbound').falls!.steps;
+const bound = [
+  rows('marrowbound-moves', [
+    { name: 'Walk', shown: { def: 'marrowbound' }, length: 40, at: (step) => ({ kind: 'move', step }), vx: 0.75 },
+    { name: 'Out of the wall', shown: { def: 'marrowbound' }, length: TEARS, at: (step) => ({ kind: 'enter', step, length: TEARS, from: 'bound' }) },
+    { name: 'Felled: back to the wall', shown: { def: 'marrowbound' }, length: HAULS, at: (step) => ({ kind: 'dead', step, length: HAULS }) },
+  ]),
+  page('film-marrowbound', (ctx) => {
+    ground(ctx, [126, 250]);
+    fighters.get('marrowbound').attacks.forEach((a, row) => {
+      const { from, to } = a.spans[0];
+      [a.windup * 0.4, a.windup * 0.8, from, Math.floor((from + to) / 2), to + 20].map(Math.floor).forEach((step, i) => draw(ctx, { ...BOUND, action: attackAt(a.id, step) }, 40 + i * 78 + (i > 2 ? 40 : 0), 126 + row * 124, { boxes: true }));
+      label(ctx, a.id, 60, 8 + row * 124);
+    });
+  }),
+  // Beside the others it must be told from, as black shapes and close to.
+  page('marrowbound', (ctx) => {
+    ground(ctx, [246]);
+    const flat = { flat: '#000000' };
+    ctx.fillStyle = '#b98a74';
+    ctx.fillRect(0, 0, 480, 110);
+    ['elf', 'knifer', 'blade', 'marrowbound', 'grusk'].forEach((def, i) => draw(ctx, { def, action: idle, facing: i > 3 ? -1 : 1 }, 30 + i * 66 + (i > 3 ? 20 : 0), 104, flat));
+    ['marrowbound.lash', 'marrowbound.round'].forEach((id, i) => draw(ctx, { ...BOUND, action: attackAt(id, Math.floor(attacks.get(id).windup * 0.85)) }, 420, 104 + i * 142, i ? {} : flat));
+    draw(ctx, BOUND, 100, 246, { zoom: 2 });
+    draw(ctx, { ...BOUND, action: { kind: 'enter', step: 0, length: TEARS, from: 'bound' } }, 270, 246, { zoom: 2 });
+  }),
+];
+
 const landing = page('landing', (ctx) => {
   ground(ctx, [140, 250]);
   for (let k = 0; k < 8; k++) {
@@ -409,4 +440,4 @@ const crowd: Scene = {
   },
 };
 
-export const gallery: Scene[] = [playable(), figures, outlines, large, giant, gruskOutlines, gruskClose, ...fighters.get('grusk').attacks.map((a) => filmBoss('grusk', a.id)), kingPage, kingOutlines, ...KINGS.map((id) => filmBoss('marrow-king', id)), ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];
+export const gallery: Scene[] = [playable(), figures, outlines, large, giant, gruskOutlines, gruskClose, ...fighters.get('grusk').attacks.map((a) => filmBoss('grusk', a.id)), kingPage, kingOutlines, ...KINGS.map((id) => filmBoss('marrow-king', id)), ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...bound, ...moves, landing, crowd];

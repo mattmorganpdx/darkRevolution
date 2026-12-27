@@ -1,6 +1,6 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { stages } from '../data/stages';
-import { FALLS } from '../data/tuning';
+import { FALLS, VIEW } from '../data/tuning';
 import { fighters } from '../data/fighters';
 import { coldBeaconBy, elfOf, hurtBoxes, isAlive, partBox, type WorldBox } from '../sim';
 import { rocksOf } from '../sim/rocks';
@@ -53,4 +53,21 @@ export function errand(state: SimState, player: number): InputFrame {
   if (coldBeaconBy(state, player)) return { ...NO_INPUT, light: state.step % 8 < 4 };
   const cold = stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - me.x) < 60);
   return (cold && towards(me, cold.x, cold.z, { x: 20, z: 20 })) ?? { ...NO_INPUT, moveX: 1 };
+}
+
+/** What on the road is to be cut because something hangs on it (`HazardPlace.until`), if it is in sight. */
+const chainIn = (state: SimState) => {
+  const { hazards = [] } = stages.get(state.stage.id);
+  return state.things.find((t) => t.place && t.x > state.stage.scroll + 10 && t.x < state.stage.scroll + VIEW.width - 10 && hazards.some((h) => h.until === t.place));
+};
+
+/** Goes to it and cuts it, if it is no further off than this along the road. */
+export function cutChain(state: SimState, player: number, within = 200): InputFrame | null {
+  const me = elfOf(state, player);
+  const chain = chainIn(state);
+  if (!me || !chain || Math.abs(chain.x - me.x) > within) return null;
+  const dx = chain.x - me.x;
+  const side: Axis = dx < 0 ? -1 : 1;
+  if (Math.abs(dx) > 24) return { ...NO_INPUT, moveX: side };
+  return { ...NO_INPUT, light: !state.players[player].last.light, moveX: me.facing === side ? 0 : side };
 }

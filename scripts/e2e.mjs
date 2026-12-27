@@ -362,6 +362,42 @@ const runs = {
     await finish(game);
   },
 
+  /** Inside the Mountain with two at the keys, from the jaw to the heart: what is bound goes back to the wall, and both chains are cut. */
+  async 'whole-mountain'(open) {
+    const { stages } = await loadModule('src/data/stages/index.ts');
+    const stage = 'inside-the-mountain';
+    const { parts, encounters, things } = stages.get(stage);
+    const game = await open(`seed=6&start&players=2&difficulty=squire&stage=${stage}`, undefined, { fast: true });
+    const met = { bound: 0, hauled: 0, breath: false };
+    const taken = new Set();
+    let falls = 0;
+    const picture = async (name) => {
+      if (taken.has(name)) return;
+      taken.add(name);
+      await game.page.screenshot({ path: `shots/whole/mountain/${String(taken.size).padStart(2, '0')}-${name}.png` });
+    };
+    let cut = [];
+    const last = await drive(game, {
+      many: 2, seed: 6,
+      fell: async () => void falls++,
+      async each(state) {
+        const those = state.fighters.filter((f) => f.def === 'marrowbound');
+        met.bound = Math.max(met.bound, ...those.map((f) => f.id), 0);
+        if (those.some((f) => f.action.kind === 'dead')) met.hauled++;
+        met.breath ||= state.patches.some((p) => p.patch === 'breath');
+        await picture(`part-${parts.findLast((p) => p.from <= elf({ state }).x).id}`);
+        const now = state.stage.encounter;
+        if (now && now.step > 150) await picture(`fight-${now.id}`);
+        cut = things.filter((t) => t.id && !state.things.some((s) => s.place === t.id));
+      },
+    });
+    assert.ok(met.bound && met.hauled && met.breath, JSON.stringify(met));
+    assert.deepEqual(cut.map((t) => t.id), things.filter((t) => t.id).map((t) => t.id));
+    assert.deepEqual(last.state.stage.cleared, encounters.map((e) => e.id));
+    pass(`${stage}, two playing: from the jaw to the heart in ${Math.round(last.state.step / 60)} s of the game's own time, back to a Beacon ${falls} times`);
+    await finish(game);
+  },
+
   /** Every scene there is a picture of comes up and draws something. */
   async scenes(open) {
     const { scenes } = await loadModule('src/testing/scenes/index.ts');

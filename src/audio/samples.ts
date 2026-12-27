@@ -142,7 +142,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   for (const on of ['bone', 'flesh', 'wood', 'iron'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
     list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck: seeded(5) }) });
   }
-  for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });
+  for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'marrowbound.lash', 'marrowbound.round', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });
   for (const weapon of ['sword', 'twinhead', 'spear']) list.push({ name: `swish ${weapon}`, sound: swish(weapon, 0.3, luck) });
   for (const [name, size] of [['small', 0.4], ['great', 1]] as const) list.push({ name: `swish enemy ${name}`, sound: swish(null, size, luck) });
 
@@ -171,6 +171,16 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   } satisfies Record<string, GameEvent>)) list.push({ name: `skarn ${name}`, sound: soundOf({ ...event, at: his } as GameEvent, beside) });
   for (const patch of ['skarn.fire', 'skarn.line', 'skarn.shock', 'skarn.tail', 'blaze']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
   list.push({ name: 'landed, skarn', sound: (SIGHTS.landed as (s: Sight, h: Hearing) => Sound | null)({ ...seen, who: 900, type: 'landed', heavy: true, knocked: false }, beside) });
+  // After all the rest, which are measured against each other and share one run of luck.
+  add('enemyEntered, bound', { ...all.enemyEntered, def: 'marrowbound', from: 'bound' });
+  add('died, marrowbound', { ...all.died, def: 'marrowbound' });
+  add('thingHit, chain', { ...all.thingHit, thing: 'chain' });
+  add('thingBroken, chain', { ...all.thingBroken, thing: 'chain' });
+  for (const patch of ['vent', 'breath']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  const bound = makeWorld();
+  const lash = attacks.get('marrowbound.lash');
+  list.push({ name: 'swish chain', sound: (SIGHTS.swing as (s: Sight, h: Hearing) => Sound | null)({ type: 'swing', who: bound.put('marrowbound').id, team: 'crown', at, attack: lash, weapon: null, size: sizeOf(lash), dir: 1 }, { luck, state: bound.state }) });
+  list.push({ name: 'heartbeat', sound: (SIGHTS.heartbeat as (s: Sight, h: Hearing) => Sound | null)({ type: 'heartbeat', who: null, at }, hearing) });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

@@ -2,7 +2,7 @@ import { fighters } from '../../data/fighters';
 import { DESCENT, ENTRANCE } from '../../data/crowd';
 import { THRONE } from '../../data/fighters/marrow-king';
 import { ROAD } from '../../data/tuning';
-import { idle, isAlive } from '../fighter';
+import { at, idle, isAlive } from '../fighter';
 import { partOf, placeOfPart } from '../parts';
 import { layPatch } from '../patches';
 import { shout, throwBack } from '../roar';
@@ -71,6 +71,27 @@ function comeOut(world: World, f: Fighter, action: Enter): void {
   }
 }
 
+/** How far from the wall it stands once it is free. */
+const OUT = 16;
+
+/** Hangs in the wall until somebody comes near, or it has waited long enough. Then it tears itself free, and steps down onto the road. */
+function tearFree(world: World, f: Fighter, action: Extract<Action, { kind: 'enter' }>): void {
+  const { wakes, patience } = fighters.get(f.def).bound!;
+  const near = world.state.fighters.filter((e) => e.team !== f.team && isAlive(e)).toSorted((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+  f.vx = f.vz = 0;
+  if (near) f.facing = near.x < f.x ? -1 : 1;
+  if (!f.memory.awake) {
+    f.memory.waits = (f.memory.waits ?? 0) + 1;
+    if (f.memory.waits < patience && !(near && Math.abs(near.x - f.x) <= wakes)) return void (action.step = 0);
+    f.memory.awake = 1;
+    world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from: 'bound', at: at(f) });
+  }
+  const { step, length } = action;
+  const steps = Math.floor(length * 0.35);
+  if (step >= length) idle(f);
+  else if (step >= length - steps) f.vz = -OUT / steps;
+}
+
 /** Coming onto the road (`../arrive.ts`). Nothing can hurt it, and it can hurt nobody, until it is there. */
 export const enter: ActionRule<'enter'> = {
   kind: 'enter',
@@ -80,6 +101,7 @@ export const enter: ActionRule<'enter'> = {
     if (action.from === 'gate') return comeOut(world, f, action);
     if (action.from === 'seat') return wake(world, f, action);
     if (action.from === 'above') return comeDown(world, f, action);
+    if (action.from === 'bound') return tearFree(world, f, action);
     const { from, step, length } = action;
     f.vx = from === 'left' || from === 'right' ? f.facing * fighters.get(f.def).speed.along : 0;
     f.vz = 0;

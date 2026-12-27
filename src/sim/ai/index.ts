@@ -9,6 +9,7 @@ import { pikeman } from './pikeman';
 import { plain } from './plain';
 import { skarn } from './skarn';
 import { varn } from './varn';
+import { marrowbound } from './marrowbound';
 import type { MindEntry } from './types';
 
-export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, plain, bowman, pikeman]);
+export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, plain, bowman, pikeman]);

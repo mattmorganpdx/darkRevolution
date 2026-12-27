@@ -146,11 +146,21 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'enemyEntered':
         if (e.from === 'ground') for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: 9, speed: [1.2, 3.2], up: 68, spread: 20, life: [26, 46], size: [1, 2.4], wide: 8 });
         if (e.from === 'ground') puff(e.at, 8, 1.4, [2, 4]);
+        // Bits of the wall.
+        if (e.from === 'bound') for (const side of [-1, 1]) spray({ ...e.at, x: e.at.x + side * 14, y: 74 }, side, { kind: 'dirt', count: 10, speed: [0.4, 1.8], up: 20, spread: 60, life: [34, 60], size: [1.4, 3.4], wide: 10 });
         break;
       case 'thingHit':
+        if (e.thing === 'chain') {
+          spray(e.at, e.dir, { kind: 'spark', count: 12, speed: [1.4, 3.8], up: 40, spread: 60, life: [10, 24] });
+          break;
+        }
         spray(e.at, e.dir, { kind: 'wood', count: 4 + 12 * sizeOf(attacks.get(e.attack)), speed: [1, 3], up: 40, spread: 50, life: [28, 50], size: [1.4, 3] });
         break;
       case 'thingBroken': {
+        if (e.thing === 'chain') {
+          for (let z = 4; z < 64; z += 12) spray({ x: e.at.x, y: 8, z }, z % 24 ? 1 : -1, { kind: 'spark', count: 9, speed: [1, 4], up: 70, spread: 70, life: [16, 40], size: [1, 2.2], wide: 5 });
+          break;
+        }
         const count = e.thing === 'cart' ? 34 : 16;
         spray({ ...e.at, y: 12 }, 1, { kind: e.thing === 'stone' ? 'dirt' : 'wood', count, speed: [1, 3.6], up: 90, spread: 75, life: [36, 70], size: [2, 5], wide: count / 3 });
         puff(e.at, 10, 1.5, [2, 4]);

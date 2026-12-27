@@ -12,6 +12,9 @@ export const NEAR_Y = 258;
 /** Coming out of a gate, and still behind its bars or under its arch. */
 export const isInGate = ({ action }: Fighter): boolean => action.kind === 'enter' && action.from === 'gate' && action.step < ENTRANCE.opens + 16;
 
+/** Still up in the wall, with no feet on the road. */
+export const isHanging = ({ action }: Fighter): boolean => action.kind === 'enter' && action.from === 'bound' && action.step < action.length * 0.65;
+
 /** Where on the picture a place on the road is, in whole pixels. */
 export function project(camera: Camera, x: number, y: number, z: number): { x: number; y: number } {
   return { x: Math.round(x) - camera.x + camera.shakeX, y: Math.round(NEAR_Y - z - y) + camera.shakeY };

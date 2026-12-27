@@ -57,8 +57,8 @@ export function createSim(setup: SimSetup): SimState {
   return state;
 }
 
-function putThing(state: SimState, { thing, x, z, holds }: ThingPlace): void {
-  state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null });
+function putThing(state: SimState, { thing, x, z, holds, id }: ThingPlace): void {
+  state.things.push({ id: state.nextId++, thing, x, z, health: things.get(thing).health, holds: holds ? { ...holds } : null, ...(id && { place: id }) });
 }
 
 const restartX = (state: SimState): number => {

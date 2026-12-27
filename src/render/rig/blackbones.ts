@@ -12,8 +12,8 @@ import { strikePose, type Strike } from './timing';
 import type { Look, RigDef } from './types';
 import { arrow, BOW_ENDS, knife, longbow, longsword, paintWeapon, pike, type Sheen, type WeaponArt } from './weapons';
 
-const BONE = ink('#17141c', { light: '#3a4350', dark: '#0d0b11', rim: '#8ea8b8', lined: false });
-const BONE_FAR = ink('#0f0d13', { light: '#1b1b24', dark: '#0a080d', rim: '#46545f', lined: false });
+export const BONE = ink('#17141c', { light: '#3a4350', dark: '#0d0b11', rim: '#8ea8b8', lined: false });
+export const BONE_FAR = ink('#0f0d13', { light: '#1b1b24', dark: '#0a080d', rim: '#46545f', lined: false });
 const HOLLOW = ink('#060508');
 const RIB = ink('#5b6b78');
 const TOOTH = ink('#93a5ae');
@@ -99,7 +99,7 @@ function long(plate: Plate, a: Vec, b: Vec, c: Ink): void {
   });
 }
 
-function skull(plate: Plate, at: Vec, turn: number, eye: Ink | null, open = 0): void {
+export function skull(plate: Plate, at: Vec, turn: number, eye: Ink | null, open = 0): void {
   const h = (x: number, y: number) => beside(at, turn, x, y);
   // The jaw, hanging a little.
   plate.polygon([h(-0.8, -2.6), h(4.6, -3.4 - open), h(4.2, -5.6 - open), h(0.8, -5.8 - open)], BONE);
@@ -118,7 +118,7 @@ function skull(plate: Plate, at: Vec, turn: number, eye: Ink | null, open = 0): 
   if (eye) plate.inlay(() => plate.polygon([h(1.6, 2), h(3.6, 2), h(3.6, 0), h(1.6, 0)], eye));
 }
 
-function ribs(plate: Plate, neck: Vec, turn: number, torso: number): void {
+export function ribs(plate: Plate, neck: Vec, turn: number, torso: number): void {
   const r = (x: number, y: number) => beside(neck, turn, x, y);
   const depth = torso * 0.7;
   plate.polygon([r(-4, -0.4), r(2.4, 0.2), r(5.8, -2.4), r(6, -depth * 0.72), r(2.6, -depth), r(-3.6, -depth * 0.9)], BONE);
@@ -132,17 +132,17 @@ function ribs(plate: Plate, neck: Vec, turn: number, torso: number): void {
   });
 }
 
-function pelvis(plate: Plate, at: Vec, turn: number): void {
+export function pelvis(plate: Plate, at: Vec, turn: number): void {
   const h = (x: number, y: number) => beside(at, turn, x, y);
   plate.polygon([h(-4, 2.6), h(-1, 1.2), h(1.4, 1.2), h(4.4, 2.8), h(3.6, -1), h(0.6, -2.6), h(-2.8, -1.2)], BONE);
 }
 
-const limbBones = (plate: Plate, { root, joint, end }: Limb, c: Ink) => {
+export const limbBones = (plate: Plate, { root, joint, end }: Limb, c: Ink) => {
   long(plate, root, joint, c);
   long(plate, joint, end, c);
 };
 
-function foot(plate: Plate, { end }: Limb, turn: number, c: Ink): void {
+export function foot(plate: Plate, { end }: Limb, turn: number, c: Ink): void {
   plate.polygon([beside(end, turn, -2, 0.4), beside(end, turn, 1, 1), beside(end, turn, 5.6, -0.8), beside(end, turn, 5.6, -2), beside(end, turn, -2, -2)], c);
 }
 

@@ -6,8 +6,9 @@ import { grusk } from './grusk';
 import { marrowKing } from './marrow-king';
 import { horse } from './horse';
 import { varn } from './varn';
+import { marrowbound } from './marrowbound';
 import type { RigDef, RigEntry } from './types';
 
 const entry = (def: RigDef): RigEntry => ({ ...def, look: (fighter, of, context) => ({ ...context, fighter, def: of }) });
 
-export const rigs = registry<RigEntry>('rig', [elf, dummy, knifer, blade, grusk, varn, horse, marrowKing, bowman, pikeman].map(entry));
+export const rigs = registry<RigEntry>('rig', [elf, dummy, knifer, blade, grusk, varn, horse, marrowKing, marrowbound, bowman, pikeman].map(entry));
