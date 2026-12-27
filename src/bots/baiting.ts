@@ -30,7 +30,8 @@ export function bait(state: SimState, player: number, { tries, late, sloppy }: B
   const me = elfOf(state, player);
   const horse = horseOf(state);
   if (!me || !horse) return null;
-  const ridden = state.fighters.some((f) => f.rides === horse.id && isAlive(f));
+  const rider = state.fighters.find((f) => f.rides === horse.id && isAlive(f));
+  const ridden = !!rider;
   const { action } = horse;
   const charging = action.kind === 'attack' && !!action.way;
   if (!ridden && !charging) return null;
@@ -54,8 +55,11 @@ export function bait(state: SimState, player: number, { tries, late, sloppy }: B
     const near = Math.abs(horse.x - me.x) < 130 && at >= def.windup - 4;
     return { ...NO_INPUT, moveZ: way, roll: near && !state.players[player].last.roll };
   }
-  if (!ridden || (charging && luck(2) >= tries)) return ridden ? { ...NO_INPUT } : null;
-  return standBefore(state, me, horse, sloppy * (luck(3) * 2 - 1));
+  if (!rider) return null;
+  // Made up before the horn, and kept to until this charge is over.
+  const ride = (rider.memory.at ?? 0) * 8 + (rider.memory.misses ?? 0);
+  if (chanceOf(2, ride, me.id, seed) >= tries) return { ...NO_INPUT };
+  return standBefore(state, me, horse, sloppy * (chanceOf(3, ride, me.id, seed) * 2 - 1));
 }
 
 /** Goes to the nearest place before a stone, and stands there. */

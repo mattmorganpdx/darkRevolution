@@ -26,7 +26,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 The three to come are short stand-ins in `src/data/stages`, marked `unfinished`: the game never offers them, `?stage=ID` reaches them. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
-A boss is named by fighter id. `skarn` is a stand-in in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/rig/stand-in.ts` or `src/render/giants/stand-in.ts` when nobody uses it.
+A boss is named by fighter id. `skarn` is a stand-in in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/giants/stand-in.ts` when nobody uses it.
 
 `from: 'gate'` draws the Tollgate's own arch round whoever comes. Bring your boss in another way, or change `src/render/fighters.ts` with it.
 
