@@ -79,7 +79,7 @@ const STRIPS: Strip[] = [
   { id: 'strip-skarn-sweep', make: () => beneath(attacks('skarn.sweep')), play: () => ({}), from: () => true, frames: [12, 40, 66, 84, 98, 120], grid: [2, 3] },
   { id: 'strip-skarn-line', make: () => beneath(attacks('skarn.line-1')), play: () => ({}), from: () => true, frames: [30, 70, 96, 130, 170, 200], grid: [2, 3] },
   { id: 'strip-skarn-stoops', make: () => beneath((_, f) => void (f.parts[0].health = 1)), play: press('light'), from: is('partBroken'), frames: [0, 20, 40, 47, 120, 470], grid: [2, 3] },
-  { id: 'strip-skarn-falls', make: () => beneath((_, f) => Object.assign(f, { health: 1, burn: { harm: 5, every: 1, steps: 3, by: null } })), play: () => ({}), from: is('died'), frames: [20, 70, 120, 146, 170, 280], grid: [2, 3] },
+  { id: 'strip-skarn-falls', make: () => beneath((_, f) => Object.assign(f, { health: 1, phase: 2, burn: { harm: 5, every: 1, steps: 3, by: null } })), play: () => ({}), from: is('died'), frames: [20, 70, 120, 146, 170, 280], grid: [2, 3] },
   { id: 'strip-skyfire', make: () => {
     const w = meet([['blade', 96, 0, 200], ['knifer', 150, 4, 100]]);
     w.state.players[0].gifts = { twinhead: ['skyfire'] };
