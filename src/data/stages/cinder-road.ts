@@ -112,7 +112,7 @@ export const cinderRoad: StageDef = {
     { x: 190, text: '{move}: WALK', action: 'move' },
     { x: 400, text: '{roll}: ROLL AWAY', action: 'roll' },
     // Round the toll-dummy.
-    { x: 640, text: '{light}: HIT', action: 'light' },
+    { x: 640, text: '{light}: SWORD', action: 'light' },
     { x: 780, text: '{light} {light} {light} {heavy} BIG FINISH', action: 'slam' },
     { x: 920, text: '{roll} {light} SPEAR LUNGE', action: 'lunge' },
     { x: 1700, text: '{flask}: DRINK A DEWFLASK', action: 'flask' },

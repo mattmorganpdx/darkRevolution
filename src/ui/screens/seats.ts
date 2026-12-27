@@ -105,7 +105,7 @@ function drawHalf(ctx: Ctx, half: 'left' | 'right', x: number, y: number): void 
   const [movesAt, actsAt] = half === 'left' ? [x - 50, x + 8] : [x + 14, x - 50];
   row([moves[0]], movesAt + 13, y);
   row(moves.slice(1), movesAt, y + step);
-  row(above, actsAt, y, true);
+  row(above, actsAt + 12, y, true);
   row(below, actsAt + 4, y + step, true);
   drawText(ctx, 'move', movesAt + 19, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
   drawText(ctx, 'fight', actsAt + 6 + keyWidth('W') * 1.5, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
