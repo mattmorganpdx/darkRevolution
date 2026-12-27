@@ -49,11 +49,15 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
     expect(learner.seconds).toBeLessThan(120);
   });
 
-  it('on Knight mashing never does it, and rolling and ending his cuts with Big does about half the time', () => {
+  it('on Knight mashing never does it, and rolling and ending his cuts with Big does more often than not', { timeout: 60_000 }, () => {
     expect(tries('masher', 'knight').won).toBe(0);
     const { won, seconds } = tries('learner', 'knight');
-    expect(won).toBeGreaterThan(0.25);
-    expect(won).toBeLessThan(0.75);
+    // Who never uses the spear, as few did before, wins somewhat under half.
+    expect(won).toBeGreaterThan(0.45);
+    expect(won).toBeLessThan(0.9);
+    const { won: without } = tries('no-spear', 'knight');
+    expect(without).toBeGreaterThan(0.25);
+    expect(without).toBeLessThan(0.65);
     expect(seconds).toBeGreaterThan(80);
     expect(seconds).toBeLessThan(180);
   });

@@ -22,8 +22,8 @@ export const ROAD = {
 
 export const PLAYERS = {
   most: 2,
-  /** Steps a press waits for its turn while the elf is busy: as long as from the moment any blow lands until it lets go. */
-  patience: 14,
+  /** Steps a press waits for its turn while the elf is busy. Longer than a cut takes to let go, and nobody who mashes could stop in time to roll. */
+  patience: 10,
   flasks: 3,
   stamina: 100,
   /** Steps of standing or walking before he puts away another weapon and has the sword in his hand again. */

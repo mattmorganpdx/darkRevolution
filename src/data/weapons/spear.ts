@@ -18,8 +18,8 @@ export const spear: WeaponDef = {
   id: 'spear',
   name: 'Spear',
   attacks: [
-    /** Out of a roll. It counts as the first cut of a chain, and lets go as soon as one. */
-    { ...point, id: 'spear.lunge', pose: 'spear.lunge', steps: 34, windup: 8, spans: [{ from: 8, to: 14, box: LINE }], cancelFrom: 18, moves: [{ from: 1, to: 10, speed: 3 }] },
+    /** Out of a roll. It counts as the first cut of a chain, and lets go soon enough that a Hit pressed as it lands follows it. */
+    { ...point, id: 'spear.lunge', pose: 'spear.lunge', steps: 34, windup: 8, spans: [{ from: 8, to: 14, box: LINE }], cancelFrom: 16, moves: [{ from: 1, to: 10, speed: 3 }] },
     /** Let go after Hit was held. The wind-up is `THRUST` in `tuning.ts`: he has drawn it back already. Only a pike is longer. */
     {
       ...point, id: 'spear.thrust', pose: 'spear.thrust',
