@@ -6,6 +6,7 @@ import { ROAD, VIEW } from '../../data/tuning';
 import { livesNow, sizeNow } from '../../sim';
 import type { Patch } from '../../sim/types';
 import { ring } from '../fx/shapes';
+import { sweepingTail } from '../giants/skarn/tail';
 import { drawFlame, glow } from '../light';
 import { fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
@@ -125,7 +126,7 @@ const wall: PatchLook = {
     const [from, to] = [Math.max(2, p.z - size.depth / 2), Math.min(ROAD.depth - 2, p.z + size.depth / 2)];
     return Array.from({ length: Math.max(1, Math.round((to - from) / 9)) }, (_, i) => {
       const z = from + i * 9;
-      return { z, draw: () => flameAt(frame, p.x + ((i * 5) % 7) - 3, z, (20 + ((i * 7) % 9)) * left, i * 13, 'blue') };
+      return { z, draw: () => flameAt(frame, p.x + ((i * 5) % 7) - 3, z, ((p.patch === 'crawl' ? 20 : 28) + ((i * 7) % 9)) * left, i * 13, 'blue') };
     });
   },
 };
@@ -227,7 +228,67 @@ const bones: PatchLook = {
   },
 };
 
-const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones };
+/** Three flames abreast that run along the road, the tail of them dying behind. */
+const blaze: PatchLook = {
+  ground({ frame: { ctx }, live, t, x, y }) {
+    if (live) glow(ctx, x, y, 34, '#4fa0ff', 0.6 * (1 - t * 0.6), 0.6);
+  },
+  flames({ frame, p, live, t }) {
+    if (!live) return [];
+    const left = Math.min(1, (1 - t) * 4, t * 16 + 0.5);
+    return [-9, 0, 9].flatMap((dz, i) => {
+      const z = p.z + dz;
+      return z < 0 || z > ROAD.depth ? [] : [{ z, draw() {
+        for (const [back, high] of [[22, 7], [12, 12], [0, 20]] as const) flameAt(frame, p.x - p.dir * (back + (i % 2) * 4), z, high * left, i * 17 + back, 'blue');
+      } }];
+    });
+  },
+};
+
+/** Fire that his mouth pours down from above the picture, and that walks along the beach. */
+const breath: PatchLook = {
+  ground: (seen) => wall.ground(seen),
+  flames(seen) {
+    const { frame: { ctx, camera, time }, p, live, t, x, y } = seen;
+    const way = (patches.get(p.patch).moves ?? 0) * p.dir > 0 ? -1 : 1;
+    const strength = live ? Math.min(1, (1 - t) * 5) : 0.25 * t;
+    const pour: Standing = { z: ROAD.depth + 0.5, draw() {
+      const top = camera.shakeY - 6;
+      for (const [share, colour] of [[1, '#2350b8'], [0.66, '#4fa0ff'], [0.34, '#d4f0ff']] as const) {
+        ctx.fillStyle = colour;
+        for (let row = top; row < y; row += 4) {
+          const down = (row - top) / Math.max(1, y - top);
+          // Wide and in tatters where it leaves him, drawn together where it lands.
+          const tatters = 0.78 + 0.22 * Math.sin((row >> 2) * 0.8 - time * 0.7);
+          const wide = (12 - 4 * down) * share * strength * tatters;
+          if ((!live && ((row >> 2) * 7 + time * 2) % 11 < 6) || wide < 0.5) continue;
+          ctx.fillRect(Math.round(x + way * 96 * (1 - down) ** 1.3 + Math.sin(row / 11 - time * 0.6) * 3 - wide), row, Math.max(1, Math.round(wide * 2)), 4);
+        }
+      }
+      glow(ctx, x, y - 6, 46, '#4fa0ff', 0.45 * strength);
+    } };
+    return [pour, ...(wall.flames?.(seen) ?? [])];
+  },
+};
+
+/** Drawn with him (`src/render/giants/skarn/tail.ts`). Until it comes, dust runs along the edge it will come from. */
+const tail: PatchLook = {
+  ground({ frame: { ctx, camera, time }, size, live, t, x, y }) {
+    if (size.is !== 'strip') return;
+    if (live) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      return ctx.fillRect(Math.round(x - size.width / 2) - 4, Math.round(y - size.depth / 2), size.width + 14, size.depth);
+    }
+    for (let i = 0; i < 6; i++) {
+      const left = VIEW.width - 12 - ((time * 2 + i * 9) % 26);
+      ctx.fillStyle = `rgba(232, 200, 180, ${(0.2 + 0.6 * t).toFixed(2)})`;
+      ctx.fillRect(left + camera.shakeX, Math.round(NEAR_Y - ROAD.depth + 6 + i * 11), 10, 2);
+    }
+  },
+  flames: ({ frame, p, live }) => sweepingTail(frame, p, live),
+};
+
+const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

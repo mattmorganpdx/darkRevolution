@@ -36,7 +36,7 @@ describe('the way through the game', () => {
     // Every boss's, one after another.
     while (owedTo(j.players[0])) give(j.players[0], 'sword');
     turnWheel(j);
-    expect(j).toMatchObject({ revolution: 2, finished: [], players: [{ gifts: { sword: expect.arrayContaining(['toll', 'crown']) }, given: [] }] });
+    expect(j).toMatchObject({ revolution: 2, finished: [], players: [{ gifts: { sword: expect.arrayContaining(['toll', 'skyfire', 'crown']) }, given: [] }] });
     finish(j, FIRST, [0]);
     expect(takers(j.players[0], owedTo(j.players[0])!.id)).toEqual(['twinhead', 'spear']);
   });

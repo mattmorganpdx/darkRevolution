@@ -151,9 +151,21 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['hoof, trot', { ...seen, type: 'hoof', hard: false }],
     ['hoof, gallop', { ...seen, type: 'hoof', hard: true }],
     ['landed', { ...seen, type: 'landed', heavy: false, knocked: true }],
+    ['breath', { ...seen, type: 'breath', near: 0.7 }],
+    ['heart', { ...seen, type: 'heart', near: 0.7 }],
     ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
   ];
   for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, sight.type === 'hoof' ? riders : hearing) });
+  // Last, so that the luck of all the others stays as it was.
+  const mountain = makeWorld().put('skarn');
+  const beside: Hearing = { luck, state: { ...state, fighters: [...state.fighters, { ...mountain, id: 900 }] } };
+  const his = { ...at, x: 300 };
+  for (const [name, event] of Object.entries({
+    comes: { ...all.enemyEntered, def: 'skarn', from: 'above' }, shouts: { ...all.roared, who: 900 }, 'gives way': { ...all.partBroken, who: 900 }, 'comes down': { ...all.partCame, who: 900 },
+    turns: { ...all.bossPhase, who: 900 }, falls: { ...all.died, who: 900, def: 'skarn' },
+  } satisfies Record<string, GameEvent>)) list.push({ name: `skarn ${name}`, sound: soundOf({ ...event, at: his } as GameEvent, beside) });
+  for (const patch of ['skarn.fire', 'skarn.line', 'skarn.shock', 'skarn.tail', 'blaze']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  list.push({ name: 'landed, skarn', sound: (SIGHTS.landed as (s: Sight, h: Hearing) => Sound | null)({ ...seen, who: 900, type: 'landed', heavy: true, knocked: false }, beside) });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

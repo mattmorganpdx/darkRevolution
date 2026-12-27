@@ -16,6 +16,7 @@ import { calls, ride } from './ride';
 import { roll } from './roll';
 import { thrown } from './thrown';
 import { shakes, trot } from './trot';
+import { stoop } from './stoop';
 import type { ActionRule } from './types';
 
 const rules: { [K in ActionKind]: ActionRule<K> } = {
@@ -35,6 +36,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   calls,
   trot,
   shakes,
+  stoop,
   drink,
   cast,
   stagger: lasting('stagger'),

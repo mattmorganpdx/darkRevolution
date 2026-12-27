@@ -23,8 +23,10 @@ export function dealHits(world: World): void {
         .filter((f) => f.team !== by.team && isOpen(f) && !action.struck.some((s) => s.id === f.id && s.blow === blow))
         .flatMap((f) => {
           const places = hurtBoxes(f).filter((each) => overlap(box, each.box));
-          // One blow hits one place of a fighter, the one nearest to whoever strikes.
-          return places.length ? [{ f, part: places.length > 1 ? nearest(places, by.x) : places[0].part }] : [];
+          // One blow hits one place of a fighter: one that can be hurt before one that cannot, and the nearest of those.
+          const soft = places.filter(({ part }) => !isWarded(f, part));
+          const from = soft.length ? soft : places;
+          return from.length ? [{ f, part: from.length > 1 ? nearest(from, by.x) : from[0].part }] : [];
         })
         // The nearest first, but a bone pile never takes a blow meant for somebody standing, nor one whom nothing hurts a blow meant for one it does.
         .sort((a, b) => Number(a.f.warded && !a.f.parts.length) - Number(b.f.warded && !b.f.parts.length) || Number(a.f.action.kind === 'pile') - Number(b.f.action.kind === 'pile') || Math.abs(a.f.x - by.x) - Math.abs(b.f.x - by.x));
@@ -37,6 +39,9 @@ export function dealHits(world: World): void {
   }
   for (const blow of blows) deal(world, blow);
 }
+
+/** Whether this part of it, and not all of it, is one that nothing can hurt now. */
+const isWarded = (f: Fighter, part: string | null): boolean => !!f.parts.find((p) => p.id === part)?.warded;
 
 const middleOf = (f: Fighter, part: string): number => f.x + f.facing * f.parts.find((p) => p.id === part)!.x;
 
@@ -56,8 +61,8 @@ export function deal(world: World, blow: Blow): boolean {
   const { whom, def, by, dir } = blow;
   if (!isOpen(whom)) return false;
   const part = ownPart(blow);
-  if (part) hitPart(world, blow, part);
-  else if (whom.warded) world.emit({ type: 'turned', who: by?.id ?? null, whom: whom.id, attack: def.id, at: placeOf(blow), dir });
+  if (part && !part.warded) hitPart(world, blow, part);
+  else if (whom.warded || part?.warded) world.emit({ type: 'turned', who: by?.id ?? null, whom: whom.id, attack: def.id, at: placeOf(blow), dir });
   else if (!ruleFor(whom.action).struck?.(world, whom, whom.action, blow)) land(world, blow);
   return true;
 }
@@ -136,7 +141,12 @@ function land(world: World, blow: Blow): void {
   emit(hitOf(blow, { fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow) }));
 
   if (takeHarm(world, blow, harm)) return;
-  if (def.burns) whom.burn = { ...def.burns, by: by?.id ?? null };
+  if (def.burns) {
+    // One who burns already goes on at the same beat, or quick blows would put off the next of it for ever.
+    const { every, steps } = def.burns;
+    const beat = whom.burn && whom.burn.every === every ? whom.burn.steps % every : 0;
+    whom.burn = { ...def.burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
+  }
   if (!breaks) return;
   push(blow);
   if (falls) {

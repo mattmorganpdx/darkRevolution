@@ -1,18 +1,18 @@
 import { fighters } from '../../data/fighters';
-import { ENTRANCE } from '../../data/crowd';
+import { DESCENT, ENTRANCE } from '../../data/crowd';
 import { THRONE } from '../../data/fighters/marrow-king';
 import { ROAD } from '../../data/tuning';
 import { idle, isAlive } from '../fighter';
 import { partOf, placeOfPart } from '../parts';
 import { layPatch } from '../patches';
-import { shout } from '../roar';
+import { shout, throwBack } from '../roar';
 import type { Action, Fighter, World } from '../types';
 import type { ActionRule } from './types';
 
-/** On his way out of a gate or riding in, and not yet planted before the players; or waking on his seat, and not yet awake. */
+/** On his way out of a gate, down from above or riding in, and not yet planted before the players; or waking on his seat, and not yet awake. */
 export const isComing = ({ action, memory }: Pick<Fighter, 'action' | 'memory'>): boolean =>
   memory.comes > 0 ||
-  (action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'seat' && action.step < THRONE.shouts)));
+  (action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'above' && action.step < DESCENT.shouts) || (action.from === 'seat' && action.step < THRONE.shouts)));
 
 type Enter = Extract<Action, { kind: 'enter' }>;
 
@@ -38,6 +38,19 @@ function wake(world: World, f: Fighter, action: Enter): void {
   if (came(THRONE.snaps)) world.emit({ type: 'partBroken', who: f.id, part: THRONE.old, at: placeOfPart(f, partOf(f, THRONE.old)) });
   if (came(THRONE.shouts)) shout(world, f);
   if (action.step >= action.length) idle(f);
+}
+
+/** Down from above: each foot throws whoever stands under it clear, and then he shouts. */
+function comeDown(world: World, f: Fighter, action: Enter): void {
+  const now = hurried(world, f, action);
+  const { step, length } = action;
+  const { far, near, clears, throws, shouts } = DESCENT;
+  for (const [at, id] of [[far, 'far-foot'], [near, 'near-foot']] as const) {
+    const foot = f.parts.find((p) => p.id === id);
+    if (foot && now(at)) throwBack(world.state, f, { x: f.x + f.facing * foot.x, z: f.z + foot.z }, clears, throws);
+  }
+  if (now(shouts) && fighters.get(f.def).roar) shout(world, f);
+  if (step >= length) idle(f);
 }
 
 /** Out of a gate behind the road: waits while it opens, walks out, plants itself and shouts. A player who holds Roll has it over with. */
@@ -66,6 +79,7 @@ export const enter: ActionRule<'enter'> = {
   step(world, f, action) {
     if (action.from === 'gate') return comeOut(world, f, action);
     if (action.from === 'seat') return wake(world, f, action);
+    if (action.from === 'above') return comeDown(world, f, action);
     const { from, step, length } = action;
     f.vx = from === 'left' || from === 'right' ? f.facing * fighters.get(f.def).speed.along : 0;
     f.vz = 0;

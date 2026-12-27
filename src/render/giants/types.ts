@@ -1,12 +1,18 @@
 import type { FighterDef } from '../../data/types';
 import type { Fighter } from '../../sim/types';
-import type { Ctx } from '../types';
+import type { Camera, Ctx } from '../types';
 
 /** What a giant is drawn from. */
 export interface GiantLook {
   ctx: Ctx;
   fighter: Fighter;
   def: FighterDef;
+  /** The players' elves who stand, for one that would hide them. */
+  elves: readonly Fighter[];
+  /** Stage id. */
+  stage: string;
+  /** The left edge of the picture on the road, and its shake: for what is drawn by the road and not by a part. */
+  camera: Camera;
   /** Frames drawn so far. */
   time: number;
   lessFlashing: boolean;

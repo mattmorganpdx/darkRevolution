@@ -1,16 +1,36 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runStage } from '../bots/run';
+import { attacks } from '../data/attacks';
 import { fighters } from '../data/fighters';
+import type { AttackDef, FighterDef } from '../data/types';
 import { bossOf } from '../ui/readout';
 import { hurtBoxes, joinPlayer, pointsOn } from '.';
 import { bringPart, partOf, takePart } from './parts';
 import { worldOf } from './create';
 import { makeWorld, type TestWorld } from './test-kit';
 
+/** A giant with no rules but those of its table, for what any boss made of parts can count on. */
+const foot = { size: { width: 46, height: 40, depth: 22 }, y: 0, health: 160, brings: { part: 'head', steps: 300 } };
+const BLOW: AttackDef = {
+  id: 'giant.blow', pose: 'giant.blow', steps: 100, windup: 50, cancelFrom: 100, harm: 20, kind: 'crush', poiseHarm: 30, knockback: 40, knocksDown: true, hold: 7, through: true, stamina: 0, moves: [],
+  spans: [{ from: 50, to: 55, part: 'near-foot', box: { x0: -30, x1: 30, y0: 0, y1: 30, z: 16 } }], makes: [{ at: 50, patch: 'shock', x: 0, part: 'near-foot' }],
+};
+const GIANT: FighterDef = {
+  id: 'giant', name: 'Giant', health: 700, speed: { along: 0, across: 0 }, poise: 120, steady: true, size: { width: 60, height: 400, depth: 20 }, takes: {}, bodiless: true,
+  parts: [{ ...foot, id: 'near-foot', x: 50, z: -14 }, { ...foot, id: 'far-foot', x: -50, z: 16 }, { id: 'head', x: 90, y: 0, z: 0, size: { width: 90, height: 70, depth: 40 }, away: true }],
+  bars: { poise: ['near-foot', 'far-foot'] }, attacks: [BLOW], weapons: [], mind: 'plain', waits: { ring: 60, rest: 120 }, rig: 'skarn', boss: true, sparks: 100,
+};
+beforeEach(() => {
+  const [{ get: fighter }, { get: attack }] = [fighters, attacks];
+  vi.spyOn(fighters, 'get').mockImplementation((id) => (id === 'giant' ? GIANT : fighter(id)));
+  vi.spyOn(attacks, 'get').mockImplementation((id) => (id === BLOW.id ? BLOW : attack(id)));
+});
+afterEach(() => vi.restoreAllMocks());
+
 /** The giant with his near foot in front of the elf's sword. */
 const giant = (setup: Parameters<typeof makeWorld>[0] = {}) => {
   const w = makeWorld(setup);
-  const f = w.put('skarn', { ahead: 90, beside: 14, mind: null });
+  const f = w.put('giant', { ahead: 90, beside: 14, mind: null });
   return { w, f };
 };
 const cut = (w: TestWorld) => w.press({ light: true }).run(40);
@@ -40,7 +60,7 @@ describe('a boss made of parts', () => {
     cut(w);
     expect(w.all('hit').at(-1)).toMatchObject({ part: 'head' });
     expect(f.health).toBeLessThan(f.maxHealth);
-    w.run(fighters.get('skarn').parts![0].brings!.steps);
+    w.run(fighters.get('giant').parts![0].brings!.steps);
     expect(f.parts.map((p) => p.there)).toEqual([true, true, false]);
     expect(partOf(f, 'near-foot').health).toBe(partOf(f, 'near-foot').maxHealth);
   });
@@ -50,7 +70,7 @@ describe('a boss made of parts', () => {
     Object.assign(partOf(f, 'near-foot'), { x: 90, z: -14 });
     Object.assign(f, { mind: 'plain', turn: { mine: true, left: 200 } });
     w.elf().maxHealth = w.elf().health = 1e6;
-    expect(w.until('hit').attack).toMatch(/skarn.blow|shock/);
+    expect(w.until('hit').attack).toMatch(/giant.blow|shock/);
   });
 
   it('shows in the bars what its definition says', () => {

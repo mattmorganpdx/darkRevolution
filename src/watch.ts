@@ -1,8 +1,9 @@
 // What can be seen in the state from one look to the next but no event says: a weapon coming round, a foot on the
 // ground. The picture and the sound each have a watch of their own, and read nothing else of a fighter's timing.
 import { sizeOf, slamOf } from './data/blows';
-import { ENTRANCE, PILES } from './data/crowd';
+import { DESCENT, ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
+import { stages } from './data/stages';
 import { attackOf } from './sim';
 import type { AttackDef } from './data/types';
 import type { Action, Fighter, Point, Side, SimState, Team } from './sim/types';
@@ -22,6 +23,9 @@ export type Sight =
   | (Seen & { type: 'hoof'; hard: boolean })
   /** Came down: knocked off its feet, off a wall, or felled. */
   | (Seen & { type: 'landed'; heavy: boolean; knocked: boolean })
+  /** One who has fallen for good, and whose mouth is the way on, still breathes; and his heart beats. `near` is how close the players are to it, 0 to 1. */
+  | (Seen & { type: 'breath'; near: number })
+  | (Seen & { type: 'heart'; near: number })
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
   | (Seen & { type: 'stirred'; near: number });
 
@@ -29,6 +33,10 @@ export type Sight =
 const LEAD = 3;
 /** A pile stirs for this long before it rises, every so many steps. */
 export const STIRS = { from: 70, every: 9 };
+/** Steps from breath to breath, and from beat to beat, of a giant who lies there. The picture's heart keeps the same time. */
+export const LIES = { breath: 230, heart: 84 };
+/** From this far off his heart can be heard. */
+const HEARS = 420;
 /** Steps to a footfall of one who walks out of a gate. */
 const GATE_STRIDE = 29;
 /** From this height on, a body shakes the ground. */
@@ -65,11 +73,23 @@ export function createWatch(): Watch {
         const was = last.get(f.id);
         // Seen for the first time, it did whatever it is doing before.
         if (was) see(f, was, is, attack?.def ?? null, sights);
+        if (was && action.kind === 'dead' && action.step > action.length && fighters.get(f.def).falls?.stays) lie(state, f, was, sights);
       }
       last = now;
       return sights;
     },
   };
+}
+
+function lie(state: SimState, f: Fighter, was: Last, sights: Sight[]): void {
+  const { step } = f.action;
+  const exit = stages.get(state.stage.id).exit?.x ?? f.x;
+  const elves = state.fighters.filter((e) => e.team !== f.team);
+  const near = Math.max(0, Math.min(1, 1 - (exit - Math.max(...elves.map((e) => e.x), -1e9)) / HEARS));
+  const one = { who: f.id, team: f.team, at: { x: exit, y: 60, z: f.z }, near };
+  const passed = (every: number) => Math.floor(step / every) > Math.floor(was.step / every);
+  if (passed(LIES.breath)) sights.push({ ...one, type: 'breath' });
+  if (near > 0 && passed(LIES.heart)) sights.push({ ...one, type: 'heart' });
 }
 
 function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: Sight[]): void {
@@ -88,7 +108,9 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
     for (const [blow, at] of blows) {
       if (passed(Math.max(0, at - LEAD))) sights.push({ ...one, type: 'swing', attack, weapon: f.weapon, size: sizeOf(attack), dir: f.facing });
       const slam = passed(at) ? slamOf(attack, blow) : null;
-      if (slam) sights.push({ ...one, type: 'slam', size: slam.size, dir: f.facing, at: { x: f.x + f.facing * slam.ahead, y: 0, z: f.z } });
+      // A giant's foot strikes where the foot is.
+      const part = f.parts.find((p) => p.id === attack.spans.find((s) => (s.blow ?? 0) === blow)?.part);
+      if (slam) sights.push({ ...one, type: 'slam', size: slam.size, dir: f.facing, at: { x: f.x + f.facing * (slam.ahead + (part?.x ?? 0)), y: 0, z: f.z + (part?.z ?? 0) } });
     }
   }
   if (action.kind === 'move' || (action.kind === 'enter' && (action.from === 'left' || action.from === 'right'))) {
@@ -106,6 +128,12 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
   if (action.kind === 'enter' && action.from === 'gate') {
     const steps = (step: number) => Math.floor(Math.min(ENTRANCE.walks, Math.max(0, step - ENTRANCE.opens)) / GATE_STRIDE);
     if (steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
+  }
+  if (action.kind === 'enter' && action.from === 'above') {
+    for (const [at, id] of [[DESCENT.far, 'far-foot'], [DESCENT.near, 'near-foot']] as const) {
+      const foot = f.parts.find((p) => p.id === id);
+      if (foot && before < at && is.step >= at) sights.push({ ...one, type: 'landed', heavy, knocked: false, at: { x: f.x + f.facing * foot.x, y: 0, z: f.z + foot.z } });
+    }
   }
   if (action.kind === 'dead') for (const at of def.falls?.lands ?? []) if (before < at && is.step >= at) sights.push({ ...one, type: 'landed', heavy, knocked: false });
   if (was.y > 0 && is.y === 0) sights.push({ ...one, type: 'landed', heavy, knocked: action.kind !== 'enter' });

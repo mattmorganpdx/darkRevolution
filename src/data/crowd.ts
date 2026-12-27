@@ -43,6 +43,26 @@ export const ENTRANCE = {
   hurry: 6,
 };
 
+/**
+ * How a boss comes down from above the screen, who is too large to be seen whole. In steps from the first. It shows what
+ * he is and how he is hurt: his fire burns the sand to a spike of glass, he treads on it, and his head comes down.
+ */
+export const DESCENT = {
+  /** Fire falls where his near foot will, and leaves the spike. */
+  fire: 34,
+  /** The far foot comes down, and then the near one, on the spike. */
+  far: 74,
+  near: 132,
+  /** Whoever stands this near to a foot is thrown clear of it, without harm, so many pixels. */
+  clears: 62,
+  throws: 60,
+  /** The head is down, and shouts; it goes up again; and he is ready. */
+  bows: 176,
+  shouts: 190,
+  rises: 240,
+  steps: 280,
+};
+
 export const BOSS = {
   /** Health for each player after the first, as a share of its own. */
   perPlayer: 0.8,

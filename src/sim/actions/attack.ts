@@ -2,6 +2,7 @@ import { fighters } from '../../data/fighters';
 import { things } from '../../data/things';
 import type { AttackDef } from '../../data/types';
 import { attackOf } from '../attack-clock';
+import { hurtBox, hurtBoxes } from '../boxes';
 import { boxOfThing } from '../rocks';
 import { roadFor } from '../bounds';
 import { zAt } from '../ways';
@@ -14,9 +15,12 @@ function room({ state }: World, f: Fighter): number {
   const { width, depth } = fighters.get(f.def).size;
   const gaps = state.fighters.flatMap((other) => {
     if (other.team === f.team || !isAlive(other)) return [];
-    const { size } = fighters.get(other.def);
-    const ahead = (other.x - f.x) * f.facing;
-    return ahead > 0 && Math.abs(other.z - f.z) < (depth + size.depth) / 2 ? [ahead - (width + size.width) / 2] : [];
+    // One who is nothing but parts takes up no more room than they do.
+    const boxes = fighters.get(other.def).bodiless ? hurtBoxes(other).map((p) => p.box) : [hurtBox(other)];
+    return boxes.flatMap(({ x0, x1, z0, z1 }) => {
+      const ahead = ((x0 + x1) / 2 - f.x) * f.facing;
+      return ahead > 0 && Math.abs((z0 + z1) / 2 - f.z) < (depth + z1 - z0) / 2 ? [ahead - (width + x1 - x0) / 2] : [];
+    });
   });
   return Math.max(0, Math.min(...gaps));
 }

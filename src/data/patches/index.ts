@@ -4,6 +4,8 @@ import type { PatchDef } from '../types';
 /** For ground that only burns: it never interrupts, pushes or stops the clock. */
 const burning = { kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: false, hold: 0 } as const;
 
+const line = { look: 'breath', shape: { is: 'strip', width: 16, depth: 21 }, warns: 48, lives: 175, harm: 50, kind: 'fire', poiseHarm: 20, knockback: 24, knocksDown: true, hold: 4, harms: 'players', passes: true } as const;
+
 export const patches = registry<PatchDef>('patch', [
   // What a gob of red fire leaves.
   { ...burning, id: 'embers', look: 'flames', shape: { is: 'spot', radius: 16 }, warns: 8, lives: 170, every: 30, harm: 4, harms: 'players' },
@@ -28,4 +30,13 @@ export const patches = registry<PatchDef>('patch', [
   // The heart burns: both ends of the room for the rest of the fight, and drops of it from above.
   { ...burning, id: 'heartfire', look: 'grate', shape: { is: 'strip', width: 80, depth: 128 }, warns: 90, lives: 60 * 60 * 10, every: 28, harm: 10, harms: 'players' },
   { id: 'heart-drop', look: 'pillar', shape: { is: 'spot', radius: 20 }, warns: 58, lives: 14, harm: 14, kind: 'fire', poiseHarm: 10, knockback: 14, knocksDown: false, hold: 3, harms: 'players' },
+  // What a weapon with Skyfire throws.
+  { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 14, kind: 'fire', poiseHarm: 12, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
+  // Skarn's. His pillar is the road's own, called down by somebody. The line is two of three thirds, side by side.
+  { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 20, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
+  { ...line, id: 'skarn.line', moves: 3 },
+  { ...line, id: 'skarn.line-back', moves: -3 },
+  { id: 'skarn.shock', look: 'shock', shape: { is: 'ring', radius: 44, thick: 9 }, warns: 0, lives: 28, grows: 3.4, harm: 32, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players', passes: true },
+  // His tail, all along the road at once and gone.
+  { id: 'skarn.tail', look: 'tail', shape: { is: 'strip', width: 34, depth: 128 }, warns: 24, lives: 90, moves: 6.5, harm: 48, kind: 'crush', poiseHarm: 40, knockback: 50, knocksDown: true, hold: 6, harms: 'players', passes: true },
 ]);

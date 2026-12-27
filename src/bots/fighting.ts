@@ -5,10 +5,10 @@ import { fighters } from '../data/fighters';
 import { patches } from '../data/patches';
 import { gifts } from '../data/gifts';
 import { weapons } from '../data/weapons';
-import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
+import { attackOf, doneAt, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
-import { reachesIn, staysOut, wayOut } from './dangers';
+import { isWall, keepOut, reachesIn, staysOut, wayOut } from './dangers';
 import { bait, type Baiting } from './baiting';
 import { aimAt, canHurt, errand, foesOf } from './errands';
 import type { Bot } from './types';
@@ -43,11 +43,14 @@ export function blowIn(foe: Fighter, me: Fighter): number | null {
   const now = attackOf(foe);
   // A charge along a line is not met by waiting for it: `baiting.ts`.
   if (!now || (foe.action.kind === 'attack' && foe.action.way)) return null;
-  for (const { from, to, box } of now.def.spans) {
+  for (const { from, to, box, part } of now.def.spans) {
     if (now.at >= to) continue;
     // It may still move forward before then.
     const ahead = now.def.moves.reduce((sum, m) => sum + Math.max(0, Math.min(m.to, to) - Math.max(m.from, now.at)) * m.speed, 0);
-    if (!overlap(placeBox(foe, { ...box, x1: box.x1 + Math.max(0, ahead) + 6, z: box.z + 3 }), hurtBox(me))) continue;
+    // A giant's foot comes down where its shadow is.
+    const place = foe.parts.find((p) => p.id === part);
+    const at = place ? { x: foe.x + foe.facing * place.x, y: 0, z: foe.z + place.z, facing: foe.facing } : foe;
+    if (!overlap(placeBox(at, { ...box, x1: box.x1 + Math.max(0, ahead) + 6, z: box.z + 3 }), hurtBox(me))) continue;
     const { step, windup } = foe.action as Extract<Fighter['action'], { kind: 'attack' }>;
     return Math.max(0, windup + (from - now.def.windup) - step);
   }
@@ -72,9 +75,9 @@ function ringIn(foe: Fighter, me: Fighter): number | null {
 /** Whether a bot that `misses` some takes no notice of this attack. By when it began: a bot has no memory to keep a roll of the dice in. */
 function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
   if (!misses || foe.action.kind !== 'attack') return false;
-  const began = Math.floor((state.step - foe.action.step) / 64);
-  return ((((began * 73 + foe.id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
+  return slips(state.step - foe.action.step, foe.id, misses);
 }
+const slips = (began: number, id: number, misses: number) => ((((Math.floor(began / 64) * 73 + id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
 
 /** With a gift for the first blow out of a roll he rolls in to strike when nobody is about to: from so far out of reach, if he has this much stamina. */
 const ROLLS_IN = { from: 20, to: 110, stamina: 75 };
@@ -92,6 +95,8 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
 
   const foes = foesOf(state);
   if (!foes.length) return errand(state, player);
+  // A giant with its head down does nothing for a while: time to raise a friend.
+  if (state.players.some((p) => p.fallen) && foes.every((f) => f.action.kind === 'stoop')) return errand(state, player);
   const far = (f: Fighter) => {
     const at = aimAt(me, f);
     return Math.abs(at.x - me.x) + 2 * Math.abs(at.z - me.z);
@@ -103,10 +108,12 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
   const towards: Axis = dx < 0 ? -1 : 1;
   const soonest = Math.min(...foes.map((f) => (goesUnseen(state, f, misses) ? null : blowIn(f, me)) ?? Infinity));
 
+  // What falls or burns goes unseen as often as a blow does, but not half a room on fire.
+  const seen = misses ? { ...state, patches: state.patches.filter((p) => isWall(p) || !slips(state.step - p.step, p.id, misses)) } : state;
   if (rolls && (state.missiles.length || state.patches.length)) {
-    const coming = reachesIn(state, me, LATE);
+    const coming = reachesIn(seen, me, LATE);
     if (coming && soonest > LATE) return { ...press('roll'), moveX: coming.from };
-    const out = wayOut(state, me);
+    const out = wayOut(seen, me);
     if (out) return { ...NO_INPUT, ...out, roll: !!out.roll && !slot.last.roll };
   }
   const led = rolls ? bait(state, player, baits, seed) : null;
@@ -135,14 +142,17 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
   }
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) {
-    const walk = { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : (0 as Axis), moveZ };
-    return rolls ? staysOut(state, me, walk) : walk;
+    const go = { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ } satisfies InputFrame;
+    return rolls ? staysOut(state, me, keepOut(seen, me, go)) : go;
   }
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
   const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
   if (rolls && !impatient && !hasTime(soonest, me)) return out;
   const turn = me.facing === towards ? 0 : towards;
   const { action: theirs } = foe;
-  const open = theirs.kind === 'stagger' && theirs.length - theirs.step > weapon.heavy.windup;
+  // A giant never kneels: its head lies there for as long, and a foot that has just come down stands still for a while.
+  const done = foe.parts.length ? attackOf(foe) : null;
+  const left = theirs.kind === 'stagger' || theirs.kind === 'stoop' ? theirs.length - theirs.step : done && done.at >= doneAt(done.def) && soonest === Infinity && !state.patches.length ? done.def.steps - done.at : 0;
+  const open = left > weapon.heavy.windup;
   return { ...press(heavies && open && me.stamina > weapon.heavy.stamina + 25 ? 'heavy' : 'light'), moveX: turn };
 };

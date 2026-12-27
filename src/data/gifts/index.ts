@@ -3,12 +3,13 @@ import type { Action } from '../../sim/types';
 import type { GiftDef } from '../types';
 import { crown } from './crown';
 import { charge } from './charge';
+import { skyfire } from './skyfire';
 import { toll } from './toll';
 
 /** Gifts by weapon id: what a player's weapons hold, oldest first. */
 export type Gifts = Record<string, string[]>;
 
-export const gifts = registry<GiftDef>('gift', [toll, charge, crown]);
+export const gifts = registry<GiftDef>('gift', [toll, charge, skyfire, crown]);
 
 /** The gift a boss leaves, if he has one yet. */
 export const giftFrom = (boss: string | undefined): GiftDef | undefined => gifts.all.find((g) => g.from === boss);

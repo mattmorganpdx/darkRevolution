@@ -114,6 +114,10 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         spray(e.at, 1, { kind: 'spark', count: 24, speed: [1.5, 4.5], up: 90, spread: 80, life: [14, 34] });
         puff(e.at, 12, 2, [2.5, 5]);
         break;
+      case 'partCame':
+        puff({ ...e.at, y: 0 }, 34, 4, [3, 6.5]);
+        for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: 18, speed: [1.5, 4.5], up: 55, spread: 30, life: [26, 56], size: [1.4, 3.6], wide: 40 });
+        break;
       case 'died':
         if (madeOf(e.who) === 'bone') bones({ ...e.at, y: e.at.y + 24 }, e.dir, e.kind === 'crush' ? 20 : 12, e.kind === 'crush' ? 4 : 3);
         else puff(e.at, 10, 1.6, [2.5, 4.5]);

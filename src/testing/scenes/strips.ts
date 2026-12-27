@@ -9,8 +9,10 @@ import { createRenderer } from '../../render/renderer';
 import type { Ctx } from '../../render/types';
 import { arrive, step } from '../../sim';
 import { worldOf } from '../../sim/create';
-import type { SimEvent } from '../../sim/types';
-import type { TestWorld } from '../../sim/test-kit';
+import type { Fighter, SimEvent } from '../../sim/types';
+import { DESCENT } from '../../data/crowd';
+import { beginAttack } from '../../sim/fighter';
+import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import { at } from './cinder';
 import { atSeat, floored, seated } from './king';
 import type { Scene } from './types';
@@ -46,7 +48,41 @@ function meet(foes: Array<[def: string, ahead: number, beside: number, health?: 
   return w;
 }
 
+/** Under Skarn, past his entrance, he doing nothing but what he is told. */
+function beneath(does: (w: TestWorld, skarn: Fighter) => void): TestWorld {
+  const w = makeWorld({ stage: 'mountain-arena', beacon: 'smoke' });
+  w.state.stage.scroll = 410;
+  w.elf().x = 560;
+  w.run(DESCENT.steps + 2);
+  const f = w.state.fighters.find((each) => each.def === 'skarn')!;
+  Object.assign(f, { mind: null, target: w.elf().id, action: { kind: 'idle', step: 0 } });
+  f.parts[0].there = true;
+  Object.assign(w.elf(), { x: 612, z: 20, vx: 0, action: { kind: 'idle', step: 0 }, health: 1e4 });
+  does(w, f);
+  return w;
+}
+const attacks = (id: string) => (w: TestWorld, f: Fighter) => {
+  w.elf().x = 540;
+  beginAttack(worldOf(w.state, w.events), f, id, 'own');
+};
+
 const STRIPS: Strip[] = [
+  { id: 'strip-skarn-comes', make: () => {
+    const w = makeWorld({ stage: 'mountain-arena', beacon: 'smoke' });
+    w.state.stage.scroll = 410;
+    w.elf().x = 530;
+    return w;
+  }, play: () => ({}), from: is('enemyEntered'), frames: [36, 80, 118, 134, 172, 200], grid: [2, 3] },
+  { id: 'strip-skarn-stamp', make: () => beneath(attacks('skarn.stamp-near')), play: () => ({}), from: () => true, frames: [8, 16, 50, 68, 72, 84], grid: [2, 3] },
+  { id: 'strip-skarn-sweep', make: () => beneath(attacks('skarn.sweep')), play: () => ({}), from: () => true, frames: [12, 40, 66, 84, 98, 120], grid: [2, 3] },
+  { id: 'strip-skarn-line', make: () => beneath(attacks('skarn.line-1')), play: () => ({}), from: () => true, frames: [30, 70, 96, 130, 170, 200], grid: [2, 3] },
+  { id: 'strip-skarn-stoops', make: () => beneath((_, f) => void (f.parts[0].health = 1)), play: press('light'), from: is('partBroken'), frames: [0, 20, 40, 47, 120, 470], grid: [2, 3] },
+  { id: 'strip-skarn-falls', make: () => beneath((_, f) => Object.assign(f, { health: 1, burn: { harm: 5, every: 1, steps: 3, by: null } })), play: () => ({}), from: is('died'), frames: [20, 70, 120, 146, 170, 280], grid: [2, 3] },
+  { id: 'strip-skyfire', make: () => {
+    const w = meet([['blade', 96, 0, 200], ['knifer', 150, 4, 100]], 'twinhead');
+    w.state.players[0].gifts = { twinhead: ['skyfire'] };
+    return w;
+  }, play: press('heavy'), from: is('patchLaid'), frames: [0, 5, 10, 16, 24, 34], grid: [2, 3] },
   { id: 'strip-sword', make: () => meet([['blade', 32, 0, 200]]), play: press('light'), from: is('hit'), frames: [0, 1, 2, 3, 5, 7, 9, 12, 16], grid: [3, 3] },
   { id: 'strip-hammer', make: () => meet([['blade', 34, 0, 60], ['knifer', 60, 10]], 'twinhead'), play: press('heavy'), from: is('hit'), frames: [0, 3, 8, 14, 18, 22, 28, 36, 46], grid: [3, 3] },
   { id: 'strip-spear', make: () => meet([['blade', 40, 0, 200], ['knifer', 62, 2]], 'spear'), play: press('light'), from: is('hit'), frames: [0, 1, 2, 4, 6, 8, 11, 14, 18], grid: [3, 3] },

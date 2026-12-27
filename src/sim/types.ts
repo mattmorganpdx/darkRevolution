@@ -84,6 +84,8 @@ export type Action =
   | ({ kind: 'trot'; line: Way['line']; pace: number } & Timed)
   /** A horse shaking off the Marrow. */
   | ({ kind: 'shakes' } & Lasting)
+  /** A giant whose foot has given way: its head comes down, lies there and goes up again. See `src/sim/systems/skarn.ts`. */
+  | ({ kind: 'stoop' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
@@ -100,6 +102,8 @@ export interface PartState {
   /** Null if a hit on it is a hit on the fighter. */
   health: number | null;
   maxHealth: number;
+  /** Nothing hurts it now: a hit only rings (`turned`). Left out, it can be hurt. */
+  warded?: boolean;
   /** Steps until it goes again, for one that was brought. Null if it stays. */
   left: number | null;
 }

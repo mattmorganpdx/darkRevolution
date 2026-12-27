@@ -1,3 +1,4 @@
+import { fighters } from '../../data/fighters';
 import { FALLS } from '../../data/tuning';
 import { at, elfOf, isAlive } from '../fighter';
 import type { World } from '../types';
@@ -8,7 +9,7 @@ import { dropSparks } from './sparks';
 /** Players who fall, get up, are raised, or go back to the Beacon (GDD §3.5). Enemies who have fallen leave the road. */
 export const falling: System = (world) => {
   const { state, emit } = world;
-  state.fighters = state.fighters.filter((f) => f.team === 'elves' || f.action.kind !== 'dead' || f.action.step < f.action.length);
+  state.fighters = state.fighters.filter((f) => f.team === 'elves' || f.action.kind !== 'dead' || f.action.step < f.action.length || fighters.get(f.def).falls?.stays);
 
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);

@@ -50,9 +50,9 @@ function boss(): SimState {
 }
 
 /** Grusk has just fallen. The second player has a gift from another time. */
-const owed = (players: number): Journey => ({
+const owed = (players: number, gift = 'toll', held: Gifts = {}): Journey => ({
   revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: players > 1,
-  players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', gifts: (i ? { sword: ['toll'] } : {}) as Gifts, given: [], owed: ['toll'] })),
+  players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', gifts: (i ? { sword: ['toll'] } : held) as Gifts, given: [], owed: [gift] })),
 });
 
 export const overlays: Scene[] = [
@@ -99,6 +99,8 @@ export const overlays: Scene[] = [
   }),
   over('hud-gift', 'stage', 1, {}, { gifts: { sword: ['toll'], spear: ['toll'] } }),
   over('gift', 'gift', 1, { travels: owed(1) }),
+  // Late enough for the heavy to have thrown its fire.
+  ...(['sword', 'twinhead', 'spear'] as const).map((weapon, i) => over(`gift-skyfire-${weapon}`, 'gift', 1, { travels: owed(1, 'skyfire', Object.fromEntries(['sword', 'twinhead'].slice(0, i).map((each) => [each, ['skyfire']]))), waits: [102, 146, 114][i] })),
   over('gift-two', 'gift', 2, { travels: owed(2) }),
   over('gift-crown', 'gift', 1, { travels: { ...owed(1), players: owed(1).players.map((p) => ({ ...p, gifts: { sword: ['toll'] }, given: ['toll'], owed: ['crown'] })) } }),
   over('ending-1', 'ending', 1, { waits: 240 }),

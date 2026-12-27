@@ -23,7 +23,8 @@ export function drawShadow(frame: RoadFrame, f: Fighter): void {
   if (isInGate(f)) return;
   const { size, bodiless } = fighters.get(f.def);
   if (!bodiless) return shadowAt(frame, f.x, f.z, size.width);
-  // Only of what is near the ground.
+  // Only of what is near the ground, once it has come down.
+  if (f.action.kind === 'enter') return;
   for (const { part, box } of hurtBoxes(f)) if (part && box.y0 < 60) shadowAt(frame, (box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2, box.x1 - box.x0);
 }
 

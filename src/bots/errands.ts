@@ -2,18 +2,25 @@ import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { stages } from '../data/stages';
 import { FALLS } from '../data/tuning';
 import { fighters } from '../data/fighters';
-import { coldBeaconBy, elfOf, hurtBoxes, isAlive } from '../sim';
+import { coldBeaconBy, elfOf, hurtBoxes, isAlive, partBox, type WorldBox } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 
-/** Whether a blow would do anything to it now. */
-export const canHurt = (f: Fighter): boolean => hurtBoxes(f).some(({ part }) => !f.warded || (part !== null && f.parts.find((p) => p.id === part)?.health != null));
+/** Where a blow would do anything to it now, or will in a moment: a giant's head that is on its way down. */
+const softPlaces = (f: Fighter): WorldBox[] =>
+  f.action.kind === 'stoop' && f.action.step < f.action.length / 2
+    ? f.parts.filter((p) => p.health === null).map((p) => partBox(f, p))
+    : hurtBoxes(f).filter(({ part }) => {
+      const own = f.parts.find((p) => p.id === part);
+      return !own?.warded && (!f.warded || own?.health != null);
+    }).map(({ box }) => box);
+
+export const canHurt = (f: Fighter): boolean => softPlaces(f).length > 0;
 
 /** Where to hit somebody: their body, or the nearest part that can be hurt. */
 export function aimAt(me: Fighter, f: Fighter): { x: number; z: number; width: number } {
   if (!f.parts.length) return { x: f.x, z: f.z, width: fighters.get(f.def).size.width };
-  const places = hurtBoxes(f)
-    .filter(({ part }) => !f.warded || f.parts.find((p) => p.id === part)?.health != null)
-    .map(({ box }) => ({ x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2, width: box.x1 - box.x0 }));
+  const places = softPlaces(f)
+    .map((box) => ({ x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2, width: box.x1 - box.x0 }));
   const far = (p: { x: number; z: number }) => Math.abs(p.x - me.x) + 2 * Math.abs(p.z - me.z);
   return places.length ? places.reduce((a, b) => (far(b) < far(a) ? b : a)) : { x: f.x, z: f.z, width: fighters.get(f.def).size.width };
 }

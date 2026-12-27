@@ -3,6 +3,7 @@ import { attackOf } from './attack-clock';
 import { arrive } from './arrive';
 import { fighterOf, isAlive } from './fighter';
 import { throwMissile } from './missiles';
+import { partOf } from './parts';
 import { layPatch } from './patches';
 import { knitPiles } from './systems/piles';
 import type { Fighter, Side, World } from './types';
@@ -28,13 +29,14 @@ function makeOne(world: World, f: Fighter, what: MakeDef): void {
     come.spawn = `${encounter?.id ?? ''}:${f.def}:${what.calls}`;
     return;
   }
-  const { x, z = 0, aims } = what;
+  const { x, z = 0, aims, part } = what;
   const target = aims ? (fighterOf(world.state, f.target) ?? nearestFoe(world, f)) : undefined;
   if ('missile' in what) {
     const from = { x: f.x + f.facing * x, y: f.y + what.y, z: f.z + z };
     return void throwMissile(world, what.missile, { from, dir: f.facing, to: target, by: f });
   }
-  const from = target ?? f;
+  const of = part === undefined ? undefined : partOf(f, part);
+  const from = target ?? (of ? { x: f.x + f.facing * of.x, z: f.z + of.z } : f);
   layPatch(world, what.patch, { x: from.x + f.facing * x, z: from.z + z, dir: (what.back ? -f.facing : f.facing) as Side, by: f });
 }
 

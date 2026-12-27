@@ -62,15 +62,23 @@ export function scorch(world: World): void {
       p.x += p.dir * (def.moves ?? 0);
       if (def.slides) for (const f of state.fighters) carry(world, p, f, p.dir * def.slides);
       if (def.harm > 0) for (const whom of state.fighters) {
+        // Nobody is burned by what is their own.
+        if (p.by === whom.id) continue;
         if (def.harms !== 'both' && (def.harms === 'players') !== (whom.team === 'elves')) continue;
-        if (!isOpen(whom) || whom.warded || whom.action.kind === 'pile') continue;
+        const rolls = whom.action.kind === 'roll' && !isOpen(whom);
+        if ((!isOpen(whom) && !rolls) || whom.warded || whom.action.kind === 'pile') continue;
         const last = p.struck.find((s) => s.id === whom.id);
         if (last && (def.every === undefined || p.step - last.at < def.every)) continue;
         const place = hurtBoxes(whom).find(({ box }) => box.y0 < LOW && isUnder(p, box));
         if (!place) continue;
+        // Rolled through, one that `passes` is over for them, even if they roll the way it goes.
+        if (rolls) {
+          if (def.passes) p.struck.push({ id: whom.id, at: p.step });
+          continue;
+        }
         if (last) last.at = p.step;
         else p.struck.push({ id: whom.id, at: p.step });
-        deal(world, { by: fighterOf(state, p.by) ?? null, whom, part: place.part, def, weapon: null, box: place.box, dir: def.moves ? p.dir : awayFrom(p.x, whom, p.dir) });
+        deal(world, { by: fighterOf(state, p.by) ?? null, whom, part: place.part, def, weapon: null, box: place.box, dir: def.moves ? ((def.moves > 0 ? p.dir : -p.dir) as Side) : awayFrom(p.x, whom, p.dir) });
       }
     }
     p.step++;

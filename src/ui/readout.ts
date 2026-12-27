@@ -36,9 +36,9 @@ export interface BossReadout {
   health: number;
   poise: number;
 }
-/** What a bar shows of a boss made of parts: how much is left of those it names, all together, while any of them is there. */
+/** What a bar shows of a boss made of parts: how much is left of those it names that can be hurt now, all together, while any of them is there. */
 function partsLeft(boss: Fighter, ids: readonly string[] | undefined): number | null {
-  const named = boss.parts.filter((p) => ids?.includes(p.id));
+  const named = boss.parts.filter((p) => ids?.includes(p.id) && !p.warded);
   if (!named.some((p) => p.there)) return null;
   return share(named.reduce((sum, p) => sum + (p.there ? (p.health ?? 0) : 0), 0), named.reduce((sum, p) => sum + p.maxHealth, 0));
 }
@@ -48,7 +48,10 @@ export function bossOf(state: SimState): BossReadout | null {
   const boss = state.fighters.find((f) => fighters.get(f.def).boss && f.action.kind !== 'dead' && !isComing(f));
   if (!boss) return null;
   const def = fighters.get(boss.def);
-  return { id: boss.id, name: def.name, health: partsLeft(boss, def.bars?.health) ?? share(boss.health, boss.maxHealth), poise: partsLeft(boss, def.bars?.poise) ?? share(boss.poise, def.poise) };
+  // His head is down: the thin bar is how long it will be.
+  const { action } = boss;
+  const bowed = action.kind === 'stoop' ? share(action.length - action.step, action.length) : null;
+  return { id: boss.id, name: def.name, health: partsLeft(boss, def.bars?.health) ?? share(boss.health, boss.maxHealth), poise: bowed ?? partsLeft(boss, def.bars?.poise) ?? share(boss.poise, def.poise) };
 }
 
 /** Sparks lying where the players fell. */

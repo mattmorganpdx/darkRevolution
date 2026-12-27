@@ -4,7 +4,6 @@ import { stages } from '../../data/stages';
 import { layPatch, throwMissile } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { beginAttack } from '../../sim/fighter';
-import { bringPart } from '../../sim/parts';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Fighter } from '../../sim/types';
 import type { Scene } from './types';
@@ -23,10 +22,10 @@ const attack = (w: TestWorld, f: Fighter, id: string) => beginAttack(rules(w), f
 
 /** The elf at the left of the giant, on a screen that stays where it is. */
 function giant(): { w: TestWorld; f: Fighter } {
-  const w = makeWorld({ stage: 'scorched-shore', beacon: 'smoke' });
-  Object.assign(w.state.stage, { scroll: 2520, lit: ['wreck', 'glass', 'smoke'], cleared: ['surf'], hazards: [1e9], locked: true, encounter: { id: 'mountain', wave: 0, step: 999, come: 1, knit: 0 } });
-  Object.assign(w.elf(), { x: 2620, z: 24 });
-  return { w, f: w.put('skarn', { x: 2800, z: 32, mind: null }) };
+  const w = makeWorld({ stage: 'mountain-arena', beacon: 'smoke' });
+  Object.assign(w.state.stage, { scroll: 410, locked: true, encounter: { id: 'mountain', wave: 0, step: 999, come: 1, knit: 0 } });
+  Object.assign(w.elf(), { x: 530, z: 24 });
+  return { w, f: w.put('skarn', { x: 750, z: 32, facing: -1, mind: null }) };
 }
 
 export const ground: Scene[] = [
@@ -82,16 +81,16 @@ export const ground: Scene[] = [
     return w;
   }),
   after('parts', 1, () => giant().w),
-  after('parts-stamp', 60, () => {
+  after('parts-stamp', 72, () => {
     const { w, f } = giant();
-    attack(w, f, 'skarn.blow');
+    attack(w, f, 'skarn.stamp-near');
     return w;
   }),
-  after('parts-head', 20, () => {
+  after('parts-head', 60, () => {
     const { w, f } = giant();
-    Object.assign(f.parts[0], { there: false, health: 0 });
-    bringPart(rules(w), f, 'head', 300);
-    Object.assign(w.elf(), { x: 2640, z: 30 });
+    f.parts[0].health = 1;
+    Object.assign(w.elf(), { x: 640, z: 18 });
+    w.press({ light: true }).until('partBroken');
     return w;
   }),
   // The boss has fallen, and the road goes on to where it ends.

@@ -1,11 +1,15 @@
 import type { InputFrame } from '../../core/types';
 import type { Gifts } from '../../data/gifts';
 import { fighters } from '../../data/fighters';
+import { attacks } from '../../data/attacks';
+import { gifted } from '../../data/gifts/change';
+import { patches } from '../../data/patches';
 import type { GiftDef } from '../../data/types';
 import { VIEW } from '../../data/tuning';
 import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
+import { drawFlame } from '../../render/light';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import type { Action } from '../../sim/types';
@@ -144,6 +148,7 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   if (!done) (held[shows.weapon] ??= []).push(shows.gift.id);
   for (const r of done ? [66, 52, 38] : [48, 36, 24]) halo(ctx, Math.round(middle), y + 92, r, shows.gift.colour);
   drawElf(ctx, Math.round(middle - 20), y + 132, { colour: game.state?.players[player]?.colour ?? player, time, weapon: shows.weapon, gifts: held, action: swinging(shows.weapon, time), scale: 2 });
+  drawThrown(ctx, Math.round(middle - 20), y + 132, held[shows.weapon] ?? [], swinging(shows.weapon, time), time);
   ctx.restore();
   ctx.fillStyle = PALETTE.ash;
   ctx.fillRect(x + 12, y + 136, wide - 24, 1);
@@ -177,6 +182,18 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   }
   ctx.fillStyle = shows.gift.colour;
   ctx.fillRect(x + 6, y + height - 5, Math.round((wide - 12) * clamp01(me.held / HOLDS)), 3);
+}
+
+/** The fire a heavy sends along the ground, if one of the weapon's gifts makes it. */
+function drawThrown(ctx: Ctx, x: number, y: number, held: readonly string[], action: Action, time: number): void {
+  if (action.kind !== 'attack') return;
+  for (const made of gifted(attacks.get(action.attack), { gifts: held, by: action.by }).makes ?? []) {
+    if (!('patch' in made) || action.step < made.at) continue;
+    const { moves = 0, lives, kind } = patches.get(made.patch);
+    const since = action.step - made.at;
+    if (kind !== 'fire' || since > lives) continue;
+    for (const [back, high] of [[44, 14], [24, 26], [0, 42]]) drawFlame(ctx, x + 2 * (made.x + moves * since) - back, y - 2, high * Math.min(1, (lives - since) / 10), time + back, 'blue');
+  }
 }
 
 /** Light behind him, in the gift's colour. */
