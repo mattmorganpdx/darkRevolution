@@ -50,7 +50,7 @@ export const VARN = {
 
 const his = { through: true, stamina: 0, knocksDown: true } as const;
 /** On foot he hits hard, so that a blow not seen coming costs; less so on Squire. */
-const onFoot = { ...his, mild: 0.75 } as const;
+const onFoot = { ...his, mild: 0.8 } as const;
 
 /** Each hits for fewer steps than a roll is safe for. */
 const attacks: AttackDef[] = [
@@ -61,7 +61,7 @@ const attacks: AttackDef[] = [
     steps: 104,
     windup: 46,
     spans: [{ from: 46, to: 53, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 } }],
-    harm: 46,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -77,7 +77,7 @@ const attacks: AttackDef[] = [
     steps: 140,
     windup: 46,
     spans: [{ from: 46, to: 53, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 } }, { from: 86, to: 93, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 }, blow: 1 }],
-    harm: 46,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -92,7 +92,7 @@ const attacks: AttackDef[] = [
     steps: 112,
     windup: 52,
     spans: [{ from: 52, to: 59, box: { x0: -24, x1: 68, y0: 6, y1: 48, z: 20 } }],
-    harm: 41,
+    harm: 38,
     kind: 'cut',
     poiseHarm: 30,
     knockback: 44,
@@ -108,7 +108,7 @@ const attacks: AttackDef[] = [
     steps: 84,
     windup: 38,
     spans: [{ from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 } }],
-    harm: 25,
+    harm: 23,
     kind: 'crush',
     poiseHarm: 20,
     knockback: 26,
@@ -124,10 +124,10 @@ const attacks: AttackDef[] = [
     steps: 146,
     windup: 38,
     spans: [
-      { from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 }, gives: { harm: 25, poiseHarm: 20, knockback: 26 } },
+      { from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 }, gives: { harm: 23, poiseHarm: 20, knockback: 26 } },
       { from: 92, to: 99, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 }, blow: 1 },
     ],
-    harm: 46,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -202,7 +202,7 @@ const run = (id: string, windup: number, x1: number, harm: number): AttackDef =>
   cancelFrom: windup + RUNS + 58,
   pose: `varn-horse.${id}`,
   hold: 8,
-  mild: 0.85,
+  mild: 0.9,
 });
 
 /** His horse. Nothing ever hurts it. It has no wish of its own until he falls. */
@@ -217,7 +217,7 @@ export const horse: FighterDef = {
   size: { width: 72, height: 62, depth: 12 },
   takes: {},
   // With him on its back, the point of the lance goes before it.
-  attacks: [run('charge', 92, 58, 26), run('alone', 84, 46, 20)],
+  attacks: [run('charge', 92, 58, 24), run('alone', 84, 46, 18)],
   weapons: [],
   mind: 'horse',
   rig: 'varn-horse',
