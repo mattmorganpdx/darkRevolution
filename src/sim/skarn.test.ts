@@ -289,7 +289,7 @@ describe('the whole fight, on a first try', () => {
     expect(won).toBeLessThan(0.93);
   });
 
-  it('on Knight mashing never does it, and rolling and swapping does about half the time', { timeout: 240_000 }, () => {
+  it('on Knight mashing never does it, and rolling and ending his cuts with Big does about half the time', { timeout: 240_000 }, () => {
     expect(tries('masher', 'knight').won).toBeLessThan(0.08);
     const { won, seconds } = tries('learner', 'knight');
     expect(won).toBeGreaterThan(0.25);

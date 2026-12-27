@@ -18,7 +18,7 @@ If a press is lost, tell us which keys were down and what keyboard it is. A game
 Say nothing about the keys. Watch, and note:
 
 - Did they read the signs? Which did they skip?
-- Which weapon do they use most? Did they find the swap strike by themselves?
+- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did the spear ever come out when they did not want it?
 - When they are hit, do they know what hit them? Do they roll?
 - Did they drink a Dewflask? Did they use Dawnburst when it was full?
 - Did they ever stand still, not knowing where to go or what to press?
@@ -47,7 +47,7 @@ A desktop browser that pretends to be a phone has played this by touch. It has n
 3. **Spell a name.** Do the letters you touch come?
 4. **Walk in a circle, then straight to the right.** Does the elf go where the thumb goes? Does he drift up or down when you mean straight on?
 5. **Fight without looking at your right thumb.** Which button did you miss, and what did you press instead?
-6. **Touch HIT and slide up and left to SWAP as the blow lands.** Five times. How many were swap strikes? With the Twinhead, wait a little longer: it is slow.
+6. **Touch HIT and slide up and left to BIG.** Five times. Did the Twinhead come out each time, straight from the cut?
 7. **Is your thumb over anything you needed to see?** Most likely an enemy at the right side of the road.
 8. **Drag from the very left edge of the screen.** Does the phone go back a page, or leave the game?
 9. **Tap twice quickly, pinch, and hold still for two seconds.** Nothing should zoom, select or open.

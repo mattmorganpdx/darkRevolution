@@ -24,7 +24,7 @@ export const spear: WeaponDef = {
     {
       ...point, id: 'spear.thrust', pose: 'spear.thrust',
       steps: 36, windup: 4, spans: [{ from: 4, to: 10, box: { ...LINE, x1: 88, z: 7 } }], cancelFrom: 20, moves: [{ from: 1, to: 7, speed: 3 }],
-      harm: 17, poiseHarm: 16, knockback: 30, hold: 6,
+      harm: 17, poiseHarm: 18, knockback: 30, hold: 6,
     },
   ],
   great: ['spear.thrust'],

@@ -15,24 +15,22 @@ You are an elf with a sword, a spear and a Twinhead (an axe on one side, a hamme
 | | Player 1, or alone | Player 2, or alone | Gamepad |
 |---|---|---|---|
 | Move | W A S D | Arrows | Stick or D-pad |
-| Quick hit | F | K | X |
-| Big hit | G | L | Y |
+| Hit (the sword) | F | K | X |
+| Big (the Twinhead) | G | L | Y |
 | Roll | H | ; | A |
-| Next weapon | R | I | RB |
-| Weapon before | Q | U | LB |
 | Dawnburst | T | O | B |
 | Drink | Y | P | LT or RT |
 | Pause | Esc | Esc | Start |
 
-**On a phone or a tablet:** hold it on its side. The left thumb walks: the stick comes to wherever the thumb lands. On the right are HIT, BIG, SWAP, ROLL, POWER and DRINK. For a swap strike, slide from HIT to SWAP. In the menus, touch what you want. On an iPhone, use Share, then *Add to Home Screen*, to play without the browser's bars. A second player needs a gamepad or a keyboard.
+**On a phone or a tablet:** hold it on its side. The left thumb walks: the stick comes to wherever the thumb lands. On the right are HIT, BIG, ROLL, POWER and DRINK. To end your cuts with a big blow, slide from HIT to BIG. In the menus, touch what you want. On an iPhone, use Share, then *Add to Home Screen*, to play without the browser's bars. A second player needs a gamepad or a keyboard.
 
 ![On a phone](docs/screens/phone-notch-hud.png)
 
 Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter and Esc.
 
 - **Two players:** choose 2 PLAYERS on the title, or press Enter on the road to bring in a friend. They can leave from the pause.
-- **Hit, then change weapon in the middle of it:** that is a swap strike, and the best thing you can do.
-- **The sword** is quickest against one or a few Knifers. **The Twinhead's** big hit breaks a guard, and bones it breaks stay down. **The spear** is for Grusk: it reaches him from where his sweep does not reach you.
+- **Quick cuts build, a big blow ends.** Hit, Hit, Hit, Big is the hammer slam: it breaks a guard, and bones it breaks stay down. Big after one or two cuts is the axe sweep, for a crowd. Hit again as it lands, and the sword is back.
+- **Roll, then Hit** is a spear lunge. **Hold Hit** to draw the spear back, and let go for a long thrust through everybody in a line.
 - **A flash and a horn** mean that a blow is coming. Roll.
 - **When Faith is full,** Dawnburst heals you, throws enemies off balance and turns bone piles to dust.
 - **A fallen friend:** stand beside them and hold Dawnburst.

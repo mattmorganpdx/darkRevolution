@@ -49,7 +49,7 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
     expect(learner.seconds).toBeLessThan(120);
   });
 
-  it('on Knight mashing never does it, and rolling and swapping does about half the time', () => {
+  it('on Knight mashing never does it, and rolling and ending his cuts with Big does about half the time', () => {
     expect(tries('masher', 'knight').won).toBe(0);
     const { won, seconds } = tries('learner', 'knight');
     expect(won).toBeGreaterThan(0.25);
