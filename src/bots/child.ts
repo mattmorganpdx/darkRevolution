@@ -1,9 +1,10 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { classes } from '../data/classes';
+import { patches } from '../data/patches';
 import { stages } from '../data/stages';
 import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
-import { burnsUnder, wayOut } from './dangers';
+import { burnsUnder, reachesIn, wayOut } from './dangers';
 import { bait } from './baiting';
 import { chanceOf } from './chance';
 import { aimAt, canHurt, errand, foesOf } from './errands';
@@ -63,6 +64,10 @@ export const child: BotEntry = {
       const out = wayOut(state, me);
       if (out) return { ...NO_INPUT, moveX: out.moveX, moveZ: out.moveZ };
     }
+    // And now and then rolls at a wall of fire, or whatever else comes along the road.
+    const comes = state.patches.filter((p) => patches.get(p.patch).moves && luck(8, p.id) < CHILD.sees);
+    const coming = comes.length ? reachesIn({ ...state, patches: comes }, me, 8) : null;
+    if (coming) return { ...NO_INPUT, roll: press, moveX: coming.from };
     const look = Math.floor(now / CHILD.looks);
     const slot = state.players[player];
     if (slot.faith >= classes.get(slot.cls).meter.full && luck(5, look) < CHILD.power) return { ...NO_INPUT, power: press };

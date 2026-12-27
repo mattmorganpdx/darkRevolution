@@ -1,15 +1,16 @@
 // The elf: long ears, pale hair, a green half-cloak with its hood down, tarnished silver.
 import { fighters } from '../../data/fighters';
+import { gifts } from '../../data/gifts';
 import type { Fighter } from '../../sim/types';
 import type { Vec } from '../pixels';
-import { beside, solve, towards, turned, type Body, type Build, type Held } from './body';
+import { beside, onWeapon, solve, towards, turned, type Body, type Build, type Held } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
 import { CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
 import { ink, shade, type Ink, type Plate } from './plate';
 import { clamp, pose, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
 import type { Look, RigDef } from './types';
-import { paintWeapon, weaponArt } from './weapons';
+import { paintWeapon, weaponArt, type WeaponArt } from './weapons';
 
 const BUILD: Build = { scale: 1, hips: 19.5, thigh: 10, shin: 9.5, torso: 13, neck: 5.6, upper: 7.5, fore: 7.5, drop: 2, apart: 5 };
 
@@ -38,6 +39,8 @@ const BOOT_FAR = ink('#3f2b21', { rim: '#6e5140' });
 const LEATHER = ink('#5c4030', { light: '#7a5842', dark: '#3f2b21', rim: '#8d6a50' });
 const EYE = ink('#173b36');
 const WHITE = ink('#fdf6ea');
+const FIRE = ink('#4fa0ff', { light: '#6fb8ff', dark: '#2f6ad8', rim: '#a8d8ff', lined: false, glows: true });
+const FIRE_HEART = ink('#e4f6ff', { lined: false, glows: true });
 const GEM = ink('#7df0b0');
 const GOLD = ink('#f0c860', { light: '#ffe9a8', dark: '#b88a30', rim: '#fff4cc' });
 const GLASS = ink('#58c8c0', { light: '#a8f0e4', dark: '#2f8a8c', rim: '#e0fff8' });
@@ -128,7 +131,12 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const casting = f.action.kind === 'cast';
   const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 ? 'flash' : 'bright';
   const behind = p.under > 0.5;
-  if (behind) paintWeapon(plate, art, b.weapon, sheen, look.gifts?.[weapon]);
+  const held = look.gifts?.[weapon];
+  const wield = () => {
+    paintWeapon(plate, art, b.weapon, sheen, held);
+    if (held?.some((id) => gifts.get(id).aflame)) paintFlames(plate, art, b.weapon, time);
+  };
+  if (behind) wield();
 
   // The cloak streams behind as he goes, and hangs when he stands.
   const going = f.facing * f.vx;
@@ -152,13 +160,26 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   paintHead(plate, b, clamp(p.trail * 0.7 + going * 16 + wave, -10, 70), lying);
 
   if (f.action.kind === 'drink' && through(f) > 0.12 && through(f) < 0.88) paintFlask(plate, b);
-  if (!behind) paintWeapon(plate, art, b.weapon, sheen, look.gifts?.[weapon]);
+  if (!behind) wield();
   paintArm(plate, b, 'nearArm', SILVER, SKIN, c.tunic);
   // The hood, down about his neck, and the shoulder-plate.
   plate.polygon([chest(-6.6, -2.4), chest(-5.8, 1.6), chest(-2, 2.6), chest(3.4, 1.6), chest(4.6, -1.2), chest(0.5, -3.4)], c.cloak);
   const { root, joint } = b.nearArm;
   plate.limb(root, [root[0] + (joint[0] - root[0]) * 0.3, root[1] + (joint[1] - root[1]) * 0.3], 3.1, 2.6, SILVER);
   plate.bend(null);
+}
+
+/** Small flames all along the striking part of a weapon. They stand up, however it is held. */
+function paintFlames(plate: Plate, art: WeaponArt, held: Held, time: number): void {
+  const [low, high] = art.sweep;
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6;
+    const [x, y] = onWeapon(held, low[0] + (high[0] - low[0]) * t, low[1] + (high[1] - low[1]) * t);
+    const tall = 4.2 + 2.6 * Math.sin(time / 5 + i * 2.1);
+    const lick = Math.sin(time / 7 + i) * 1.4;
+    plate.polygon([[x - 1.9, y - 0.6], [x + lick, y + tall], [x + 1.9, y - 0.6]], FIRE);
+    plate.polygon([[x - 0.9, y - 0.4], [x + lick * 0.6, y + tall * 0.55], [x + 0.9, y - 0.4]], FIRE_HEART);
+  }
 }
 
 function paintCloak(plate: Plate, b: Body, c: Cloth, sway: number, wave: number, lying: boolean): void {

@@ -7,7 +7,7 @@ export { dustPiles, isPile, raiseAllPiles, willRise } from './systems/piles';
 export { holdsRoad, pointsOn } from './systems/encounters';
 export { coldBeaconAhead, coldBeaconBy } from './beacons';
 export { elfOf, fighterOf, isAlive, playerOf } from './fighter';
-export { attackOf, attackStep } from './attack-clock';
+export { attackOf, attackStep, doneAt } from './attack-clock';
 export { hurtBox, hurtBoxes, partBox, strikeBoxes, type WorldBox } from './boxes';
 export { layPatch, livesNow, sizeNow } from './patches';
 export { throwMissile } from './missiles';

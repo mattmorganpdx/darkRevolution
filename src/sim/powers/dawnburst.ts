@@ -13,7 +13,7 @@ const { steps, at, radius, heals, shakes, glow } = DAWNBURST;
 function shake(world: World, f: Fighter): void {
   const { boss, poise } = fighters.get(f.def);
   if (!boss) return stagger(world, f);
-  if (f.action.kind === 'stagger' || f.action.kind === 'roar') return;
+  if (['stagger', 'roar', 'stoop'].includes(f.action.kind)) return;
   f.poise -= poise * shakes;
   f.shaken = POISE.rest;
   if (f.poise <= 0) stagger(world, f);

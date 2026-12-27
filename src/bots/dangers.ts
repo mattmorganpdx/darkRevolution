@@ -2,7 +2,7 @@
 import { fighters } from '../data/fighters';
 import { patches } from '../data/patches';
 import { ROAD, VIEW } from '../data/tuning';
-import type { Axis } from '../core/types';
+import type { Axis, InputFrame } from '../core/types';
 import { hurtBox, livesNow } from '../sim';
 import { overlap, type WorldBox } from '../sim/boxes';
 import { missileBox } from '../sim/missiles';
@@ -14,7 +14,7 @@ import type { Fighter, Patch, SimState } from '../sim/types';
 /** Ground that can harm an elf, and not one that only carries them along or is only for show. */
 const harmsElves = (p: Patch): boolean => patches.get(p.patch).harms !== 'enemies' && patches.get(p.patch).harm > 0 && patches.get(p.patch).lives > 0;
 /** A piece of the road from its near edge to its far one that burns where it lies: it is walked out of, along the road, and never rolled through. */
-const isWall = (p: Patch): boolean => {
+export const isWall = (p: Patch): boolean => {
   const { shape, moves } = patches.get(p.patch);
   return shape.is === 'strip' && shape.depth >= ROAD.depth && !moves && harmsElves(p);
 };
@@ -47,20 +47,44 @@ export function reachesIn(state: SimState, me: Fighter, most: number): { steps: 
   return soonest;
 }
 
-/** The way out of a patch that is under somebody, warning or burning, by the shortest way. Null if they stand well. */
+/** Whether somebody at a place would stand on a round patch, warning or burning. Out of a ring or a wall there is no way but through. */
+function burns(state: SimState, { x, z }: { x: number; z: number }, me: Fighter): boolean {
+  const at = hurtBox({ ...me, x, z });
+  const wide: WorldBox = { ...at, x0: at.x0 - 3, x1: at.x1 + 3 };
+  return state.patches.some((p) => {
+    const { moves, shape } = patches.get(p.patch);
+    return harmsElves(p) && !moves && shape.is === 'spot' && isUnder(p, wide);
+  });
+}
+
+const WAYS = ([-1, 0, 1] as const).flatMap((moveX) => ([-1, 0, 1] as const).map((moveZ) => ({ moveX, moveZ }))).filter((w) => w.moveX || w.moveZ);
+
+/** The way out of what is under somebody: first off a stretch that burns right across, then out of the circles, warning or burning: whichever is out of all of them soonest. Null if they stand well, or there is none. */
 export function wayOut(state: SimState, me: Fighter): { moveX: Axis; moveZ: Axis; roll?: boolean } | null {
+  if (!state.patches.length) return null;
   const wall = outOfWalls(state, me);
   if (wall) return wall;
-  const mine = hurtBox(me);
-  const wide: WorldBox = { ...mine, x0: mine.x0 - 3, x1: mine.x1 + 3 };
-  const under = state.patches.find((p) => {
-    return harmsElves(p) && !patches.get(p.patch).moves && isUnder(p, wide);
-  });
-  if (!under) return null;
-  const { shape } = patches.get(under.patch);
-  // Out of a ring or a wall that is all there is, there is no way but through.
-  if (shape.is !== 'spot') return null;
-  return { moveX: me.x < under.x ? -1 : 1, moveZ: me.z < under.z ? (me.z > 6 ? -1 : 0) : me.z < 58 ? 1 : 0 };
+  if (!burns(state, me, me)) return null;
+  const { along, across } = fighters.get(me.def).speed;
+  const { scroll } = state.stage;
+  for (let steps = 4; steps <= 60; steps += 4) {
+    for (const way of WAYS) {
+      const to = { x: me.x + way.moveX * along * steps, z: me.z + way.moveZ * across * steps };
+      if (to.z < 0 || to.z > ROAD.depth || to.x < scroll + ROAD.margin || to.x > scroll + VIEW.width - ROAD.margin) continue;
+      if (!burns(state, to, me)) return way;
+    }
+  }
+  return null;
+}
+
+/** Stops short of a circle that burns or is about to, where `want` would walk into it. */
+export function keepOut(state: SimState, me: Fighter, want: InputFrame): InputFrame {
+  if (!state.patches.length || (!want.moveX && !want.moveZ) || want.roll) return want;
+  const steps = 6;
+  const { along, across } = fighters.get(me.def).speed;
+  const clear = (moveX: Axis, moveZ: Axis) => !burns(state, { x: me.x + moveX * along * steps, z: me.z + moveZ * across * steps }, me);
+  if (clear(want.moveX, want.moveZ)) return want;
+  return { ...want, moveX: clear(want.moveX, 0) ? want.moveX : 0, moveZ: clear(0, want.moveZ) ? want.moveZ : 0 };
 }
 
 const CLEAR = 14;

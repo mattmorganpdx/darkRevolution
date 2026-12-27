@@ -13,7 +13,7 @@ import type { Gifts } from './data/gifts';
 import { FIRST_STAGE, stages } from './data/stages';
 import { PLAYERS, VIEW } from './data/tuning';
 import type { AudioEngine, GameEvent } from './audio/types';
-import { finish, give, hasCome, newJourney, nextOf, offered, owedTo, reachedOf, takers, traveller, turnWheel } from './journey';
+import { finish, give, hasCome, newJourney, nextOf, offered, owe, owedTo, reachedOf, takers, traveller, turnWheel } from './journey';
 import { PALETTE } from './render/palette';
 import type { Ctx, Renderer } from './render/types';
 import { createSim, joinPlayer, leavePlayer, returnToBeacon, step } from './sim';
@@ -105,10 +105,21 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     for (const event of events) {
       if (state) hud.hear(event, state);
       if (event.type === 'beaconLit') keepRun(event.beacon);
+      if (event.type === 'encounterCleared') leaveGift(event.encounter);
       if (event.type === 'stageCleared') keepBest(), finishStage();
       bus.emit(event);
     }
   };
+  /** Where the road goes on past a boss (`StageDef.exit`), what he leaves is given beside him, and the last of the road is walked with it in hand. */
+  const leaveGift = (encounter: string) => {
+    if (!journey || !state) return;
+    const stage = stages.get(state.stage.id);
+    if (!stage.exit || !stage.encounters.find((e) => e.id === encounter)?.boss) return;
+    owe(journey, stage, present());
+    keepJourney();
+  };
+  /** Every fight of the stage is over, and there is still road to walk. */
+  const walksOn = ({ outcome, stage: { id, cleared, quiet } }: SimState): boolean => outcome === 'playing' && quiet > 0 && !!stages.get(id).exit && cleared.length === stages.get(id).encounters.length;
   const present = () => [0, 1].filter((player) => game.hasPlayer(player));
   const keepJourney = () => {
     if (!journey) return;
@@ -270,7 +281,10 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       bus.emit({ type: 'giftGiven', player, weapon, gift: owed.gift.id });
     },
     leaveGifts() {
-      if (state) phases.go(isLast() ? 'ending' : 'results');
+      if (state && walksOn(state)) {
+        state.players.forEach((slot, player) => slot.joined && (slot.gifts = structuredClone(game.giftsOf(player))));
+        phases.go('stage');
+      } else if (state) phases.go(isLast() ? 'ending' : 'results');
       else if (bound) game.startStage();
       else phases.go('stages');
     },
@@ -307,6 +321,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       hud.step(state);
       if (state.outcome === 'fallen') phases.go('fallen');
       if (state.outcome === 'cleared') phases.go(owes() ? 'gift' : isLast() ? 'ending' : 'results');
+      else if (walksOn(state) && owes()) phases.go('gift');
     },
     returnToBeacon() {
       if (!state) return;

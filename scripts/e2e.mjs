@@ -302,6 +302,36 @@ const runs = {
     await finish(after);
   },
 
+  /** Skarn, from the Beacon before him: worked by the feet, his gift given beside him, and the walk into his mouth with it in hand. */
+  async skarn(open) {
+    for (const [difficulty, many] of [['squire', 1], ['squire', 2]]) {
+      const game = await open(`seed=3&start&stage=mountain-arena&difficulty=${difficulty}&players=${many}`, undefined, { fast: true });
+      const seen = { enter: false, stoop: 0, phase: 1, dead: false };
+      const each = async (state) => {
+        const f = state.fighters.find((e) => e.def === 'skarn');
+        if (!f) return;
+        seen.enter ||= f.action.kind === 'enter';
+        seen.stoop += f.action.kind === 'stoop' ? 1 : 0;
+        seen.phase = Math.max(seen.phase, f.phase);
+        seen.dead ||= f.action.kind === 'dead';
+      };
+      const over = await drive(game, { many, seed: 3, each });
+      assert.equal(over.phase, 'gift');
+      assert.equal(over.state.outcome, 'playing');
+      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && seen.phase === 2, JSON.stringify(seen));
+      await take(game, ['KeyF', 'KeyK'].slice(0, many));
+      await game.page.clock.runFor(2000);
+      const back = await game.look();
+      assert.equal(back.phase, 'stage');
+      for (const player of back.state.players.slice(0, many)) assert.deepEqual(player.gifts, { sword: ['skyfire'] });
+      const end = await drive(game, { many, seed: 3 });
+      assert.equal(end.phase, 'results');
+      assert.equal(end.state.outcome, 'cleared');
+      pass(`${difficulty}, ${many} playing: Skarn falls, gives Skyfire, and they walk into his mouth, after ${Math.round(end.state.step / 60)} s`);
+      await finish(game);
+    }
+  },
+
   'whole-squire': (open) => whole(open, 'squire', 1),
   'whole-knight': (open) => whole(open, 'knight', 1),
   'whole-squire-two': (open) => whole(open, 'squire', 2),
@@ -664,7 +694,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn'].includes(name));
+  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

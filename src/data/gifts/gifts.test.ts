@@ -1,26 +1,10 @@
-// Toll, Charge and Crown, and the shape of a gift: the one still to come is made here, to show that it is only a table.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// Toll, Charge, Skyfire and Crown.
+import { describe, expect, it } from 'vitest';
 import { fighters } from '../fighters';
-import type { GiftDef } from '../types';
 import { weapons } from '../weapons';
 import { attackOf, raiseAllPiles } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { makeWorld } from '../../sim/test-kit';
-import { gifts } from '.';
-
-const TO_COME: GiftDef[] = [
-  {
-    id: 'skyfire', name: 'Skyfire', from: 'skarn', line: 'Burns foes. Big hits throw fire.', colour: '#4fa0ff',
-    every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } },
-    // The patch would be one of its own that harms enemies.
-    heavy: { makes: [{ at: 24, patch: 'skyfire', x: 40 }] },
-  },
-];
-const withThem = () => {
-  const { get } = gifts;
-  vi.spyOn(gifts, 'get').mockImplementation((id) => TO_COME.find((g) => g.id === id) ?? get(id));
-};
-afterEach(() => vi.restoreAllMocks());
 
 const holding = (held: Record<string, string[]>, weapon = 'sword') => {
   const w = makeWorld({ players: [{ name: 'A', cls: 'cleric', gifts: held }] });
@@ -130,7 +114,6 @@ describe('Charge', () => {
 
 describe('the gift to come is only a table', () => {
   it('Skyfire: a hit goes on burning, a kill by it is the player’s, and the heavy makes fire', () => {
-    withThem();
     const w = holding({ spear: ['skyfire'] }, 'spear');
     const foe = w.put('knifer', { ahead: 40, mind: null });
     w.press({ light: true }).until('hit');
@@ -147,8 +130,26 @@ describe('the gift to come is only a table', () => {
     expect(w.count('patchLaid')).toBe(1);
   });
 
+  it('Skyfire: quick blows do not put off the burn', () => {
+    const w = holding({ sword: ['skyfire'] });
+    w.put('dummy', { ahead: 26, health: 1e6 });
+    for (let i = 0; i < 200; i++) w.hold({ light: i % 8 < 4 }, 1);
+    expect(w.count('hit')).toBeGreaterThan(8);
+    expect(w.count('burned')).toBeGreaterThan(4);
+  });
+
+  it('Skyfire: the flame of a heavy goes along the road, harms each foe in its way once, and no friend', () => {
+    for (const weapon of ['sword', 'twinhead', 'spear']) {
+      const w = holding({ [weapon]: ['skyfire'] }, weapon);
+      const far = [110, 170].map((ahead) => w.put('blade', { ahead, mind: null, health: 1e4 }));
+      const { health } = w.elf();
+      w.press({ heavy: true }).run(110);
+      for (const f of far) expect(w.all('hit').filter((e) => e.whom === f.id && e.attack === 'blaze'), weapon).toHaveLength(1);
+      expect(w.elf().health).toBe(health);
+    }
+  });
+
   it('they add up on one weapon', () => {
-    withThem();
     const w = holding({ sword: ['toll', 'skyfire', 'crown'] });
     w.press({ light: true });
     expect(attackOf(w.elf())!.def).toMatchObject({ breaksGuard: true, forGood: true, feeds: 12, burns: { harm: 2 } });

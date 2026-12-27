@@ -7,11 +7,14 @@ import type { Fighter, SimState } from '../types';
 import { willRise } from './piles';
 import type { System } from '.';
 
-/** Whether a fighter keeps an encounter from being over: every enemy that stands or will stand again, but not one that only stands there, like the toll-dummy. */
+/** Still on its way down, one who `stays` where it falls. */
+const isFalling = ({ def, action }: Readonly<Fighter>): boolean => action.kind === 'dead' && action.step < action.length && !!fighters.get(def).falls?.stays;
+
+/** Whether a fighter keeps an encounter from being over: every enemy that stands or will stand again, and one whose fall is a long one, but not one that only stands there, like the toll-dummy. */
 export function holdsRoad(f: Readonly<Fighter>): boolean {
   const { mind, mount } = fighters.get(f.def);
   // Nor a horse that is nobody's any more, on its way off.
-  return f.team === 'crown' && mind !== null && !(mount && f.mind === null) && (isAlive(f) || willRise(f));
+  return f.team === 'crown' && mind !== null && !(mount && f.mind === null) && (isAlive(f) || willRise(f) || isFalling(f));
 }
 
 /** Whether to tell the players to go on: an encounter is over and they have not moved on yet. For the arrow. */

@@ -28,10 +28,15 @@ export function reachedOf(journey: Journey, all = false): string[] {
 /** Weapons that can still take a gift. */
 export const takers = (who: Traveller, gift: string): string[] => fighters.get('elf').weapons.filter((weapon) => !who.gifts[weapon]?.includes(gift));
 
-/** Finishes a stage. Each who was there is owed what its boss leaves, once a Revolution, while a weapon can take it. */
+/** Finishes a stage, and with it whatever its boss leaves. */
 export function finish(journey: Journey, stage: StageDef, present: readonly number[]): void {
   if (!ROAD_OF_STAGES.some((s) => s.id === stage.id)) return;
   if (!journey.finished.includes(stage.id)) journey.finished.push(stage.id);
+  owe(journey, stage, present);
+}
+
+/** Each who was there is owed what a stage's boss leaves, once a Revolution, while a weapon can take it. */
+export function owe(journey: Journey, stage: StageDef, present: readonly number[]): void {
   for (const { boss } of stage.encounters) {
     const gift = giftFrom(boss);
     if (!gift) continue;

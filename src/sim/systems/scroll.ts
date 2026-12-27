@@ -1,3 +1,4 @@
+import { fighters } from '../../data/fighters';
 import { ROAD, VIEW } from '../../data/tuning';
 import { coldBeaconAhead } from '../beacons';
 import { elfOf, isAlive } from '../fighter';
@@ -17,5 +18,5 @@ export const scroll: System = ({ state, stage }) => {
   const furthest = Math.min(Math.max(...xs) - ROAD.lead, Math.min(...xs) - ROAD.margin, stage.length - VIEW.width, next?.at ?? Infinity, cold ? cold.x - ROAD.lead : Infinity);
   state.stage.scroll = Math.max(state.stage.scroll, Math.min(furthest, state.stage.scroll + ROAD.glide));
   // Those who only stand there are left behind.
-  state.fighters = state.fighters.filter((f) => f.team === 'elves' || holdsRoad(f) || f.x > state.stage.scroll - ROAD.beyond / 2);
+  state.fighters = state.fighters.filter((f) => f.team === 'elves' || holdsRoad(f) || fighters.get(f.def).falls?.stays || f.x > state.stage.scroll - ROAD.beyond / 2);
 };

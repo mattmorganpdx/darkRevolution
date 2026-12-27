@@ -47,9 +47,9 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
   return fighter;
 }
 
-const partOf = ({ id, x, y, z, health, away }: PartDef, tough: number): PartState => {
+const partOf = ({ id, x, y, z, health, away, warded }: PartDef, tough: number): PartState => {
   const own = health === undefined ? 0 : Math.round(health * tough);
-  return { id, x, y, z, there: !away, health: own || null, maxHealth: own, left: null };
+  return { id, x, y, z, there: !away, health: own || null, maxHealth: own, left: null, ...(warded ? { warded } : {}) };
 };
 
 /** How many times its own health a boss has against as many as are playing. */

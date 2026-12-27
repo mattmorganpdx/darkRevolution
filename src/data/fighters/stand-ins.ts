@@ -1,56 +1,17 @@
-// Bosses who are named by a stage and not made yet. Each goes as soon as a real one with its id is in `index.ts`, so a
-// stage and its boss can be finished in either order. PLACEHOLDER: both.
-import type { AttackDef, FighterDef } from '../types';
-
-const blow = (id: string): AttackDef => ({
-  id: `${id}.blow`,
-  steps: 100, windup: 50,
-  spans: [{ from: 50, to: 56, box: { x0: 0, x1: 70, y0: 0, y1: 80, z: 12 } }],
-  harm: 20, kind: 'cut', poiseHarm: 30, knockback: 40, knocksDown: true, hold: 7,
-  through: true, stamina: 0,
-  moves: [{ from: 42, to: 50, speed: 1.5 }],
-  cancelFrom: 100,
-  pose: `${id}.blow`,
-});
-
-const boss = (id: string, name: string, more: Partial<FighterDef> = {}): FighterDef => ({
-  id, name,
-  health: 700,
-  speed: { along: 0.9, across: 0.7 },
-  poise: 120, poiseReturns: 900, staggers: 150, staggerTakes: 1.5, steady: true,
-  size: { width: 36, height: 90, depth: 14 },
-  takes: {},
-  attacks: [blow(id)],
-  weapons: [],
-  mind: 'plain',
-  waits: { ring: 60, rest: 60 },
-  rig: 'stand-in',
-  boss: true,
-  sparks: 100,
-  ...more,
-});
-
-const foot = { size: { width: 46, height: 40, depth: 22 }, y: 0, health: 160, brings: { part: 'head', steps: 300 } };
+// Those who are named and not made yet. Each goes as soon as a real one with its id is in `index.ts`, so whoever names it
+// and it can be finished in either order. PLACEHOLDER: the one Skarn calls out of the surf, in a Knifer's bones.
+import type { FighterDef } from '../types';
 
 export const standIns: readonly FighterDef[] = [
-  // Made of parts, and larger than the screen: work a foot, and the head comes down, where his health is.
-  boss('skarn', 'Skarn, the Walking Mountain', {
-    speed: { along: 0, across: 0 },
-    size: { width: 60, height: 400, depth: 20 },
-    bodiless: true,
-    parts: [
-      { ...foot, id: 'near-foot', x: 50, z: -14 },
-      { ...foot, id: 'far-foot', x: -50, z: 16 },
-      { id: 'head', x: 90, y: 0, z: 0, size: { width: 90, height: 70, depth: 40 }, away: true },
-    ],
-    bars: { poise: ['near-foot', 'far-foot'] },
+  {
+    id: 'emberling', name: 'Emberling',
+    health: 34, speed: { along: 1.3, across: 0.9 }, poise: 1, staggers: 30,
+    size: { width: 20, height: 34, depth: 10 }, takes: {},
     attacks: [{
-      ...blow('skarn'), kind: 'crush', moves: [],
-      spans: [{ from: 50, to: 55, part: 'near-foot', box: { x0: -30, x1: 30, y0: 0, y1: 30, z: 16 } }],
-      makes: [{ at: 50, patch: 'shock', x: 50, z: -14 }],
+      id: 'emberling.blow', steps: 80, windup: 36, spans: [{ from: 36, to: 40, box: { x0: 0, x1: 34, y0: 0, y1: 34, z: 8 } }],
+      harm: 10, kind: 'cut', poiseHarm: 30, knockback: 40, knocksDown: false, hold: 7, through: true, stamina: 0,
+      moves: [{ from: 28, to: 36, speed: 2 }], cancelFrom: 80, pose: 'emberling.blow',
     }],
-    waits: { ring: 60, rest: 120 },
-    rig: 'stand-in-giant',
-    epitaph: null,
-  }),
+    weapons: [], mind: 'plain', waits: { ring: 60, rest: 60 }, rig: 'knifer', sparks: 8,
+  },
 ];

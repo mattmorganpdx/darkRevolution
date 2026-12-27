@@ -26,7 +26,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 The three to come are short stand-ins in `src/data/stages`, marked `unfinished`: the game never offers them, `?stage=ID` reaches them. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
-A boss is named by fighter id. `skarn` is a stand-in in `src/data/fighters/stand-ins.ts` until a real fighter with that id is in the list in `src/data/fighters/index.ts`: then the stand-in is gone by itself, so a stage and its boss merge in either order. A test refuses a finished stage whose boss is still a stand-in. When you add the real one, delete its stand-in, and `src/render/giants/stand-in.ts` when nobody uses it.
+Every boss is made. A stage may still name an enemy that is not: a stand-in in `src/data/fighters/stand-ins.ts` is there until a real fighter with its id is in the list in `src/data/fighters/index.ts`, and then it is gone by itself, so the two merge in either order. A test refuses a finished stage whose boss is a stand-in. When you add the real one, delete its stand-in.
 
 `from: 'gate'` draws the Tollgate's own arch round whoever comes. Bring your boss in another way, or change `src/render/fighters.ts` with it.
 
@@ -54,7 +54,7 @@ hazards: [{ patch: 'skyfire', every: 200, first: 100, x: 1760, z: 46 }]   // or 
 
 `warns` steps drawn and harmless (longer on Squire by itself), then `lives` steps of harm. `every` harms again whoever stays; without it, once each. `harms` is `players`, `enemies` or `both`. `grows` and `moves` begin when it is live. `lives: 0` is only a warning: a line that shows where somebody will come. `poiseHarm: 0` burns without interrupting. Whatever a boss's side laid is cleared when he falls.
 
-**There is no jumping.** A ring must be rolled through: keep `(thick + 16) / grows` under the 12 safe steps of a roll.
+**There is no jumping.** A ring must be rolled through: keep `(thick + 16) / grows` under the 12 safe steps of a roll. With `passes`, whoever is in the safe half of a roll as it goes over them is through it for good, even if they roll the way it goes: without it, one who rolls away from a ring is caught by it as they come out. A `moves` below 0 goes against the way it was laid, so one attack can send fire from both sides. Nobody is hurt by what they laid themselves.
 
 ## Rocks
 
@@ -102,11 +102,22 @@ parts: [
 bars: { poise: ['near-foot', 'far-foot'] },                     // the thin bar shows the feet; left out, his own
 ```
 
-In the state, `f.parts` has each part's place, health and whether it is `there`. Move one by setting its `x`, `y`, `z`. `bringPart(world, f, id, steps?)`, `takePart(f, id)`, `partOf(f, id)`. A part with no health left goes, and sends `partBroken`; `brings` is all that a head that stoops when a foot is hurt needs. A span with `part: 'near-foot'` strikes from that part. `bars.health: ['rein-1', 'rein-2', 'rein-3']` shows the reins while one is there, then his own health.
+In the state, `f.parts` has each part's place, health and whether it is `there`. Move one by setting its `x`, `y`, `z`. `bringPart(world, f, id, steps?)`, `takePart(f, id)`, `partOf(f, id)`. A part with no health left goes, and sends `partBroken`; `brings` is all that a head that stoops when a foot is hurt needs. A span with `part: 'near-foot'` strikes from that part. `{ at, patch, x, part: 'near-foot' }` in `makes` lays it from that part. `warded` on a part has a hit on it only ring, while the others can be hurt; the bars and the bots leave it out (`PartState.warded`). `bars.health: ['rein-1', 'rein-2', 'rein-3']` shows the reins while one is there, then his own health.
 
 ## Giants
 
-A `GiantDef` gives `pieces`, each with a depth `z` of its own: more than `ROAD.depth` is behind everybody, less than 0 in front. `look.at(part, forward, up, across)` is where a place is on the picture, wherever the sim has the part now, and `look.flash(part)` whether it has just been hit. Draw with a plate of your own (`createPlate`, 420 wide, 300 up from the foot) or straight on the canvas.
+A `GiantDef` gives `pieces`, each with a depth `z` of its own: more than `ROAD.depth` is behind everybody, less than 0 in front. `look.at(part, forward, up, across)` is where a place is on the picture, wherever the sim has the part now, and `look.flash(part)` whether it has just been hit. Draw with a plate of your own (`createPlate`, 420 wide, 300 up from the foot) or straight on the canvas. What is large and does not bend is better painted once and only moved: `art` and `lay` in `src/render/giants/skarn/paint.ts`, with `lean` to slant it. Paint it all while the boss is still coming (`PAINTS`), or the fight stops for it.
+
+## Skarn, and a stage that ends in him
+
+- He comes by himself wherever a stage names him: `FighterDef.comes` stands before the `Spawn`'s own `from`, `x` and `z`, and `above` is his way in (`DESCENT`).
+- He fills one screen. Nothing solid may stand on it, and no hazard may fall on it.
+- `falls.stays`: he lies there for good, and the road opens only once he is down.
+- His mouth is drawn round the stage's `exit`: its teeth are 236 px before it and the dark begins 190 px before it. Set `exit.x` to the last encounter's `at` + 650 and the stage's `length` to `exit.x` + 120, so that his jaw comes down at the edge of the screen the fight was on.
+- His music is `skarn`. An encounter with no `music` of its own plays its boss's, by his fighter id, if there is any.
+- On a stage with an `exit`, a boss's gift is given as the road opens, and the rest of the road is walked with it.
+
+`?start&stage=mountain-arena` is the end of the beach by itself; `pnpm balance --stage mountain-arena --beacon smoke --tries 0` is the fight. Numbers for his mind and his feet are in `SKARN` (`src/data/fighters/skarn.ts`).
 
 One who is both a giant and a rig, under one name, is drawn as both: the Marrow King is a figure, and his seat and reins are pieces that stay where he sat (`look.place` for a place on the road that is not his).
 
@@ -151,7 +162,7 @@ makes: [{ at: 40, patch: 'tilt', x: 0, back: true }]                 // a patch 
 A file in `src/data/gifts` and a line in its `index.ts`. It is given when the stage of the boss in `from` is finished. It is only a table: what it does to `every` attack of its weapon, to the `heavy`, and to the first attack `afterRoll`; `on` says otherwise for one weapon. `attackOf` gives the changed attack to every rule and every picture alike.
 
 ```ts
-// Skyfire: `blaze` is a patch to add, that `moves` and `harms: 'enemies'`
+// Skyfire (`aflame` draws small flames along the weapon in the hand)
 every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 24, patch: 'blaze', x: 40 }] }
 // Crown, which is made: `src/data/gifts/crown.ts`
 every: { gives: { forGood: true, feeds: 12 } }

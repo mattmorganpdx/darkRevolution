@@ -25,7 +25,7 @@ const LIMITS = {
   small: -56,
   music: [-50, -24],
   /** How far an ordinary cut of the sword stands over the loudest moment of the music. */
-  over: { menu: 12, quiet: 12, 'cinder-road': 8, boss: 6, rider: 6, 'marrow-king': 6, shore: 12 },
+  over: { menu: 12, quiet: 12, 'cinder-road': 8, boss: 6, rider: 6, skarn: 6, 'marrow-king': 6, shore: 12 },
   /** In the great fight: how far the effects are over the music, whole against whole. */
   fight: 6,
   /** How much more there is above 3 kHz in a hit of the right kind. */
@@ -165,7 +165,7 @@ async function prepare({ MUSIC, FIGHT }) {
     });
   }
   for (const [id, track] of Object.entries(TRACKS)) {
-    for (const step of id === 'boss' ? [1, 2] : id === 'marrow-king' ? [1, 2, 3] : [1]) {
+    for (const step of ['boss', 'skarn'].includes(id) ? [1, 2] : id === 'marrow-king' ? [1, 2, 3] : [1]) {
       makes.set(`music ${id}${['', ', second phase', ', third phase'][step - 1]}`, (volume, open) => {
         const ctx = context(MUSIC);
         const mixer = createMixer(ctx, volume, { open });

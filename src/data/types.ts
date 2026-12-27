@@ -78,7 +78,7 @@ export interface StrikeDef {
  * Or somebody: `calls` a fighter onto the road, `x` from the feet, and `knits` as many piles as that, the nearest, into one
  * Blackbone.
  */
-export type MakeDef = { at: number; x: number; z?: number; aims?: 'target'; back?: boolean } & (
+export type MakeDef = { at: number; x: number; z?: number; aims?: 'target'; back?: boolean; /** Of a fighter with `parts`: measured from this one, and not from the feet. */ part?: string } & (
   | { missile: string; y: number }
   | { patch: string }
   | { calls: string; from: EntryWay }
@@ -156,6 +156,8 @@ export interface PatchDef extends StrikeDef {
   /** Steps between two harms to the same fighter who stays in it. Left out, it harms each only once. */
   every?: number;
   harms: 'players' | 'enemies' | 'both';
+  /** Whoever is in the safe half of a roll as it goes over them is through it for good, whichever way they roll. For one that harms once. */
+  passes?: boolean;
   /** Pixels a step while it is live: its radius, or half its width. */
   grows?: number;
   /** Pixels a step while it is live, the way it was laid. */
@@ -209,6 +211,8 @@ export interface PartDef {
   takes?: Partial<Record<HarmKind, number>>;
   /** Not there when the fight begins. */
   away?: boolean;
+  /** Nothing hurts it when the fight begins (`PartState.warded`). */
+  warded?: boolean;
   /** When it is broken this other part comes for so many steps. Then that goes, and this one is whole again. */
   brings?: { part: string; steps: number };
 }
@@ -272,8 +276,13 @@ export interface FighterDef {
   roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
-  /** For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road. */
-  falls?: { steps: number; lands: number[] };
+  /**
+   * For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road.
+   * One that `stays` lies there for good, and its fight is not over, nor the road open, until those steps are.
+   */
+  falls?: { steps: number; lands: number[]; stays?: boolean };
+  /** Comes onto the road in a way of its own, whatever its `Spawn` says: `x` from the left of the screen. */
+  comes?: { from: EntryWay; x: number; z: number };
   /** Sparks it leaves. */
   sparks: number;
 }
@@ -318,9 +327,9 @@ export interface DifficultyDef {
 
 /**
  * Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a
- * boss, and takes a while. `seat` is for one who is `seated`.
+ * boss, and takes a while. `seat` is for one who is `seated`, and `above` for one so large that only its feet come down (`DESCENT`).
  */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat';
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above';
 
 export interface Spawn {
   /** Fighter id. */
@@ -467,6 +476,8 @@ export interface GiftChanges {
 
 /** What a fallen boss leaves (GDD §7.2): a change for good to one weapon. */
 export interface GiftDef extends GiftChanges {
+  /** The weapon burns with it in the hand: small flames of this kind along its edge. */
+  aflame?: 'blue';
   id: string;
   name: string;
   /** Fighter id of the boss who leaves it. */
