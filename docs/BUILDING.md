@@ -241,7 +241,7 @@ A file in `src/data/gifts` and a line in its `index.ts`. It is given when the st
 // Skyfire (`aflame` draws small flames along the weapon in the hand)
 every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 0, patch: 'blaze', x: 40 }] }
 // Crown
-every: { gives: { forGood: true, feeds: 12 } }
+every: { gives: { forGood: true, feeds: 12, blesses: 5 } }
 // Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
 every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } }
 ```

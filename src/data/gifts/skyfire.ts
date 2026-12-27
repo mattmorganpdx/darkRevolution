@@ -13,4 +13,6 @@ export const skyfire: GiftDef = {
   aflame: 'blue',
   every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } },
   heavy: { makes: [{ at: 0, patch: 'blaze', x: 40 }] },
+  // Every blow of Big is a great one, and reaches everybody near: it would leave the others nothing to do.
+  on: { twinhead: { every: { gives: { burns: { harm: 1, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 0, patch: 'blaze-low', x: 40 }] } } },
 };

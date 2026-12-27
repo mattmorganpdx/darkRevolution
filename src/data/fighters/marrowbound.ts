@@ -16,6 +16,7 @@ export const marrowbound: FighterDef = {
   id: 'marrowbound',
   name: 'Marrowbound',
   health: 96,
+  mild: { health: 0.6, windup: 1.15 },
   speed: { along: 0.75, across: 0.6 },
   poise: 30,
   staggers: 54,
@@ -39,6 +40,7 @@ export const marrowbound: FighterDef = {
       cancelFrom: 132,
       pose: 'marrowbound.lash',
       hold: 6,
+      mild: 0.5,
     },
     // Round itself, for whoever has come close: out of reach, or through it.
     {
@@ -57,6 +59,7 @@ export const marrowbound: FighterDef = {
       cancelFrom: 116,
       pose: 'marrowbound.round',
       hold: 5,
+      mild: 0.6,
     },
   ],
   weapons: [],

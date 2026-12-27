@@ -74,7 +74,7 @@ const attacks: AttackDef[] = [
   pull('call-two', 44, [{ at: 44, calls: 'knifer', from: 'wall', x: 110, z: 50 }, { at: 60, calls: 'knifer', from: 'wall', x: -110, z: 22 }]),
 
   // ---- On the floor
-  // One, two, and a third from over his head. A roll gets through each; so does going back out of reach.
+  // One, two, and a third from over his head, which is the one to be afraid of. A roll gets through each; so does going back out of reach.
   {
     ...his,
     id: 'king.chain', pose: 'king.chain',
@@ -82,10 +82,10 @@ const attacks: AttackDef[] = [
     spans: [
       { from: 42, to: 48, box: { x0: -14, x1: 94, y0: 0, y1: 70, z: 17 } },
       { from: 78, to: 84, box: { x0: -14, x1: 94, y0: 0, y1: 70, z: 17 }, blow: 1 },
-      { from: 122, to: 127, box: { x0: 0, x1: 98, y0: 0, y1: 96, z: 9 }, blow: 2, gives: { harm: 16, knockback: 44, knocksDown: true } },
+      { from: 122, to: 127, box: { x0: 0, x1: 98, y0: 0, y1: 96, z: 9 }, blow: 2, gives: { harm: 55, mild: 0.24, knockback: 44, knocksDown: true } },
     ],
     moves: [{ from: 36, to: 42, speed: 1.6 }, { from: 64, to: 78, speed: 1.7 }, { from: 106, to: 122, speed: 1.8 }],
-    harm: 8, poiseHarm: 24, knockback: 26, knocksDown: false,
+    harm: 10, mild: 0.45, poiseHarm: 24, knockback: 26, knocksDown: false,
     cancelFrom: 190,
   },
   // Along the road, as long as the spear and longer. A step across it is enough.
@@ -95,7 +95,7 @@ const attacks: AttackDef[] = [
     steps: 118, windup: 46,
     spans: [{ from: 46, to: 52, box: { x0: 0, x1: 116, y0: 12, y1: 50, z: 7 } }],
     moves: [{ from: 40, to: 50, speed: 3.2 }],
-    harm: 21, poiseHarm: 26, knockback: 44, knocksDown: true,
+    harm: 15, mild: 0.7, poiseHarm: 26, knockback: 44, knocksDown: true,
     cancelFrom: 118,
   },
   // The sword goes into the floor, and bones come up out of it in a ring that runs outwards.
@@ -125,20 +125,21 @@ const REINS = ['rein-fire', 'rein-floor', 'rein-bones'];
 export const marrowKing: FighterDef = {
   id: 'marrow-king',
   name: 'The Marrow King',
-  health: 1580,
+  health: 1520,
+  mild: { health: 0.72 },
   speed: { along: 1.25, across: 0.85 },
-  poise: 170,
+  poise: 245,
   poiseReturns: 900,
-  staggers: 170,
+  staggers: 145,
   staggerTakes: 1.5,
   steady: true,
   size: { width: 30, height: 96, depth: 14 },
-  takes: { crush: 1.3, cut: 0.85, pierce: 0.8 },
+  takes: { crush: 1.15, cut: 1, pierce: 0.6 },
   bones: true,
   attacks,
   weapons: [],
   mind: 'marrow-king',
-  waits: { ring: 60, rest: 50 },
+  waits: { ring: 60, rest: 28 },
   rig: 'marrow-king',
   boss: true,
   ends: true,

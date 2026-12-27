@@ -318,8 +318,8 @@ const runs = {
       const over = await drive(game, { many, seed: 3, each });
       assert.equal(over.phase, 'gift');
       assert.equal(over.state.outcome, 'playing');
-      // Two together can take more than half of him while his head is down, and fell him before he has shouted.
-      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && (many === 2 || seen.phase === 2), JSON.stringify(seen));
+      // However many strike at his head at once, he gets up and roars before he can fall (`BOSS.holds`).
+      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && seen.phase === 2, JSON.stringify(seen));
       await take(game, ['KeyF', 'KeyK'].slice(0, many));
       await game.page.clock.runFor(2000);
       const back = await game.look();

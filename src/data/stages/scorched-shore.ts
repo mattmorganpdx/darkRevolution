@@ -50,7 +50,7 @@ export const scorchedShore: StageDef = {
       id: 'hulk', at: 2040, knits: 1,
       waves: [
         { spawns: [{ fighter: 'blade', from: 'right', z: 32 }, { fighter: 'emberling', from: 'ground', x: 130, z: 50, at: 60 }] },
-        { spawns: [{ fighter: 'emberling', from: 'right', z: 14 }, { fighter: 'knifer', from: 'left', z: 44, at: 40 }, { fighter: 'emberling', from: 'ground', x: 360, z: 50, at: 90, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'emberling', from: 'right', z: 14 }, { fighter: 'knifer', from: 'left', z: 44, at: 40 }, { fighter: 'emberling', from: 'ground', x: 360, z: 50, at: 90, more: 1, hard: true }], whenLeft: 1 },
         { spawns: [{ fighter: 'blade', from: 'left', z: 24 }, { fighter: 'emberling', from: 'right', z: 46, at: 40 }, { fighter: 'knifer', from: 'right', z: 20, at: 90, more: 2 }], whenLeft: 1 },
       ],
     },
@@ -63,7 +63,7 @@ export const scorchedShore: StageDef = {
       id: 'dunes', at: 3440, knits: 1,
       waves: [
         { spawns: [{ fighter: 'emberling', from: 'ground', x: 360, z: 46 }, { fighter: 'emberling', from: 'ground', x: 110, z: 16, at: 40 }] },
-        { spawns: [{ fighter: 'blade', from: 'right', z: 30 }, { fighter: 'emberling', from: 'left', z: 50, at: 50, hard: true }, { fighter: 'emberling', from: 'right', z: 12, at: 90, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'right', z: 30 }, { fighter: 'emberling', from: 'left', z: 50, at: 50, hard: true }, { fighter: 'emberling', from: 'right', z: 12, at: 90, more: 1, hard: true }], whenLeft: 1 },
         { spawns: [{ fighter: 'emberling', from: 'ground', x: 240, z: 54 }, { fighter: 'knifer', from: 'right', z: 24, at: 30 }, { fighter: 'knifer', from: 'left', z: 38, at: 80, more: 1 }, { fighter: 'emberling', from: 'left', z: 12, at: 120, more: 2 }], whenLeft: 1 },
       ],
     },
@@ -75,7 +75,7 @@ export const scorchedShore: StageDef = {
       waves: [
         { spawns: [{ fighter: 'emberling', from: 'right', z: 40 }, { fighter: 'emberling', from: 'right', z: 20, at: 50 }] },
         { spawns: [{ fighter: 'emberling', from: 'left', z: 30 }, { fighter: 'knifer', from: 'right', z: 46, at: 40 }, { fighter: 'knifer', from: 'right', z: 16, at: 80, more: 1 }], whenLeft: 1 },
-        { spawns: [{ fighter: 'blade', from: 'right', z: 32 }, { fighter: 'emberling', from: 'left', z: 48, at: 60, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'blade', from: 'right', z: 32 }, { fighter: 'emberling', from: 'left', z: 48, at: 60, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     {
@@ -91,7 +91,7 @@ export const scorchedShore: StageDef = {
       id: 'brute-two', at: 5760,
       waves: [
         { spawns: [{ fighter: 'emberling-brute', from: 'right', z: 30 }, { fighter: 'emberling', from: 'left', z: 48, at: 200 }] },
-        { spawns: [{ fighter: 'emberling', from: 'ground', x: 380, z: 16, more: 1 }, { fighter: 'emberling', from: 'right', z: 50, at: 60, more: 2 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'emberling', from: 'ground', x: 380, z: 16, more: 1, hard: true }, { fighter: 'emberling', from: 'right', z: 50, at: 60, more: 2 }], whenLeft: 1 },
       ],
     },
     { id: 'mountain', at: SKARN.at, boss: 'skarn', waves: [{ spawns: [{ fighter: 'skarn', from: 'ground', x: 340, z: 32 }] }] },

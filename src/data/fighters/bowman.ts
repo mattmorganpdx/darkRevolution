@@ -35,7 +35,7 @@ export const bowman: FighterDef = {
       windup: 64,
       spans: [],
       makes: [{ at: 64, missile: 'arrow', x: 14, y: 32 }],
-      harm: 12,
+      harm: 15,
       kind: 'pierce',
       poiseHarm: 8,
       knockback: 14,

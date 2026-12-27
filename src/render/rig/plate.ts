@@ -87,9 +87,24 @@ export interface Plate {
   together(draw: () => void): void;
   /** Puts it on the canvas with the feet at a place. `zoom` is whole. */
   print(ctx: Ctx, x: number, y: number, finish?: Finish, zoom?: number): void;
+  /** The same, onto a canvas of its own: into `was` if that is large enough. Null where there is no page. */
+  keep(was: Picture | null, finish?: Finish): Picture | null;
   /** Whether anything solid is there, in pixels from the feet, y up. For tests. */
   solidAt(x: number, y: number): boolean;
 }
+
+/** A figure as it was painted once, to be put on the canvas as often as it is wanted. */
+export interface Picture extends Stamp {
+  /** Its left top corner, from the feet. */
+  x: number;
+  y: number;
+  wide: number;
+  high: number;
+}
+/** Puts it on the canvas with the feet at a place. */
+export const show = (ctx: Ctx, { on, x: left, y: top, wide, high }: Picture, x: number, y: number): void => {
+  if (wide) ctx.drawImage(on.canvas, 0, 0, wide, high, x + left, y + top, wide, high);
+};
 
 const words = new Map<string, number>([['', 0]]);
 /** A colour, `#rrggbb` or `rgba(r, g, b, a)`, as a pixel of an `ImageData`. */
@@ -112,21 +127,29 @@ const stamps = new Map<string, { all: Stamp[]; next: number }>();
 const IN_TURN = 12;
 const GRAIN = 128;
 
+function newStamp(w: number, h: number): Stamp {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [w, h];
+  const on = canvas.getContext('2d', { willReadFrequently: true })!;
+  const image = on.createImageData(w, h);
+  return { on, image, words: new Uint32Array(image.data.buffer) };
+}
+const grained = (n: number) => Math.ceil(n / GRAIN) * GRAIN;
+
+/** Changes the pixels of a small canvas, from its left top corner on. */
+function fill({ on, image, words: to }: Stamp, pixels: Uint32Array, wide: number, high: number): void {
+  for (let v = 0; v < high; v++) to.set(pixels.subarray(v * wide, (v + 1) * wide), v * image.width);
+  on.putImageData(image, 0, 0, 0, 0, wide, high);
+}
+
 function stampOf(wide: number, high: number): Stamp {
-  const [w, h] = [Math.ceil(wide / GRAIN) * GRAIN, Math.ceil(high / GRAIN) * GRAIN];
+  const [w, h] = [grained(wide), grained(high)];
   const key = `${w},${h}`;
   let of = stamps.get(key);
   if (!of) stamps.set(key, (of = { all: [], next: 0 }));
   const i = of.next;
   of.next = (i + 1) % IN_TURN;
-  if (!of.all[i]) {
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [w, h];
-    const on = canvas.getContext('2d', { willReadFrequently: true })!;
-    const image = on.createImageData(w, h);
-    of.all[i] = { on, image, words: new Uint32Array(image.data.buffer) };
-  }
-  return of.all[i];
+  return (of.all[i] ??= newStamp(w, h));
 }
 
 /** Puts pixels on the picture all at once: thousands of small boxes cost several times as much. Where there is no page, as in tests, it is a box for each run of one colour. */
@@ -143,10 +166,9 @@ function stamp(ctx: Ctx, pixels: Uint32Array, wide: number, high: number, x: num
     }
     return;
   }
-  const { on, image, words: to } = stampOf(wide, high);
-  for (let v = 0; v < high; v++) to.set(pixels.subarray(v * wide, (v + 1) * wide), v * image.width);
-  on.putImageData(image, 0, 0, 0, 0, wide, high);
-  ctx.drawImage(on.canvas, 0, 0, wide, high, x, y, wide * zoom, high * zoom);
+  const on = stampOf(wide, high);
+  fill(on, pixels, wide, high);
+  ctx.drawImage(on.on.canvas, 0, 0, wide, high, x, y, wide * zoom, high * zoom);
 }
 
 export function createPlate(): Plate {
@@ -187,6 +209,40 @@ export function createPlate(): Plate {
   const xs = new Float64Array(32);
   const ys = new Float64Array(32);
   const cuts: number[] = [];
+
+  /** Works out the light, and gives the pixels: a part of `sheet`, good until the next. Null if there is nothing on it. */
+  const develop = ({ flat, dark = 0, gone = 0 }: Finish) => {
+    if (right <= left) return null;
+    const at = (i: number) => solid[colour[i]];
+    const line = (i: number) => lined[colour[i]];
+    const seen = (hex: string) => wordOf(dark && hex[0] === '#' && !glowing.has(hex) ? shade(hex, 1 - dark) : hex);
+    const outline = seen(OUTLINE);
+    const whole = flat ? seen(flat) : 0;
+    // The shades of each ink as numbers, worked out once for each print it is in.
+    shades.fill(0);
+    const shadeOf = (c: Ink, which: 0 | 1 | 2 | 3) => (shades[c * 4 + which] ||= seen([inks[c].base, inks[c].light, inks[c].dark, inks[c].rim][which]));
+    const [x0, y0, x1, y1] = [Math.max(1, left - 1), Math.max(1, top - 1), Math.min(WIDTH - 1, right + 1), Math.min(HEIGHT - 1, bottom + 1)];
+    const [wide, high] = [x1 - x0, y1 - y0];
+    const pixels = sheet.subarray(0, wide * high);
+    let to = 0;
+    for (let v = y0; v < y1; v++) {
+      for (let u = x0; u < x1; u++) {
+        const i = v * WIDTH + u;
+        const c = colour[i];
+        let is = 0;
+        if (!solid[c]) {
+          if (v < lowest && (line(i - 1) || line(i + 1) || line(i - WIDTH) || line(i + WIDTH))) is = outline;
+          else if (c) is = shadeOf(c, 0);
+        } else if (flat) is = whole;
+        else if (!at(i - WIDTH) || !at(i + 1)) is = shadeOf(c, 3);
+        else if (owner[i - WIDTH] < owner[i] || owner[i + 1] < owner[i]) is = shadeOf(c, 1);
+        else if (!at(i - 1) || !at(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = shadeOf(c, 2);
+        else is = shadeOf(c, 0);
+        pixels[to++] = gone && is && grain(u, v) < gone ? 0 : is;
+      }
+    }
+    return { pixels, wide, high, x: x0 - FEET.x, y: y0 - FEET.y };
+  };
 
   const plate: Plate = {
     begin(way, size = 1) {
@@ -275,37 +331,16 @@ export function createPlate(): Plate {
       draw();
       joined = was;
     },
-    print(ctx, x, y, { flat, dark = 0, gone = 0 } = {}, zoom = 1) {
-      if (right <= left) return;
-      const at = (i: number) => solid[colour[i]];
-      const line = (i: number) => lined[colour[i]];
-      const seen = (hex: string) => wordOf(dark && hex[0] === '#' && !glowing.has(hex) ? shade(hex, 1 - dark) : hex);
-      const outline = seen(OUTLINE);
-      const whole = flat ? seen(flat) : 0;
-      // The shades of each ink as numbers, worked out once for each print it is in.
-      shades.fill(0);
-      const shadeOf = (c: Ink, which: 0 | 1 | 2 | 3) => (shades[c * 4 + which] ||= seen([inks[c].base, inks[c].light, inks[c].dark, inks[c].rim][which]));
-      const [x0, y0, x1, y1] = [Math.max(1, left - 1), Math.max(1, top - 1), Math.min(WIDTH - 1, right + 1), Math.min(HEIGHT - 1, bottom + 1)];
-      const [wide, high] = [x1 - x0, y1 - y0];
-      const pixels = sheet.subarray(0, wide * high);
-      let to = 0;
-      for (let v = y0; v < y1; v++) {
-        for (let u = x0; u < x1; u++) {
-          const i = v * WIDTH + u;
-          const c = colour[i];
-          let is = 0;
-          if (!solid[c]) {
-            if (v < lowest && (line(i - 1) || line(i + 1) || line(i - WIDTH) || line(i + WIDTH))) is = outline;
-            else if (c) is = shadeOf(c, 0);
-          } else if (flat) is = whole;
-          else if (!at(i - WIDTH) || !at(i + 1)) is = shadeOf(c, 3);
-          else if (owner[i - WIDTH] < owner[i] || owner[i + 1] < owner[i]) is = shadeOf(c, 1);
-          else if (!at(i - 1) || !at(i + WIDTH) || owner[i - 1] < owner[i] || owner[i + WIDTH] < owner[i]) is = shadeOf(c, 2);
-          else is = shadeOf(c, 0);
-          pixels[to++] = gone && is && grain(u, v) < gone ? 0 : is;
-        }
-      }
-      stamp(ctx, pixels, wide, high, x + (x0 - FEET.x) * zoom, y + (y0 - FEET.y) * zoom, zoom);
+    print(ctx, x, y, finish = {}, zoom = 1) {
+      const made = develop(finish);
+      if (made) stamp(ctx, made.pixels, made.wide, made.high, x + made.x * zoom, y + made.y * zoom, zoom);
+    },
+    keep(was, finish = {}) {
+      if (typeof document === 'undefined') return null;
+      const { pixels, wide, high, x, y } = develop(finish) ?? { pixels: sheet, wide: 0, high: 0, x: 0, y: 0 };
+      const on = was && was.image.width >= wide && was.image.height >= high ? was : newStamp(grained(Math.max(1, wide)), grained(Math.max(1, high)));
+      if (wide) fill(on, pixels, wide, high);
+      return Object.assign(on, { x, y, wide, high });
     },
     solidAt: (x, y) => !!solid[colour[(FEET.y - 1 - y) * WIDTH + FEET.x + x]],
   };

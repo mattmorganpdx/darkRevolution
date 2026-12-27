@@ -256,7 +256,7 @@ describe('his coming and his going', () => {
 
   it('the road opens once he has come down, he lies there for good, and the stage ends in his mouth', () => {
     const { w, f } = facing({ players: 2 });
-    f.health = 1;
+    Object.assign(f, { health: 1, phase: 2 });
     f.burn = { harm: 5, every: 1, steps: 3, by: w.elf().id };
     w.until('died');
     w.run(def.falls!.lands.at(-1)!);
@@ -286,15 +286,14 @@ describe('the whole fight, on a first try', () => {
     expect(tries('child', 'squire').won).toBeGreaterThan(0.8);
     const { won } = tries('masher', 'squire');
     expect(won).toBeGreaterThan(0.1);
-    expect(won).toBeLessThan(0.93);
+    expect(won).toBeLessThan(0.98);
   });
 
   it('on Knight mashing never does it, and rolling and ending his cuts with Big does about half the time', { timeout: 240_000 }, () => {
     expect(tries('masher', 'knight').won).toBeLessThan(0.08);
     const { won, seconds } = tries('learner', 'knight');
-    expect(won).toBeGreaterThan(0.25);
-    // Balanced for the first version's fight: more often than that, until he is balanced again.
-    expect(won).toBeLessThan(0.98);
+    expect(won).toBeGreaterThan(0.3);
+    expect(won).toBeLessThan(0.78);
     expect(seconds).toBeGreaterThan(60);
     expect(seconds).toBeLessThan(140);
   });

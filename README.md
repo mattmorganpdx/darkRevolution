@@ -4,13 +4,26 @@ A dark-fantasy beat 'em up for one or two players, by keyboard, gamepad, or touc
 
 **Play it: https://mattmorganpdx.github.io/darkRevolution/**
 
-You are an elf with a sword, a spear and a Twinhead (an axe on one side, a hammer on the other). Walk the road, fight the Blackbones, light the Beacons, and bring down Grusk the Toll-Taker.
+You are an elf with a sword, a spear and a Twinhead (an axe on one side, a hammer on the other). Walk the road, fight what stands on it, light the Beacons, and bring down the four who hold the land for the Marrow Crown. Each of them leaves a gift for one of your weapons.
 
 ![The title](docs/screens/title.png)
 ![The burned mill](docs/screens/cinder-road-5-mill.png)
 ![Grusk's axe comes down](docs/screens/grusk-chop.png)
 
+## The four stages
+
+| | | At its end |
+|---|---|---|
+| ![](docs/screens/cinder-road-3-well.png) | **The Cinder Road.** A burned village at dusk. Knifers, Blades, and bones that get up again | Grusk the Toll-Taker, and his axe |
+| ![](docs/screens/moor-5-barrows.png) | **The Barrow Moor.** Night, mist and standing stones. Arrows and long pikes | Varn the Barrow Rider. Nothing hurts him in the saddle: stand before a stone |
+| ![](docs/screens/shore-5-flats.png) | **The Scorched Shore.** Black sand and red fire. Something very large walks behind the smoke | Skarn, the Walking Mountain. Work the foot that burns |
+| ![](docs/screens/mountain-6-fight.png) | **Inside the Mountain.** Down his throat, to a heart that beats | The Marrow King. Cut his reins |
+
+Then the wheel turns, and the road begins again, harder, with your gifts in hand. The game remembers how far you came: **CONTINUE** goes on from the last Beacon, and the title lists the stages you have reached.
+
 ## How to play
+
+Walk, and five buttons: **Hit**, **Big**, **Roll**, and now and then a Dawnburst or a drink. A child who only ever presses Hit can finish the game on Squire.
 
 | | Player 1, or alone | Player 2, or alone | Gamepad |
 |---|---|---|---|
@@ -34,6 +47,7 @@ Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter 
 - **A flash and a horn** mean that a blow is coming. Roll.
 - **When Faith is full,** Dawnburst heals you, throws enemies off balance and turns bone piles to dust.
 - **A fallen friend:** stand beside them and hold Dawnburst.
+- **A gift** from every boss goes to one weapon, for good.
 - **Squire** is for a first game: you get up where you fall, three times. **Knight** sends you back to the Beacon, and your Sparks stay where you fell.
 
 ![Two players](docs/screens/cinder-road-1-two.png)
@@ -44,4 +58,4 @@ Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter 
 
 - Design: [docs/GDD.md](docs/GDD.md)
 - Plan: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Ten minutes with a parent and a child: [docs/PLAY_CHECK.md](docs/PLAY_CHECK.md)
+- The whole game with a parent and a child: [docs/PLAY_CHECK.md](docs/PLAY_CHECK.md)

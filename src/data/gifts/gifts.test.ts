@@ -1,4 +1,5 @@
 // Toll, Charge, Skyfire and Crown.
+import { gifted } from './change';
 import { describe, expect, it } from 'vitest';
 import { fighters } from '../fighters';
 import { attacks } from '../attacks';
@@ -69,7 +70,9 @@ describe('Crown', () => {
     for (const weapon of WEAPONS) {
       const [without, wth] = [fell(weapon, {}), fell(weapon, { [weapon]: ['crown'] })];
       expect([without.pile.rises, wth.pile.rises], weapon).toEqual([true, false]);
-      expect(wth.w.state.players[0].faith - without.w.state.players[0].faith).toBe(12);
+      const { feeds, blesses } = gifted(attacks.get(BLOWS[weapon]), ['crown']);
+      expect(feeds).toBe(12);
+      expect(wth.w.state.players[0].faith - without.w.state.players[0].faith).toBe(feeds! + blesses!);
     }
   });
 
@@ -158,7 +161,7 @@ describe('Skyfire', () => {
       const far = [130, 190].map((ahead) => w.put('blade', { ahead, mind: null, health: 1e4 }));
       const { health } = w.elf();
       w.strike(attack).run(110);
-      for (const f of far) expect(w.all('hit').filter((e) => e.whom === f.id && e.attack === 'blaze'), attack).toHaveLength(1);
+      for (const f of far) expect(w.all('hit').filter((e) => e.whom === f.id && e.attack.startsWith('blaze')), attack).toHaveLength(1);
       expect(w.elf().health).toBe(health);
     }
   });

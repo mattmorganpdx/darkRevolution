@@ -12,6 +12,6 @@ export const charge: GiftDef = {
     // Each cut goes after whoever the last one pushed away. Only the fourth rides them down: nobody who lies there can be cut again.
     sword: { every: { carries: 12, times: { poiseHarm: 1.5 } }, heavy: { carries: 28, times: { harm: 1.5, poiseHarm: 3, knockback: 1.6, hold: 1.5 }, gives: { knocksDown: true, through: true } } },
     // The way in that it wants: a finisher reaches those who were out of reach of the cuts.
-    twinhead: { every: { carries: 44, times: { poiseHarm: 1.3, knockback: 1.4 }, gives: { knocksDown: true } } },
+    twinhead: { every: { carries: 44, times: { harm: 1.15, poiseHarm: 1.5, knockback: 1.4 }, gives: { knocksDown: true } } },
   },
 };

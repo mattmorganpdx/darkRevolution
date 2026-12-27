@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Button, InputFrame } from '../core/types';
 import { attacks } from '../data/attacks';
+import { PILES } from '../data/crowd';
 import { DAWNBURST, SHARED_FLASK } from '../data/classes/cleric';
 import { fighters } from '../data/fighters';
 import { COMBO, FLASK, LENGTHS, PLAYERS, POISE, ROLL, STAMINA, THRUST } from '../data/tuning';
 import { difficulties } from '../data/difficulties';
 import { MOVES } from '../data/weapons';
 import { attackOf } from '.';
+import { isOpen } from './actions';
 import { makeWorld, type TestWorld } from './test-kit';
 
 const started = (w: TestWorld) => w.all('attackStarted').map((e) => e.attack);
@@ -337,18 +339,30 @@ describe('poise', () => {
     expect(foe.action.kind).toBe('stagger');
   });
 
-  it('nobody down or getting up can be hit', () => {
+  it('nobody down can be hit, and an enemy can as soon as he begins to get up', () => {
     const w = armed(false);
     const foe = w.put('blade', { ahead: 30, mind: null, health: 500 });
     w.press({ heavy: true }).until('knockedDown');
     const { health } = foe;
     foe.vx = 0;
-    while (['down', 'rise'].includes(foe.action.kind)) {
+    while (foe.action.kind === 'down') {
       expect(foe.health).toBe(health);
       mash(w, 'light', 1);
       mash(w, 'light', 4);
     }
     expect(w.count('attackStarted')).toBeGreaterThan(1);
+    mash(w, 'light', 20);
+    expect(foe.health).toBeLessThan(health);
+  });
+
+  it('nobody hurts an elf who is getting up, nor somebody who stands up out of his bones', () => {
+    const w = makeWorld();
+    w.elf().action = { kind: 'rise', step: 0, length: LENGTHS.rise };
+    expect(isOpen(w.elf())).toBe(false);
+    const foe = w.put('blade', { mind: null, action: { kind: 'rise', step: 0, length: PILES.rise } });
+    expect(isOpen(foe)).toBe(false);
+    foe.action = { kind: 'rise', step: 0, length: LENGTHS.rise };
+    expect(isOpen(foe)).toBe(true);
   });
 
   it('the elf flinches at any hit', () => {

@@ -317,7 +317,7 @@ describe('when he falls', () => {
   it('the horse comes, shakes itself free, and walks away; and only then is it over', () => {
     const w = ring({ x: 120, z: 30 });
     w.until('staggered');
-    varnOf(w).health = 1;
+    Object.assign(varnOf(w), { health: 1, phase: 2 });
     Object.assign(w.elf(), { x: varnOf(w).x - 30, z: varnOf(w).z, facing: 1 });
     w.press({ light: true }).until('died');
     expect(w.count('encounterCleared')).toBe(0);

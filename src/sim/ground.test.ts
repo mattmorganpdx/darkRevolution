@@ -92,7 +92,7 @@ describe('ground that harms', () => {
 
   it('goes with the boss who laid it', () => {
     const w = makeWorld();
-    w.put('varn', { ahead: 30, health: 1, mind: null });
+    w.put('varn', { ahead: 30, health: 1, phase: 2, mind: null });
     lay(w, 'crawl', -150);
     w.press({ light: true }).until('died');
     expect(w.state.patches).toEqual([]);

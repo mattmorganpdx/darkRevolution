@@ -165,7 +165,9 @@ export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habit
   }
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none.
   const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
-  if (rolls && !impatient && !hasTime(soonest)) return out;
+  // The fourth cut holds him longer than the others.
+  const next = attacks.get(MOVES.chain[(me.chain?.link ?? 0) % MOVES.chain.length]);
+  if (rolls && !impatient && !hasTime(soonest, next.cancelFrom)) return out;
   const hammer = attacks.get(MOVES.hammer);
   const swings = big === 'staggers' && !ends && open > hammer.windup && me.stamina > hammer.stamina + ROLL.stamina;
   return { ...press(swings ? 'heavy' : 'light'), moveX: me.facing === towards ? 0 : towards };

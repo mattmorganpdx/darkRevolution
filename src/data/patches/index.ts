@@ -4,17 +4,17 @@ import type { PatchDef } from '../types';
 /** For ground that only burns: it never interrupts, pushes or stops the clock. */
 const burning = { kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: false, hold: 0 } as const;
 
-const line = { look: 'breath', shape: { is: 'strip', width: 16, depth: 21 }, warns: 48, lives: 175, harm: 50, kind: 'fire', poiseHarm: 20, knockback: 24, knocksDown: true, hold: 4, harms: 'players', passes: true } as const;
+const line = { look: 'breath', shape: { is: 'strip', width: 16, depth: 21 }, warns: 48, lives: 175, harm: 36, kind: 'fire', poiseHarm: 20, knockback: 24, knocksDown: true, hold: 4, harms: 'players', passes: true } as const;
 
 export const patches = registry<PatchDef>('patch', [
   // What a gob of red fire leaves.
-  { ...burning, id: 'embers', look: 'flames', shape: { is: 'spot', radius: 16 }, warns: 8, lives: 150, every: 30, harm: 3, harms: 'players' },
+  { ...burning, id: 'embers', look: 'flames', shape: { is: 'spot', radius: 16 }, warns: 8, lives: 150, every: 30, harm: 3, mild: 0.67, harms: 'players' },
   // A pillar of blue fire from off the top of the screen. It asks nobody whose side they are on.
   { id: 'skyfire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 66, lives: 16, harm: 22, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   // A vent in the floor breathes blue fire.
-  { id: 'vent', look: 'vent', shape: { is: 'spot', radius: 20 }, warns: 60, lives: 40, harm: 14, kind: 'fire', poiseHarm: 20, knockback: 26, knocksDown: false, hold: 4, harms: 'both' },
+  { id: 'vent', look: 'vent', shape: { is: 'spot', radius: 20 }, warns: 60, lives: 40, harm: 14, mild: 0.5, kind: 'fire', poiseHarm: 20, knockback: 26, knocksDown: false, hold: 4, harms: 'both' },
   // A mouth in the wall breathes it, right across the road.
-  { id: 'breath', look: 'mouth', shape: { is: 'strip', width: 64, depth: 72 }, warns: 64, lives: 54, harm: 16, kind: 'fire', poiseHarm: 30, knockback: 40, knocksDown: true, hold: 5, harms: 'both' },
+  { id: 'breath', look: 'mouth', shape: { is: 'strip', width: 64, depth: 72 }, warns: 64, lives: 54, harm: 16, mild: 0.5, kind: 'fire', poiseHarm: 30, knockback: 40, knocksDown: true, hold: 5, harms: 'both' },
   // Goes out from a stamp. As thick as a roll is long enough to go through.
   { id: 'shock', look: 'shock', shape: { is: 'ring', radius: 14, thick: 9 }, warns: 1, lives: 50, grows: 3.4, harm: 14, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players' },
   // A line of blue fire that walks along the road, right across it.
@@ -30,17 +30,18 @@ export const patches = registry<PatchDef>('patch', [
   { ...burning, kind: 'crush', id: 'tilt', look: 'tilt', shape: { is: 'strip', width: 1200, depth: 128 }, warns: 48, lives: 150, slides: 1, harm: 0, harms: 'both' },
   { ...burning, id: 'grate', look: 'grate', shape: { is: 'strip', width: 72, depth: 128 }, warns: 48, lives: 150, every: 30, harm: 5, harms: 'players' },
   // Rising bones. As a shock ring: as thick as a roll goes through.
-  { id: 'bone-ring', look: 'bones', shape: { is: 'ring', radius: 22, thick: 8 }, warns: 1, lives: 48, grows: 3.8, harm: 25, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players' },
+  { id: 'bone-ring', look: 'bones', shape: { is: 'ring', radius: 22, thick: 8 }, warns: 1, lives: 48, grows: 3.8, harm: 13, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players' },
   // The heart burns: both ends of the room for the rest of the fight, and drops of it from above.
-  { ...burning, id: 'heartfire', look: 'grate', shape: { is: 'strip', width: 80, depth: 128 }, warns: 90, lives: 60 * 60 * 10, every: 28, harm: 10, harms: 'players' },
-  { id: 'heart-drop', look: 'pillar', shape: { is: 'spot', radius: 20 }, warns: 58, lives: 14, harm: 14, kind: 'fire', poiseHarm: 10, knockback: 14, knocksDown: false, hold: 3, harms: 'players' },
+  { ...burning, id: 'heartfire', look: 'grate', shape: { is: 'strip', width: 80, depth: 128 }, warns: 90, lives: 60 * 60 * 10, every: 28, harm: 4, harms: 'players' },
+  { id: 'heart-drop', look: 'pillar', shape: { is: 'spot', radius: 20 }, warns: 58, lives: 14, harm: 7, kind: 'fire', poiseHarm: 10, knockback: 14, knocksDown: false, hold: 3, harms: 'players' },
   // What a weapon with Skyfire throws.
   { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 8, kind: 'fire', poiseHarm: 6, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
+  { id: 'blaze-low', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 30, moves: 4.4, harm: 5, kind: 'fire', poiseHarm: 3, knockback: 10, knocksDown: false, hold: 1, harms: 'enemies' },
   // Skarn's. His pillar is the road's own, called down by somebody. The line is two of three thirds, side by side.
-  { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 20, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
+  { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 35, mild: 0.57, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   { ...line, id: 'skarn.line', moves: 3 },
   { ...line, id: 'skarn.line-back', moves: -3 },
   { id: 'skarn.shock', look: 'shock', shape: { is: 'ring', radius: 44, thick: 9 }, warns: 0, lives: 28, grows: 3.4, harm: 32, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players', passes: true },
   // His tail, all along the road at once and gone.
-  { id: 'skarn.tail', look: 'tail', shape: { is: 'strip', width: 34, depth: 128 }, warns: 24, lives: 90, moves: 6.5, harm: 48, kind: 'crush', poiseHarm: 40, knockback: 50, knocksDown: true, hold: 6, harms: 'players', passes: true },
+  { id: 'skarn.tail', look: 'tail', shape: { is: 'strip', width: 34, depth: 128 }, warns: 24, lives: 90, moves: 6.5, harm: 46, kind: 'crush', poiseHarm: 40, knockback: 50, knocksDown: true, hold: 6, harms: 'players', passes: true },
 ]);

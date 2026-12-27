@@ -28,7 +28,7 @@ export const insideTheMountain: StageDef = {
     { id: 'door', name: 'The last door', from: 6950, beat: 59 },
     { id: 'heart', name: 'The heart', from: 7440, beat: 54 },
   ],
-  // `more: 1` comes on Squire, where they are weak and wait their turn, or against two; `more: 2` against two Squires.
+  // As on the Cinder Road, but nobody comes on top for one Squire: it is long from Beacon to Beacon here. So `more: 1` is `hard` too, and is for two Knights.
   encounters: [
     // One Marrowbound and nobody else, so that its chain can be learned.
     { id: 'first-bound', at: 560, waves: [{ spawns: [{ fighter: 'marrowbound', from: 'bound', x: 350, z: 64 }] }] },
@@ -36,7 +36,7 @@ export const insideTheMountain: StageDef = {
       id: 'throat', at: 1060,
       waves: [
         { spawns: [{ fighter: 'emberling', from: 'right', z: 40 }, { fighter: 'knifer', from: 'left', z: 18, at: 50 }] },
-        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 150, z: 64 }, { fighter: 'emberling', from: 'right', z: 20, at: 80, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 150, z: 64 }, { fighter: 'emberling', from: 'right', z: 20, at: 80, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     {
@@ -50,14 +50,14 @@ export const insideTheMountain: StageDef = {
       id: 'ribs', at: 2280, knits: 1,
       waves: [
         { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 120, z: 64 }, { fighter: 'pikeman', from: 'right', z: 30, at: 40 }] },
-        { spawns: [{ fighter: 'emberling', from: 'right', z: 48 }, { fighter: 'emberling', from: 'left', z: 16, at: 50 }, { fighter: 'knifer', from: 'wall', x: 260, z: 56, at: 90, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'emberling', from: 'right', z: 48 }, { fighter: 'emberling', from: 'left', z: 16, at: 50 }, { fighter: 'knifer', from: 'wall', x: 260, z: 56, at: 90, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     {
       id: 'hall', at: 2760, knits: 1,
       waves: [
         { spawns: [{ fighter: 'blade', from: 'left', z: 24 }, { fighter: 'knifer', from: 'wall', x: 340, z: 56, at: 40 }, { fighter: 'bowman', from: 'right', z: 40, at: 80 }] },
-        { spawns: [{ fighter: 'pikeman', from: 'right', z: 20 }, { fighter: 'knifer', from: 'wall', x: 140, z: 56, at: 50 }, { fighter: 'emberling', from: 'left', z: 46, at: 100, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'pikeman', from: 'right', z: 20 }, { fighter: 'knifer', from: 'wall', x: 140, z: 56, at: 50 }, { fighter: 'emberling', from: 'left', z: 46, at: 100, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     // Two of them, whose chains cross.
@@ -65,7 +65,7 @@ export const insideTheMountain: StageDef = {
       id: 'spine', at: 3320, knits: 1,
       waves: [
         { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 130, z: 64 }, { fighter: 'marrowbound', from: 'bound', x: 370, z: 64, at: 90 }] },
-        { spawns: [{ fighter: 'bowman', from: 'right', z: 44 }, { fighter: 'blade', from: 'left', z: 24, at: 60 }, { fighter: 'knifer', from: 'wall', x: 240, z: 56, at: 100 }, { fighter: 'emberling', from: 'right', z: 12, at: 140, more: 1 }], whenLeft: 2 },
+        { spawns: [{ fighter: 'bowman', from: 'right', z: 44 }, { fighter: 'blade', from: 'left', z: 24, at: 60 }, { fighter: 'knifer', from: 'wall', x: 240, z: 56, at: 100, hard: true }, { fighter: 'emberling', from: 'right', z: 12, at: 140, more: 1, hard: true }], whenLeft: 2 },
         { spawns: [{ fighter: 'pikeman', from: 'left', z: 40 }, { fighter: 'knifer', from: 'right', z: 20, at: 40 }], whenLeft: 1 },
       ],
     },
@@ -73,8 +73,8 @@ export const insideTheMountain: StageDef = {
     {
       id: 'furnace', at: 4360,
       waves: [
-        { spawns: [{ fighter: 'emberling', from: 'right', z: 20 }, { fighter: 'emberling', from: 'left', z: 46, at: 60 }, { fighter: 'knifer', from: 'wall', x: 330, z: 56, at: 110, more: 1 }] },
-        { spawns: [{ fighter: 'pikeman', from: 'right', z: 36 }, { fighter: 'knifer', from: 'left', z: 14, at: 50 }, { fighter: 'blade', from: 'right', z: 12, at: 100 }], whenLeft: 2 },
+        { spawns: [{ fighter: 'emberling', from: 'right', z: 20 }, { fighter: 'emberling', from: 'left', z: 46, at: 60 }, { fighter: 'knifer', from: 'wall', x: 330, z: 56, at: 110, more: 1, hard: true }] },
+        { spawns: [{ fighter: 'pikeman', from: 'right', z: 36 }, { fighter: 'knifer', from: 'left', z: 14, at: 50, hard: true }, { fighter: 'blade', from: 'right', z: 12, at: 100 }], whenLeft: 2 },
       ],
     },
     // What the King will ask: a mouth breathes across the floor in the middle of a fight, and its chain is there to be cut.
@@ -82,24 +82,24 @@ export const insideTheMountain: StageDef = {
       id: 'bellows', at: 5640, knits: 1,
       waves: [
         { spawns: [{ fighter: 'blade', from: 'right', z: 20 }, { fighter: 'emberling', from: 'right', z: 48, at: 60 }] },
-        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 390, z: 64 }, { fighter: 'knifer', from: 'left', z: 12, at: 60 }, { fighter: 'bowman', from: 'left', z: 30, at: 120, more: 1 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 390, z: 64 }, { fighter: 'knifer', from: 'left', z: 12, at: 60 }, { fighter: 'bowman', from: 'left', z: 30, at: 120, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     // The two hardest on the road: all that there is.
     {
       id: 'vein', at: 6480, knits: 1,
       waves: [
-        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 130, z: 64 }, { fighter: 'blade', from: 'right', z: 28, at: 30 }, { fighter: 'knifer', from: 'left', z: 12, at: 90 }] },
-        { spawns: [{ fighter: 'pikeman', from: 'right', z: 44 }, { fighter: 'emberling', from: 'left', z: 14, at: 50 }, { fighter: 'emberling', from: 'right', z: 20, at: 100, more: 1 }], whenLeft: 2 },
-        { spawns: [{ fighter: 'blade', from: 'left', z: 46 }, { fighter: 'bowman', from: 'right', z: 24, at: 40 }, { fighter: 'knifer', from: 'wall', x: 300, z: 56, at: 90 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 130, z: 64 }, { fighter: 'blade', from: 'right', z: 28, at: 30 }, { fighter: 'knifer', from: 'left', z: 12, at: 90, hard: true }] },
+        { spawns: [{ fighter: 'pikeman', from: 'right', z: 44 }, { fighter: 'emberling', from: 'left', z: 14, at: 50 }, { fighter: 'emberling', from: 'right', z: 20, at: 100, more: 1, hard: true }], whenLeft: 2 },
+        { spawns: [{ fighter: 'blade', from: 'left', z: 46 }, { fighter: 'bowman', from: 'right', z: 24, at: 40, hard: true }, { fighter: 'knifer', from: 'wall', x: 300, z: 56, at: 90 }], whenLeft: 1 },
       ],
     },
     {
       id: 'last-door', at: 6980, knits: 2,
       waves: [
-        { spawns: [{ fighter: 'bowman', from: 'right', z: 20 }, { fighter: 'pikeman', from: 'right', z: 46, at: 40 }, { fighter: 'knifer', from: 'wall', x: 150, z: 56, at: 80 }] },
-        { spawns: [{ fighter: 'emberling', from: 'left', z: 40 }, { fighter: 'blade', from: 'ground', x: 120, z: 30, at: 60 }, { fighter: 'emberling', from: 'right', z: 14, at: 110, more: 1 }], whenLeft: 2 },
-        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 370, z: 64 }, { fighter: 'marrowbound', from: 'bound', x: 110, z: 64, at: 80 }, { fighter: 'knifer', from: 'wall', x: 240, z: 56, at: 150 }], whenLeft: 1 },
+        { spawns: [{ fighter: 'bowman', from: 'right', z: 20, hard: true }, { fighter: 'pikeman', from: 'right', z: 46, at: 40 }, { fighter: 'knifer', from: 'wall', x: 150, z: 56, at: 80 }] },
+        { spawns: [{ fighter: 'emberling', from: 'left', z: 40 }, { fighter: 'blade', from: 'ground', x: 120, z: 30, at: 60 }, { fighter: 'emberling', from: 'right', z: 14, at: 110, more: 1, hard: true }], whenLeft: 2 },
+        { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 370, z: 64 }, { fighter: 'marrowbound', from: 'bound', x: 110, z: 64, at: 80, hard: true }, { fighter: 'knifer', from: 'wall', x: 240, z: 56, at: 150 }], whenLeft: 1 },
       ],
     },
     { id: 'heart', at: HEART_CHAMBER.from, boss: 'marrow-king', waves: [{ spawns: [{ fighter: 'marrow-king', from: 'seat', z: HEART_CHAMBER.seat.z }] }] },

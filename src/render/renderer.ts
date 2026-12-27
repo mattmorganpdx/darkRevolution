@@ -8,6 +8,7 @@ import { drawAims } from './props/aims';
 import { sleepers } from './props/bound';
 import { drawGround } from './props/patches';
 import { drawPrompts, standingProps, type Standing } from './props';
+import { drawHiddenBlows } from './props/thumb';
 import { drawWays } from './props/ways';
 import type { Camera, Ctx, Renderer, RoadFrame } from './types';
 
@@ -42,6 +43,7 @@ export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { 
       if (colours) lightAll(ctx, colours.light);
       for (const layer of fx) layer.draw(frame);
       backdrop.inFront?.(frame);
+      drawHiddenBlows(frame);
       drawPrompts(frame);
       if (debug) drawDebug(frame);
     },

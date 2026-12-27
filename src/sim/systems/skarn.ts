@@ -2,7 +2,7 @@ import { SKARN } from '../../data/fighters/skarn';
 import { ROAD, VIEW } from '../../data/tuning';
 import { arrive } from '../arrive';
 import { attackOf } from '../attack-clock';
-import { at, begin, fighterOf, isAlive } from '../fighter';
+import { at, begin, fighterOf, isAlive, isHeld } from '../fighter';
 import { partOf } from '../parts';
 import type { Fighter, PartState, World } from '../types';
 import type { System } from '.';
@@ -31,6 +31,8 @@ function tend(world: World, f: Fighter): void {
   const { action } = f;
   if (action.kind === 'attack' && action.attack.startsWith('skarn.stamp')) return lift(world, f);
   if (action.kind === 'stoop') {
+    // Half of him is gone: up he goes at once, and roars.
+    if (isHeld(f)) action.step = Math.max(action.step, action.length - stoop.goes - 1);
     if (action.step >= action.length - 1) recover(world, f);
     return;
   }

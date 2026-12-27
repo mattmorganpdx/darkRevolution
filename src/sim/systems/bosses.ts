@@ -2,7 +2,7 @@ import { BOSS } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
 import { patches } from '../../data/patches';
 import { LENGTHS } from '../../data/tuning';
-import { at, begin, isAlive } from '../fighter';
+import { at, begin, idle, isAlive, isHeld } from '../fighter';
 import type { Fighter, World } from '../types';
 import type { System } from '.';
 import { isPile } from './piles';
@@ -10,11 +10,14 @@ import { isPile } from './piles';
 /** Begins a boss's next phase, and has the Blackbones fall with it: what called them up is gone. Before the rules that hear who died. */
 export const bosses: System = (world, events) => {
   const { state } = world;
-  for (const f of state.fighters) if (isDue(f)) roar(world, f);
+  for (const f of state.fighters) {
+    if (f.action.kind === 'stagger' && isHeld(f)) idle(f);
+    if (isDue(f)) roar(world, f);
+  }
   for (const event of [...events]) if (event.type === 'died' && fighters.get(event.def).boss) crumble(world);
 };
 
-/** Its attack is cut short for it, but a stagger is not: the players have earned that. */
+/** Its attack is cut short for it, but a stagger is not, for the players have earned that: only once there is nothing left to take before it (`isHeld`). */
 function isDue(f: Fighter): boolean {
   const next = fighters.get(f.def).phases?.[f.phase - 1];
   return !!next && f.health <= f.maxHealth * next.below && ['idle', 'move', 'attack'].includes(f.action.kind);

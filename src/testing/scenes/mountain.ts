@@ -6,6 +6,7 @@ import { difficulties } from '../../data/difficulties';
 import { layPatch, step } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
+import { crush } from './cinder';
 import type { Scene } from './types';
 
 /** The screen at a place on the road, with nobody there but the players. Vents wait until they are told. */
@@ -60,6 +61,8 @@ export const mountain: Scene[] = [
     return w.run(20);
   }),
   scene('mountain-6-fight', () => lay(fight('bellows', 200, 2), 'breath', 100)),
+  // For `pnpm speed`: at the bellows, with a mouth and its chain.
+  scene('speed-mountain', () => crush(road.encounters.find((e) => e.id === 'bellows')!.at, ['marrowbound', 'blade', 'emberling', 'pikeman', 'knifer'], road)),
   scene('mountain-7-vein', () => fight('vein', 230, 2)),
   scene('mountain-8-heart', () => at(HEART_CHAMBER.from - 60)),
   // As he sits there, and with the walls breathing for him.

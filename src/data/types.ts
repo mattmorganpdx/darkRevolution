@@ -27,7 +27,7 @@ export interface StrikeSpan {
   /** Spans with the same number are one blow, and hit a target once between them: the first listed counts. Give a second cut its own number. 0 if left out. */
   blow?: number;
   /** Where this span differs from the rest of the attack: the shaken ground around a hammer blow. */
-  gives?: Partial<Pick<AttackDef, 'harm' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
+  gives?: Partial<Pick<AttackDef, 'harm' | 'mild' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
   /** For a fighter with `parts`: the box is measured from this one, and not from the feet. Hits only while it is there. */
   part?: string;
 }
@@ -65,8 +65,11 @@ export interface StrikeDef {
   burns?: BurnDef;
   /** One it fells leaves a pile that never rises by itself. A crushing blow does that anyway. */
   forGood?: boolean;
-  /** Faith for the player who fells somebody with it. */
+  /** Faith for the player who fells somebody with it, and for each hit, on top of what the combo gives. */
   feeds?: number;
+  blesses?: number;
+  /** Where the difficulty is `mild`, multiplies its harm to players once more. */
+  mild?: number;
 }
 
 /**
@@ -311,7 +314,7 @@ export interface FighterDef {
   roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
-  /** Where the difficulty is `mild`, multiplies its health and its wind-ups once more. */
+  /** Where the difficulty is `mild`, multiplies its health (a boss's too, and that of his parts) and its wind-ups once more. How hard it hits there is `StrikeDef.mild`. */
   mild?: { health?: number; windup?: number };
   /**
    * For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road.
@@ -514,7 +517,7 @@ export interface GiftChange {
   /** Multiplies these. */
   times?: Partial<Record<'harm' | 'poiseHarm' | 'knockback' | 'hold', number>>;
   /** Puts these in as they are. */
-  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds'>>;
+  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses'>>;
   /** Carries the elf so many pixels further forward, into the blow. */
   carries?: number;
   /** Besides what the attack makes already. Here `at` is from the step at which its blow lands, whichever attack it is. */

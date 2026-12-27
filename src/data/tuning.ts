@@ -40,6 +40,8 @@ export const LENGTHS = {
   hurt: 16,
   stagger: 60,
   down: 46,
+  /** The same for an enemy, who can be hit again as soon as he begins to get up: so the cuts after a slam find somebody. */
+  downFoe: 28,
   rise: 22,
   drink: 44,
   dead: 50,

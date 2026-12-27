@@ -66,6 +66,8 @@ export const DESCENT = {
 export const BOSS = {
   /** Health for each player after the first, as a share of its own. */
   perPlayer: 0.8,
+  /** While a phase of its own is still to come, nothing brings its health below this share of where that phase begins: brought so far, it gets up at once and begins it. So no phase is ever skipped, however many strike at once. */
+  holds: 0.6,
   /** How far inside the screen it stays. */
   inside: 30,
   /** Steps the game holds when it falls. */
