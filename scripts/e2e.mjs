@@ -298,15 +298,7 @@ const runs = {
     const { page } = game;
     const { clock } = page;
     const fingers = await fingersOn(page);
-    /** Taps a place on the picture. */
-    const tap = async (x, y) => {
-      const { picture } = (await game.look()).controls.shape;
-      const scale = picture.width / 480;
-      await fingers.down(1, { x: picture.left + x * scale, y: picture.top + y * scale });
-      await clock.runFor(60);
-      await fingers.up(1);
-      await clock.runFor(120);
-    };
+    const tap = (x, y) => touchPicture(game, fingers, x, y);
     const on = async (phase) => assert.equal((await game.look()).phase, phase);
     await clock.runFor(200);
     await tap(240, 192);
@@ -380,6 +372,36 @@ const runs = {
     await finish(game);
   },
 
+  /** What comes after a boss, by touch: his gift, held, and the ending of the game. */
+  async 'touch-end'(open) {
+    const phone = { fast: true, phone: 'small' };
+    const gift = await open('scene=gift&live', undefined, phone);
+    let fingers = await fingersOn(gift.page);
+    await gift.page.clock.runFor(1200);
+    await touchPicture(gift, fingers, 240, 200);
+    await touchPicture(gift, fingers, 240, 235);
+    assert.deepEqual((await gift.look()).journey.players[0].gifts, {});
+    await touchPicture(gift, fingers, 240, 235, 1200);
+    assert.deepEqual((await gift.look()).journey.players[0].gifts, { twinhead: ['toll'] });
+    await gift.page.clock.runFor(2500);
+    assert.equal((await gift.look()).phase, 'results');
+    pass('gives a gift by holding a finger down, and not by a tap');
+    await finish(gift);
+
+    const end = await open('scene=ending-1&live', undefined, phone);
+    fingers = await fingersOn(end.page);
+    await end.page.clock.runFor(3500);
+    await touchPicture(end, fingers, 240, 50);
+    // Not heard until the words have been.
+    await touchPicture(end, fingers, 430, 253);
+    assert.equal((await end.look()).phase, 'ending');
+    await end.page.clock.runFor(6000);
+    await touchPicture(end, fingers, 430, 253);
+    assert.equal((await end.look()).phase, 'results');
+    pass('lights the last Beacon, and goes on from the ending');
+    await finish(end);
+  },
+
   /** The game goes on where the browser keeps nothing. */
   async blocked(open) {
     const game = await open('');
@@ -401,6 +423,16 @@ async function take({ page }, keys) {
   for (const key of keys) await page.keyboard.down(key);
   await page.clock.runFor(1000);
   for (const key of keys) await page.keyboard.up(key);
+}
+
+/** Touches a place on the picture for so many milliseconds. */
+async function touchPicture(game, fingers, x, y, long = 60) {
+  const { picture } = (await game.look()).controls.shape;
+  const scale = picture.width / 480;
+  await fingers.down(1, { x: picture.left + x * scale, y: picture.top + y * scale });
+  await game.page.clock.runFor(long);
+  await fingers.up(1);
+  await game.page.clock.runFor(120);
 }
 
 /** A thumb on the stick, and a finger for each button. */
