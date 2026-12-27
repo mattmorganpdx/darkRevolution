@@ -6,7 +6,7 @@ What M2 stands on, and how to use each piece. The contracts are in `src/data/typ
 
 | Thing | Where | Scene |
 |---|---|---|
-| Something that flies | `src/data/missiles`, its picture in `src/render/props/missiles.ts`. An attack `makes` it, or `throwMissile` | `flying`, `flying-made` |
+| Something that flies | `src/data/missiles`, its picture in `src/render/props/missiles.ts`. An attack `makes` it, or `throwMissile` | `flying`, `flying-made`, `moor-2-aim` |
 | Ground that harms: a patch, a pillar, a ring, a wall of fire | `src/data/patches`, its picture in `src/render/props/patches.ts`. An attack `makes` it, a missile `leaves` it, a stage's `hazards` lay it, or `layPatch` | `patches`, `patches-shock` |
 | A rock | `src/data/things` with `solid`, placed in a stage's `things`. Minds and bots go round it by themselves (`src/sim/rocks.ts`) | `rock` |
 | Somebody nothing can hurt for now | `Fighter.warded`, set by the fighter's own rules; `FighterDef.warded` to begin so | `warded` |
@@ -42,6 +42,8 @@ throwMissile(world, 'arrow', { from: { x, y, z }, dir: -1, by: f });
 
 It hits whoever is not on its thrower's side, ends on them, on a rock or on the ground, and may leave a patch (`leaves`). Whoever is in the safe half of a roll is through it for good. `clearable` ones are knocked down by an attack that `clears`: all of the Twinhead's. Events: `missileThrown`, `missileEnded`; a hit is an ordinary `hit` whose `attack` is the missile's id (`strikeOf` finds it).
 
+`shows: true` draws its way on the road while an attack makes it ready, as far as the first rock, and white for the last moment. It is for one that flies level and is not aimed (`src/render/props/aims.ts`). The arrow has it.
+
 ## Ground that harms
 
 ```ts
@@ -65,6 +67,12 @@ An attack with `charges` ends on a rock, and `onRock: 'staggers'` staggers whoev
 ```ts
 for (const e of events) if (e.type === 'rammed' && e.who === horse.id) throwOff(...);   // src/sim/systems/riding.ts
 ```
+
+`catches: true` on an attack is for a long weapon: once it can hit, a rock anywhere between the hands and the end of its box ends it, sends `caught`, and staggers whoever holds it. The rock is not harmed. The Pikeman's `pikeman.level` is the example.
+
+`ThingPlace.id` names one rock, for a rule that asks for it. The Barrow Moor's ring is `ring-1` to `ring-5`, at `x` 88, 164, 242, 320, 396 from the left of its screen (`RING` in `src/data/stages/barrow-moor.ts`) and `z` 46, 16, 48, 18, 44: between `z` 24 and 38 the road is open from end to end.
+
+**A mind that keeps its distance has to give that up in the end**, or somebody behind a rock is safe for ever and the fight never ends: a Bowman comes close after three arrows, a Pikeman comes in after each time he has lowered his pike. A mind is asked every step, in the middle of its own attack too, so count nothing in `remember` then. One that stands still has to come back onto the screen first: it gets no turn off it.
 
 An action of your own gets `blocked(world, f, action, rock)` in its `ActionRule`, every step a rock stops it. `rams` is how many charges break a rock where the difficulty's `rocksBreak` is set: Knight, not Squire. `Thing.rams` counts them, and the picture cracks.
 
@@ -191,6 +199,10 @@ drawButton(ctx, 'GO ON', x, y, width, height, { confirm: true });
 **On the road**, the lower right corner is under a thumb: from about x 340 and y 105 down. Nothing that has to be read belongs there. `src/ui/touch.test.ts` has the HUD's boxes: change them with the HUD.
 
 `pnpm shot fight --phone notch,tablet` takes pictures as on a phone (`PHONES` in `scripts/lib/game.mjs`, or `all`), `pnpm e2e touch` plays by touch, `pnpm speed --slow 4 --phone notch` measures. `pnpm icons` draws the home screen's icons again.
+
+## A horn far off
+
+`StageDef.horns` are places of the screen's left edge; each time one is passed, `watch.ts` sees a `farHorn`. The Barrow Moor's backdrop has somebody stand on the ridge there.
 
 ## Difficulty
 

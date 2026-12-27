@@ -14,7 +14,7 @@ const travels = (more: Partial<Journey> = {}): Journey => ({
 export const menus: Scene[] = [
   { id: 'title-stages', make: () => ({ phase: 'title', run: run(), travels: travels() }) },
   { id: 'title-revolution', make: () => ({ phase: 'title', run: run(), travels: travels({ revolution: 2 }) }) },
-  { id: 'title-again', make: () => ({ phase: 'title', travels: travels(), presses: [{ down: true }, { confirm: true }] }) },
+  { id: 'title-again', make: () => ({ phase: 'title', travels: travels(), presses: [{ down: true }, { down: true }, { confirm: true }] }) },
   { id: 'stages', make: () => ({ phase: 'stages', travels: travels(), best }) },
   { id: 'title', make: () => ({ phase: 'title' }) },
   { id: 'title-continue', make: () => ({ phase: 'title', run: run() }) },

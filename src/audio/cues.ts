@@ -96,6 +96,18 @@ const huntingHorn = (seconds: number, who: number): Sound => {
 /** The pitch each weapon rings at. */
 const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880 };
 
+/** What is heard of a weapon being made ready, besides the warning: by attack, for so many seconds. */
+const READIED: Record<string, (seconds: number) => Note[]> = {
+  // Wood and string bent further and further.
+  'bowman.loose': (seconds) => Array.from({ length: 9 }, (_, i): Note => ({ voice: 'triangle', at: seconds * (0.3 + 0.045 * i), length: 0.05, level: 0.1 + 0.012 * i, hz: 190 + 26 * i, to: 230 + 30 * i, filter: { type: 'bandpass', hz: 700 + 60 * i, q: 2 }, wet: 0.15 })),
+  // The long haft comes down into the other hand.
+  'pikeman.level': (seconds) => [
+    { voice: 'triangle', at: seconds * 0.7, length: 0.12, level: 0.34, hz: 210, to: 120 },
+    { voice: 'noise', at: seconds * 0.7, length: 0.06, level: 0.24, filter: { type: 'bandpass', hz: 900, q: 2 } },
+    ...ring(860, 0.35, 0.07, seconds * 0.72),
+  ],
+};
+
 /** Everything that happens has a line, so that a new event cannot be forgotten. Null is for what is meant to be silent. */
 export const CUES: Cues<GameEvent> = {
   // ---- The fight
@@ -106,6 +118,7 @@ export const CUES: Cues<GameEvent> = {
     if (fighters.get(def).weapons.length) return null;
     if (fighters.get(def).mount) return huntingHorn(windup / 60, who);
     const horn = warning(sizeOf(attacks.get(attack)), windup / 60, who);
+    horn.notes.push(...(READIED[attack]?.(windup / 60) ?? []));
     // A rein is heard to run before what it does is seen.
     return isPull(attack) ? { ...horn, notes: [...horn.notes, ...rattle(luck, 9, windup / 60, 0.1)] } : horn;
   },
@@ -149,6 +162,12 @@ export const CUES: Cues<GameEvent> = {
   ], { family: 'whistle' }),
   mounted: () => one([{ voice: 'noise', at: 0, length: 0.12, level: 0.4, filter: { type: 'lowpass', hz: 900, to: 240 } }, { voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 170, to: 80 }, ...snort(0.12, 0.3)], { family: 'mounted' }),
   shookFree: () => one([breath(2600, 700, 0.8, 0.24), ...snort(0.1, 0.2), ...chime('D4 F#4 A4 D5 F#5', 0.11, 0.2, { long: 0.9 }), ...choir(['D3', 'A3', 'F#4'], 0.15, 1.8, 0.1)], { hush: 1.6 }),
+  // Wood that bends and does not break, and the point grating on stone.
+  caught: (_, { luck }) => one([
+    ...ring(980 * about(luck), 0.4, 0.2, 0, 0.3),
+    { voice: 'noise', at: 0, length: 0.16, level: 0.45, filter: { type: 'bandpass', hz: 2700, to: 900, q: 1.4 } },
+    { voice: 'triangle', at: 0.02, length: 0.26, level: 0.42, hz: 150, to: 260 },
+  ], { family: 'wood' }),
   staggered({ who }, { luck, state }) {
     const f = state?.fighters.find((each) => each.id === who);
     const boss = !!f && !!fighters.get(f.def).boss;
@@ -292,5 +311,12 @@ export const SIGHTS: Cues<Sight> = {
     { voice: 'noise', at: 0, length: 0.14, level: 0.32, filter: { type: 'lowpass', hz: 700, to: 160 } },
     ...(team === 'crown' && !heavy ? clatter(luck, 4, 0.12, 0.22) : []),
   ], { family: 'landed' })),
+  // Two calls, the second higher and longer. Nobody on this road has a horn.
+  farHorn: () => one([
+    ...([[0, 1.1, 'D3', 0.16], [1.0, 2.6, 'A3', 0.2]] as const).flatMap(([at, length, name, level]): Note[] => [
+      { voice: 'horn', at, length, level, hz: pitch(name) * 0.985, to: pitch(name), attack: 0.3, held: length * 0.4, filter: { type: 'lowpass', hz: 900 }, wet: 0.9 },
+      { voice: 'horn', at: at + 0.02, length, level: level * 0.4, hz: pitch(name) / 2, attack: 0.4, held: length * 0.4, filter: { type: 'lowpass', hz: 500 }, wet: 0.9 },
+    ]),
+  ], { hush: 4 }),
   stirred: ({ near }, { luck }) => one(clatter(luck, 2 + Math.round(3 * near), 0.1, 0.12 + 0.16 * near), { family: 'stir' }),
 };

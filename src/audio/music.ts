@@ -54,6 +54,41 @@ const cinderRoad: Track = {
   },
 };
 
+// ---- The Barrow Moor. Three slow beats and wind. Aeolian on D: nothing bright in it, and room after every phrase.
+
+const MOOR_BEAT = 1.12;
+const MOOR_TUNE = bars('A4:2 G4:1 | F4:1.5 E4:0.5 D4:1 | E4:3 | -:3 | D4:1 F4:1 A4:1 | C5:2 A4:1 | G4:1.5 F4:0.5 E4:1 | D4:3');
+const MOOR_CHORDS = ['D3 A3 F4', 'Bb2 F3 D4', 'C3 G3 E4', 'A2 E3 C4', 'D3 A3 F4', 'F2 C3 A3', 'G2 D3 Bb3', 'D3 A3 D4'];
+
+const barrowMoor: Track = {
+  id: 'barrow-moor',
+  write(bar, _, luck) {
+    const [long, at] = [MOOR_BEAT * 3, bar % 28];
+    const notes: Note[] = [];
+    if (bar % 2 === 0) {
+      notes.push(drone(bar % 8 < 6 ? 'D2' : 'C2', long * 2.1, 0.2));
+      // The wind goes over the grass, and never twice alike.
+      const hz = 260 + luck() * 200;
+      notes.push({ voice: 'noise', at: luck(), length: long * 1.7, level: 0.05, attack: long * 0.8, held: long * 0.3, filter: { type: 'bandpass', hz, to: hz * 1.6, q: 1.6 }, wet: 0.6 });
+    }
+    const chord = MOOR_CHORDS[bar % 8].split(' ').map(pitch);
+    // Up the strings, one to a beat, and some left out.
+    chord.forEach((hz, i) => {
+      if (i === 0 || luck() < 0.6) notes.push(...pluck(hz, i * MOOR_BEAT + (i ? luck() * 0.04 : 0), 0.15 - 0.025 * i, 2.2));
+    });
+    // Something under the ground, twice and then not again for a while.
+    if (bar % 4 === 0) notes.push(...skin(0, 0.24, 50), ...skin(MOOR_BEAT * 0.42, 0.13, 50));
+    // A pipe, hollow, then low voices, then only the wind.
+    if (at >= 4 && at < 12) for (const n of barOf(MOOR_TUNE, at - 4)) {
+      const pipe = { at: n.at * MOOR_BEAT, length: n.beats * MOOR_BEAT + 0.35, attack: 0.12, held: 0.35, wet: 0.75 };
+      notes.push({ voice: 'triangle', ...pipe, level: 0.1, hz: n.hz * 0.99, to: n.hz }, { voice: 'noise', ...pipe, level: 0.02, filter: { type: 'bandpass', hz: n.hz * 2, q: 6 } });
+    }
+    if (at >= 15 && at < 23) for (const n of barOf(MOOR_TUNE, at - 15)) notes.push({ voice: 'choir', at: n.at * MOOR_BEAT, length: n.beats * MOOR_BEAT + 0.5, level: 0.07, hz: n.hz / 2, attack: 0.4, held: 0.5, wet: 0.8 });
+    if (at === 13 || at === 26) for (const [times, level] of [[1, 0.1], [2.41, 0.04]]) notes.push({ voice: 'sine', at: MOOR_BEAT, length: 3.4, level, hz: pitch('D4') * times, wet: 0.8 });
+    return { notes, seconds: long };
+  },
+};
+
 // ---- Whoever stands at the end of a road. Phrygian: the half step over D is the toll that has to be paid.
 
 const BOSS_TUNE = bars('D3:3 Eb3:1 | F3:1.5 Eb3:0.5 D3:2 | A3:3 G3:1 | F3:1 Eb3:1 D3:2 | D4:3 C4:1 | Bb3:1.5 A3:0.5 G3:2 | F3:1.5 G3:0.5 Eb3:2 | D3:4');
@@ -253,7 +288,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

@@ -6,7 +6,7 @@ export const missiles = registry<MissileDef>('missile', [
   {
     id: 'arrow', look: 'arrow',
     size: { width: 20, height: 4, depth: 5 },
-    speed: 5, lasts: 160, clearable: true,
+    speed: 5, lasts: 160, clearable: true, shows: true,
     harm: 12, kind: 'pierce', poiseHarm: 8, knockback: 14, knocksDown: false, hold: 3,
   },
   // Thrown high, and burns where it comes down.

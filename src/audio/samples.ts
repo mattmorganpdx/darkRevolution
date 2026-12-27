@@ -46,6 +46,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     whistled: { type: 'whistled', who: ids.boss, at },
     mounted: { type: 'mounted', who: ids.boss, at },
     shookFree: { type: 'shookFree', who: ids.boss, at },
+    caught: { type: 'caught', who: bone, thing: 92, at, dir: 1 },
     giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
     lastBeaconLit: { type: 'lastBeaconLit' },
     wheelTurned: { type: 'wheelTurned', revolution: 2 },
@@ -133,10 +134,13 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('died, the King', { ...all.died, who: ids.king, def: 'marrow-king' });
   add('enemyEntered, seat', { ...all.enemyEntered, who: ids.king, def: 'marrow-king', from: 'seat' });
   for (const patch of ['hall-fire', 'tilt', 'grate', 'bone-ring', 'heart-drop']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  add('attackStarted, a bow', { ...all.attackStarted, def: 'bowman', attack: 'bowman.loose', windup: 64 });
+  add('attackStarted, a pike', { ...all.attackStarted, def: 'pikeman', attack: 'pikeman.level', windup: 42 });
 
   const holds = { cut: 2, crush: 10, pierce: 3, fire: 3 };
+  // Each with the same luck: a plain one is measured against the right one, and that must not hang on what came before.
   for (const on of ['bone', 'flesh', 'wood', 'iron'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
-    list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck }) });
+    list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck: seeded(5) }) });
   }
   for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });
   for (const weapon of ['sword', 'twinhead', 'spear']) list.push({ name: `swish ${weapon}`, sound: swish(weapon, 0.3, luck) });
@@ -153,6 +157,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['landed', { ...seen, type: 'landed', heavy: false, knocked: true }],
     ['breath', { ...seen, type: 'breath', near: 0.7 }],
     ['heart', { ...seen, type: 'heart', near: 0.7 }],
+    ['farHorn', { type: 'farHorn', at }],
     ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
   ];
   for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, sight.type === 'hoof' ? riders : hearing) });

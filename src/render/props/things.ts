@@ -93,7 +93,23 @@ const stone: Painter = (rect, ctx, x, y, hurt) => {
   }
 };
 
-const painters: Record<string, Painter> = { barrel, crate, cart, stone };
+/** Clay, with a lid tied down: what was left with the dead. */
+const urn: Painter = (rect, _ctx, _x, _y, hurt) => {
+  const U = { line: '#17130f', mid: '#7d6a52', light: '#b39a75', dark: '#4b3e30', band: '#3f5a50' };
+  for (let up = 1; up <= 18; up++) {
+    const half = up < 3 ? 4 : up < 6 ? 6 : up < 14 ? 8 : up < 16 ? 6 : 4;
+    rect(-half - 1, up, half * 2 + 2, 1, U.line);
+    rect(-half, up, half * 2, 1, up === 11 || up === 8 ? U.band : U.mid);
+    rect(-half, up, 2, 1, U.light);
+    rect(half - 3, up, 3, 1, U.dark);
+  }
+  rect(-7, 22, 14, 4, U.line);
+  rect(-6, 21, 12, 2, U.mid);
+  rect(-6, 21, 12, 1, U.light);
+  if (hurt) for (const [dx, up] of [[0, 16], [1, 14], [0, 12], [2, 10], [1, 7]]) rect(dx, up, 1, 2, U.line);
+};
+
+const painters: Record<string, Painter> = { barrel, crate, cart, stone, urn };
 
 export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
   const { x, y } = project(camera, thing.x, 0, thing.z);

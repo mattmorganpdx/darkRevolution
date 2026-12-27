@@ -5,6 +5,7 @@ import { gallery } from './gallery';
 import { ground } from './ground';
 import { grusk } from './grusk';
 import { king } from './king';
+import { moor } from './moor';
 import { menus } from './menus';
 import { overlays } from './overlays';
 import { road } from './road';
@@ -13,4 +14,4 @@ import { strips } from './strips';
 import { varn } from './varn';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor]);

@@ -3,6 +3,7 @@ import { stages } from '../data/stages';
 import { FALLS } from '../data/tuning';
 import { fighters } from '../data/fighters';
 import { coldBeaconBy, elfOf, hurtBoxes, isAlive, partBox, type WorldBox } from '../sim';
+import { rocksOf } from '../sim/rocks';
 import type { Fighter, SimState } from '../sim/types';
 
 /** Where a blow would do anything to it now, or will in a moment: a giant's head that is on its way down. */
@@ -44,7 +45,10 @@ export function errand(state: SimState, player: number): InputFrame {
   const fallen = state.players.findIndex((p, other) => other !== player && p.fallen);
   if (fallen >= 0) {
     const them = elfOf(state, fallen)!;
-    return towards(me, them.x, them.z, { x: FALLS.near.x / 2, z: FALLS.near.z / 2 }) ?? { ...NO_INPUT, power: true };
+    // With a rock right between them: round it on their side, or one goes back and forth before it for ever.
+    const rock = rocksOf(state).find((r) => Math.abs(r.x - me.x) < 20 && Math.sign(r.z - me.z) !== Math.sign(r.z - them.z));
+    if (rock) return { ...NO_INPUT, moveX: them.x < rock.x ? -1 : 1 };
+    return towards(me, them.x, them.z, { x: FALLS.near.x * 0.8, z: FALLS.near.z * 0.8 }) ?? { ...NO_INPUT, power: true };
   }
   if (coldBeaconBy(state, player)) return { ...NO_INPUT, light: state.step % 8 < 4 };
   const cold = stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - me.x) < 60);

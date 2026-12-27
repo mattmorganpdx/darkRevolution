@@ -103,7 +103,7 @@ describe('a Blade', () => {
 });
 
 it('every wind-up is long enough to roll on sight, and longer on Squire', () => {
-  for (const { attacks: own } of [fighters.get('knifer'), fighters.get('blade')]) for (const a of own) expect(a.windup).toBeGreaterThanOrEqual(24);
+  for (const { attacks: own } of [fighters.get('knifer'), fighters.get('blade'), fighters.get('bowman'), fighters.get('pikeman')]) for (const a of own) expect(a.windup).toBeGreaterThanOrEqual(24);
   expect(attacks.get('blade.overhead').windup).toBeGreaterThanOrEqual(42);
   const reach = difficulties.all.map(({ id: difficulty }) => {
     const w = standing({ difficulty });
@@ -120,7 +120,7 @@ it('every wind-up is long enough to roll on sight, and longer on Squire', () => 
 });
 
 describe('taking turns', () => {
-  const FOES = [['knifer', 'knifer', 'knifer'], ['blade', 'knifer', 'blade', 'knifer'], ['blade', 'blade'], ['knifer']];
+  const FOES = [['knifer', 'knifer', 'knifer'], ['blade', 'knifer', 'blade', 'knifer'], ['blade', 'blade'], ['knifer'], ['bowman', 'pikeman', 'knifer'], ['pikeman', 'pikeman', 'bowman'], ['bowman'], ['pikeman']];
 
   /** Whatever happens, what GDD §4.1 says holds. */
   function rulesHold(state: SimState, events: readonly SimEvent[]): void {

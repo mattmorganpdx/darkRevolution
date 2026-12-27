@@ -17,6 +17,7 @@ import { outline } from '../../render/pixels';
 import { rigs } from '../../render/rig';
 import { drawFigure } from '../../render/rig/figure';
 import { createPlate } from '../../render/rig/plate';
+import { blowsOf } from '../../render/rig/timing';
 import { kingSword, knife, longsword, spear, sword, tollAxe, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
 import type { Ctx } from '../../render/types';
 import { hurtBox, strikeBoxes, type WorldBox } from '../../sim';
@@ -48,7 +49,7 @@ function fighterOf({ def, weapon, action, facing = 1, vx = 0, risen = false, up 
   return Object.assign(f, { x: 0, y: up, z: 0, id: 3, warded: false, facing, vx, action, hasRisen: risen, weapon: weapon ?? fighters.get(def).weapons[0] ?? null });
 }
 
-function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0, flat, boxes = false }: { zoom?: number; time?: number; flat?: string; boxes?: boolean } = {}): void {
+export function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0, flat, boxes = false }: { zoom?: number; time?: number; flat?: string; boxes?: boolean } = {}): void {
   const f = fighterOf(shown);
   const def = fighters.get(f.def);
   const finish = flat ? { flat } : undefined;
@@ -60,7 +61,7 @@ function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0
 }
 
 /** A dusk like the road's, with a line of ground for each row. */
-function ground(ctx: Ctx, rows: readonly number[], sky: string = '#3a2440'): void {
+export function ground(ctx: Ctx, rows: readonly number[], sky: string = '#3a2440'): void {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 480, 270);
   for (const y of rows) {
@@ -70,9 +71,9 @@ function ground(ctx: Ctx, rows: readonly number[], sky: string = '#3a2440'): voi
     ctx.fillRect(0, y - 12, 480, 24);
   }
 }
-const label = (ctx: Ctx, text: string, x: number, y: number, colour: string = PALETTE.mist) => drawText(ctx, text.toUpperCase(), x, y, { align: 'center', colour });
+export const label = (ctx: Ctx, text: string, x: number, y: number, colour: string = PALETTE.mist) => drawText(ctx, text.toUpperCase(), x, y, { align: 'center', colour });
 
-const attackAt = (id: string, step: number): Action => {
+export const attackAt = (id: string, step: number): Action => {
   const { windup } = attacks.get(id);
   const by = id.endsWith('.heavy') ? 'heavy' : id.endsWith('.swap') ? 'swap' : weapons.has(id.split('.')[0]) ? 'light' : 'own';
   return { kind: 'attack', attack: id, by, link: 0, windup, struck: [], step };
@@ -165,7 +166,7 @@ function playable(): Scene {
 
 // ---- Still pages
 
-const page = (id: string, paint: (ctx: Ctx) => void): Scene => ({ id, make: () => ({ phase: 'title' }), paint });
+export const page = (id: string, paint: (ctx: Ctx) => void): Scene => ({ id, make: () => ({ phase: 'title' }), paint });
 const idle: Action = { kind: 'idle', step: 0 };
 const elf = { def: 'elf', weapon: 'sword' };
 
@@ -304,9 +305,11 @@ const filmBoss = (def: string, id: string) =>
   });
 
 /** Moments of an attack side by side. */
-function film(ctx: Ctx, def: string, id: string, y: number, gap = 88): void {
+export function film(ctx: Ctx, def: string, id: string, y: number, gap = 88): void {
   const a = attacks.get(id);
-  const steps = [0, a.windup * 0.5, a.windup - 1, a.spans[0].from, a.spans.at(-1)!.to - 1, a.spans.at(-1)!.to + (a.steps - a.spans.at(-1)!.to) * 0.4, a.steps - 2].map(Math.floor);
+  const { from } = blowsOf(a)[0];
+  const { to } = blowsOf(a).at(-1)!;
+  const steps = [0, a.windup * 0.5, a.windup - 1, from, to - 1, to + (a.steps - to) * 0.4, a.steps - 2].map(Math.floor);
   steps.forEach((step, i) => {
     draw(ctx, { def, weapon: fighters.get(def).weapons.length ? id.split('.')[0] : undefined, action: attackAt(id, step) }, 34 + i * 66, y, { boxes: true });
     drawText(ctx, `${step}`, 34 + i * 66, y + 3, { align: 'center', colour: PALETTE.ash });
@@ -331,7 +334,7 @@ const bones = page('film-blackbones', (ctx) => {
 });
 
 /** Animations that are not attacks, a row for each. */
-function rows(id: string, list: Array<{ name: string; shown: Partial<Shown> & { def: string }; length: number; at: (step: number) => Action; vx?: number; drawn?: boolean }>): Scene {
+export function rows(id: string, list: Array<{ name: string; shown: Partial<Shown> & { def: string }; length: number; at: (step: number) => Action; vx?: number; drawn?: boolean }>): Scene {
   return page(id, (ctx) => {
     const gap = Math.floor(256 / list.length);
     ground(ctx, list.map((_, i) => gap * (i + 1) - 8));
