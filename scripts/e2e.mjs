@@ -454,7 +454,7 @@ const runs = {
     pass('every scene draws');
   },
 
-  /** On a phone, with nothing but fingers: every menu on the way, the first fight, a swap strike, the pause, and upright. */
+  /** On a phone, with nothing but fingers: every menu on the way, the first fight, a finisher, a long thrust, the pause, and upright. */
   async touch(open) {
     const game = await open('seed=1', undefined, { fast: true, phone: 'notch' });
     const { page } = game;
@@ -490,29 +490,36 @@ const runs = {
 
     const { buttons } = began.controls;
     const hands = touchHands(fingers, began.controls);
-    let swaps = 0;
     const fought = await drive(game, { many: 1, seed: 1, hands, until: (state) => state.stage.cleared.includes('first') });
     assert.equal(fought.phase, 'stage');
     pass('wins the first fight with a stick and buttons');
 
-    // Light, and in the same movement Swap: once the blow has begun to land.
+    // Hit, and in the same movement Big: once the cut has begun to land.
     await clock.runFor(1000);
-    for (let i = 0; i < 3 && !swaps; i++) {
-      const before = (await game.look()).state.fighters[0].weapon;
+    let finishers = 0;
+    for (let i = 0; i < 3 && !finishers; i++) {
       await fingers.down(5, buttons.light);
-      // Long enough for the slowest of the three to be nearly there.
-      await clock.runFor(250);
-      await fingers.move(5, buttons.swap);
+      await clock.runFor(100);
+      await fingers.move(5, buttons.heavy);
       for (let step = 0; step < 12; step++) {
         await clock.runFor(17);
         const { action, weapon } = elf(await game.look());
-        if (action.kind === 'attack' && action.by === 'swap' && weapon !== before) swaps++;
+        if (action.kind === 'attack' && action.by === 'finisher' && weapon === 'twinhead') finishers++;
       }
       await fingers.up(5);
-      await clock.runFor(800);
+      await clock.runFor(1500);
     }
-    assert.ok(swaps, 'no swap strike');
-    pass('slides from Light to Swap for a swap strike');
+    assert.ok(finishers, 'no finisher');
+    pass('slides from Hit to Big for a finisher');
+
+    await fingers.down(5, buttons.light);
+    await clock.runFor(900);
+    assert.equal(elf(await game.look()).action.kind, 'aim');
+    await fingers.up(5);
+    await clock.runFor(60);
+    assert.equal(elf(await game.look()).action.attack, 'spear.thrust');
+    await clock.runFor(1000);
+    pass('holds Hit for a long thrust');
 
     await fingers.down(6, buttons.pause);
     await fingers.up(6);
@@ -628,7 +635,7 @@ async function drive(game, { many, seed, hands, until: enough = () => false, bot
   const { keyboard, clock } = game.page;
   const { play } = bots.get(bot);
   const wants = { left: (i) => i.moveX < 0, right: (i) => i.moveX > 0, up: (i) => i.moveZ > 0, down: (i) => i.moveZ < 0 };
-  for (const button of ['light', 'heavy', 'roll', 'swap', 'power', 'flask']) wants[button] = (i) => i[button];
+  for (const button of ['light', 'heavy', 'roll', 'power', 'flask']) wants[button] = (i) => i[button];
   const tables = many === 2 ? [KEYS.left, KEYS.right] : [KEYS.alone];
   const held = new Set();
   const { down, up } = hands ?? { down: (key) => keyboard.down(key), up: (key) => keyboard.up(key) };

@@ -14,7 +14,7 @@ export const sparks: System = (world, events) => {
     // One that rose again has left its Sparks already.
     if (!f || f.team !== 'crown' || f.hasRisen || !pays(state, f)) continue;
     const player = playerOf(state, event.by);
-    const amount = Math.round(fighters.get(f.def).sparks * rankOf(state.players[player]?.combo.count ?? 0).felled);
+    const amount = Math.round(fighters.get(f.def).sparks * rankOf(state.players[player]?.combo).felled);
     if (f.spawn) state.stage.paid.push(f.spawn);
     if (!amount) continue;
     state.sparks += amount;

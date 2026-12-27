@@ -1,3 +1,4 @@
+import { MOVES } from '../data/weapons';
 import { describe, expect, it } from 'vitest';
 import { bots } from '../bots';
 import { rngOf } from '../core/rng';
@@ -130,11 +131,10 @@ describe('in the saddle', () => {
     const w = riding({ x: 200 });
     Object.assign(horseOf(w), { x: w.elf().x + 34, z: w.elf().z });
     w.run(1);
-    for (const weapon of ['sword', 'twinhead', 'spear']) {
-      w.elf().weapon = weapon;
+    for (const attack of [MOVES.chain[0], MOVES.slam, MOVES.thrust]) {
       Object.assign(horseOf(w), { x: w.elf().x + 34, z: w.elf().z, action: { kind: 'idle', step: 0 } });
       Object.assign(w.elf(), { facing: 1, action: { kind: 'idle', step: 0 } });
-      w.press({ light: true }).run(26);
+      w.strike(attack).run(26);
     }
     expect(w.count('turned')).toBeGreaterThan(1);
     expect(w.count('hit')).toBe(0);

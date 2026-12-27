@@ -10,7 +10,7 @@ const BAITS = { tries: 0.15, late: 0.6, sloppy: 14 };
 
 export const masher: BotEntry = {
   id: 'masher',
-  about: 'Walks right, turns to whoever is nearest, and mashes light. Now and then stands before a stone',
+  about: 'Walks right, turns to whoever is nearest, and mashes Hit. Now and then stands before a stone',
   play(state, player, seed) {
     const me = elfOf(state, player);
     if (!me) return { ...NO_INPUT };

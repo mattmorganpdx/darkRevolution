@@ -12,13 +12,12 @@ it('is barely there for a cut, long for the hammer, longest for the right kind a
   expect(held('twinhead.heavy', 'right')).toBeGreaterThan(held('twinhead.heavy'));
   expect(held('twinhead.heavy', 'right', true)).toBeGreaterThan(held('twinhead.heavy', 'right'));
   expect(held('sword.light1', 'plain', true)).toBeGreaterThan(held('sword.light4'));
-  expect(held('spear.light1', 'wrong')).toBeLessThan(held('spear.light1'));
+  expect(held('spear.lunge', 'wrong')).toBeLessThan(held('spear.lunge'));
   for (const attack of attacks.all) expect(holdOf(attack, 'right', true)).toBeLessThanOrEqual(HOLD.most);
 });
 
 it('holds the whole game for as many steps as the hit says', () => {
   const w = makeWorld();
-  w.elf().weapon = 'twinhead';
   const foe = w.put('blade', { ahead: 30, mind: null, health: 1 });
   w.press({ heavy: true });
   const { hold } = w.until('hit');

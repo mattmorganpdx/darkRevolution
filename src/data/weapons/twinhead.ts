@@ -1,50 +1,44 @@
 import type { AttackDef, StrikeBox, WeaponDef } from '../types';
 
-// Slow. The axe side cuts a crowd in wide arcs; the hammer side breaks whatever is under it.
-const ARC: StrikeBox = { x0: -10, x1: 42, y0: 8, y1: 46, z: 18 };
+// Heavy. The axe side cuts a crowd in a wide arc; the hammer side breaks whatever is under it. After sword cuts it comes out
+// at once, for the cuts were its wind-up. From `returns` on, a Hit brings the sword back, if the blow has landed.
+const ARC: StrikeBox = { x0: -42, x1: 42, y0: 8, y1: 46, z: 18 };
+/** The hammer's face, and the ground that shakes around where it falls. */
+const UNDER: StrikeBox = { x0: 4, x1: 46, y0: 0, y1: 60, z: 10 };
+const AROUND: StrikeBox = { x0: -20, x1: 78, y0: 0, y1: 6, z: 26 };
+const shaken = { harm: 8, poiseHarm: 14, knockback: 12, knocksDown: false };
 
-const swing: Omit<AttackDef, 'id' | 'pose'> = {
-  steps: 48,
-  windup: 21,
-  spans: [{ from: 21, to: 27, box: ARC }],
-  harm: 13,
+const blow: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'cancelFrom'> = {
+  harm: 14,
   kind: 'cut',
-  poiseHarm: 18,
-  knockback: 14,
+  poiseHarm: 12,
+  knockback: 18,
   knocksDown: false,
   through: true,
   clears: true,
-  stamina: 0,
-  moves: [{ from: 16, to: 23, speed: 1.2 }],
-  cancelFrom: 36,
-  hold: 5,
+  stamina: 25,
+  moves: [{ from: 2, to: 14, speed: 1.5 }],
+  hold: 6,
 };
 
 export const twinhead: WeaponDef = {
   id: 'twinhead',
   name: 'Twinhead',
-  light: [
-    { ...swing, id: 'twinhead.light1', pose: 'twinhead.light1' },
+  attacks: [
+    /** The axe, all the way round. Its times, its hold and its reach are the first version's swap strike to the last number: the feel everything else here is measured by. It does less harm, for it comes three times as often. */
+    { ...blow, id: 'twinhead.sweep', pose: 'twinhead.sweep', steps: 46, windup: 13, spans: [{ from: 13, to: 22, box: ARC }], cancelFrom: 28, returns: 22 },
+    /** The hammer, as quick, on one enemy. */
     {
-      ...swing, id: 'twinhead.light2', pose: 'twinhead.light2',
-      steps: 56, windup: 20, spans: [{ from: 20, to: 26, box: ARC }], cancelFrom: 42,
-      harm: 16, poiseHarm: 22, knockback: 24, hold: 6,
+      ...blow, id: 'twinhead.slam', pose: 'twinhead.slam', kind: 'crush',
+      steps: 50, windup: 13, spans: [{ from: 13, to: 17, box: UNDER }, { from: 13, to: 19, box: AROUND, gives: shaken }], cancelFrom: 32, returns: 22,
+      harm: 18, poiseHarm: 18, knockback: 24, knocksDown: true, stamina: 30, hold: 8,
+    },
+    /** From standing: strong, slow, and a risk. */
+    {
+      ...blow, id: 'twinhead.heavy', pose: 'twinhead.heavy', kind: 'crush',
+      steps: 76, windup: 36, spans: [{ from: 36, to: 40, box: UNDER }, { from: 36, to: 42, box: AROUND, gives: shaken }], cancelFrom: 58, returns: 46,
+      harm: 36, poiseHarm: 45, knockback: 26, knocksDown: true, stamina: 40, moves: [{ from: 30, to: 37, speed: 1.5 }], hold: 8,
     },
   ],
-  /** Overhead, with the hammer side. The ground shakes around where it falls. */
-  heavy: {
-    ...swing, id: 'twinhead.heavy', pose: 'twinhead.heavy', kind: 'crush',
-    steps: 76, windup: 36, cancelFrom: 58,
-    spans: [
-      { from: 36, to: 40, box: { x0: 4, x1: 46, y0: 0, y1: 60, z: 10 } },
-      { from: 36, to: 42, box: { x0: -20, x1: 78, y0: 0, y1: 6, z: 26 }, gives: { harm: 8, poiseHarm: 14, knockback: 12, knocksDown: false } },
-    ],
-    harm: 36, poiseHarm: 45, knockback: 26, knocksDown: true, stamina: 40, moves: [{ from: 30, to: 37, speed: 1.5 }], hold: 8,
-  },
-  /** A spinning axe blow, all the way round. */
-  swapStrike: {
-    ...swing, id: 'twinhead.swap', pose: 'twinhead.swap',
-    steps: 46, windup: 13, spans: [{ from: 13, to: 22, box: { ...ARC, x0: -42 } }], cancelFrom: 28,
-    harm: 21, poiseHarm: 28, knockback: 18, moves: [{ from: 2, to: 14, speed: 1.5 }], hold: 6,
-  },
+  great: ['twinhead.sweep', 'twinhead.slam', 'twinhead.heavy'],
 };

@@ -108,23 +108,21 @@ describe('a hit', () => {
   });
 
   it('goes to the nearest only, unless the attack goes through', () => {
-    for (const [weapon, hits] of [['sword', 1], ['spear', 2]] as const) {
+    for (const [attack, hits] of [['sword.light1', 1], ['spear.lunge', 2]] as const) {
       const w = makeWorld();
-      w.elf().weapon = weapon;
       w.put('knifer', { ahead: 36, mind: null });
       const near = w.put('knifer', { ahead: 26, mind: null });
-      w.press({ light: true }).run(40);
+      w.strike(attack).run(40);
       expect(w.all('hit')).toHaveLength(hits);
       expect(w.all('hit').some((e) => e.whom === near.id)).toBe(true);
     }
   });
 
   it('is more with the right kind of harm and less with the wrong', () => {
-    const fits = ['twinhead', 'spear'].map((weapon) => {
+    const fits = ['twinhead.sweep', 'spear.lunge'].map((move) => {
       const w = makeWorld();
-      w.elf().weapon = weapon;
-      w.put(weapon === 'spear' ? 'knifer' : 'grusk', { ahead: 30, mind: null });
-      const { fit, harm, attack } = w.press({ light: true }).until('hit');
+      w.put(move === 'spear.lunge' ? 'knifer' : 'grusk', { ahead: 30, mind: null });
+      const { fit, harm, attack } = w.strike(move).until('hit');
       return [fit, Math.sign(harm - attacks.get(attack).harm)];
     });
     expect(fits).toEqual([['right', 1], ['wrong', -1]]);
@@ -164,7 +162,7 @@ describe('a hit', () => {
 describe('a press', () => {
   it('made early waits for its turn, and holding is not pressing again', () => {
     const w = makeWorld();
-    w.hold({ light: true }, 60);
+    w.hold({ heavy: true }, 160);
     expect(w.count('attackStarted')).toBe(1);
     w.run(1).press({ light: true }).run(5).press({ light: true }).run(30);
     expect(w.count('attackStarted')).toBe(3);

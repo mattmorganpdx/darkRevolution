@@ -29,7 +29,7 @@ describe('a guard', () => {
   }
 
   it('takes a quarter of a cut and of a thrust from the front, and does not move', () => {
-    for (const id of ['sword.light1', 'spear.light1']) {
+    for (const id of ['sword.light1', 'spear.lunge']) {
       const { w, foe } = guarding();
       const { x, health } = foe;
       strike(w, id);

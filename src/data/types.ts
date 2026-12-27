@@ -113,6 +113,8 @@ export interface AttackDef extends StrikeDef {
   clears?: boolean;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
+  /** From this step a Hit may cut it short, sooner than anything else, if it has struck somebody: for the Twinhead's blows. */
+  returns?: number;
   /** The pose to draw: an id for `src/render/rig`. */
   pose: string;
 }
@@ -207,10 +209,10 @@ export interface WeaponDef {
   id: string;
   /** As shown to the player. */
   name: string;
-  /** The chain of light attacks, in order. */
-  light: AttackDef[];
-  heavy: AttackDef;
-  swapStrike: AttackDef;
+  /** All that is done with it. Which of them is which move is in `MOVES` (`src/data/weapons`). */
+  attacks: AttackDef[];
+  /** Its great blows, by id: what a gift does to the `heavy` it does to these. */
+  great: string[];
 }
 
 /**
@@ -270,7 +272,7 @@ export interface FighterDef {
   takes: Partial<Record<HarmKind, number>>;
   /** Its own attacks. A fighter with weapons has none. */
   attacks: AttackDef[];
-  /** Weapons it carries, in the order they are swapped. Empty for enemies. */
+  /** Weapons it carries, the one it stands with first. Empty for enemies. */
   weapons: string[];
   /** Id in `src/sim/ai`. Null for players and for things that only stand there. */
   mind: string | null;
@@ -360,6 +362,8 @@ export interface DifficultyDef {
   attackers: number;
   /** How large its crowds are: see `Spawn.more`. */
   crowd: number;
+  /** Steps after a cut or a finisher is over in which the next press still goes on with the chain. */
+  grace: number;
 }
 
 /**
@@ -440,11 +444,14 @@ export interface BeaconPlace {
   small?: boolean;
 }
 
+/** What a sign can teach: a button, or a move made of several. It has done its work once somebody does it. */
+export type Lesson = Button | 'move' | 'slam' | 'lunge' | 'thrust';
+
 export interface SignPlace {
   x: number;
   /** Its words, with the reader's key put in place of each `{light}`, `{move}` and so on. */
   text: string;
-  action?: Button | 'move';
+  action?: Lesson;
 }
 
 /** For a stage's road and its light. The backdrop `flat` is painted in these; a backdrop of its own may use them or not. */
@@ -510,16 +517,15 @@ export interface GiftChange {
   gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds'>>;
   /** Carries the elf so many pixels further forward, into the blow. */
   carries?: number;
-  /** Besides what the attack makes already. */
+  /** Besides what the attack makes already. Here `at` is from the step at which its blow lands, whichever attack it is. */
   makes?: MakeDef[];
 }
 
 /** Which of a weapon's attacks it changes. An attack may be more than one of these; the changes add up in this order. */
 export interface GiftChanges {
   every?: GiftChange;
+  /** The weapon's great blows (`WeaponDef.great`): the sword's last cut, every blow of the Twinhead, the spear's long thrust. */
   heavy?: GiftChange;
-  /** The first attack within `AFTER_ROLL` steps of a roll. */
-  afterRoll?: GiftChange;
 }
 
 /** What a fallen boss leaves (GDD §7.2): a change for good to one weapon. */

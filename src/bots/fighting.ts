@@ -3,8 +3,10 @@ import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
 import { patches } from '../data/patches';
-import { gifts } from '../data/gifts';
-import { weapons } from '../data/weapons';
+import { ROLL, THRUST } from '../data/tuning';
+import { attacks } from '../data/attacks';
+import { MOVES } from '../data/weapons';
+import { finisherOf, hasCut, staminaFor } from '../sim/chain';
 import { attackOf, doneAt, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
@@ -16,14 +18,10 @@ import type { Bot } from './types';
 export interface Habits {
   /** Rolls when a blow is about to land. */
   rolls?: boolean;
-  /** Uses the heavy on somebody who staggers. */
-  heavies?: boolean;
-  /** Ends every light chain with a swap strike. */
-  swaps?: boolean;
-  /** Swaps after every hit of a chain, and not only the last. */
-  juggles?: boolean;
-  /** Fights with this weapon and no other. */
-  only?: string;
+  /** What he does with Big: ends his cuts with it, or keeps it for somebody who staggers. Nothing, if left out. */
+  big?: 'ends' | 'staggers';
+  /** Lunges out of his rolls, and holds Hit for a thrust at somebody on the way to him. */
+  spear?: boolean;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
   /** Leads a rider into the stones, so well. Left out, he has seen once how it is done and does it every time. */
@@ -79,19 +77,22 @@ function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
 }
 const slips = (began: number, id: number, misses: number) => ((((Math.floor(began / 64) * 73 + id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
 
-/** With a gift for the first blow out of a roll he rolls in to strike when nobody is about to: from so far out of reach, if he has this much stamina. */
-const ROLLS_IN = { from: 20, to: 110, stamina: 75 };
+/** Holds the spear ready for whoever is so far out of reach of the sword, at least and at most. */
+const WAITS = { from: 24, to: 120 };
+/** In reach of the axe all round, along the road and across it. */
+const CROWD = { x: 44, z: 20 };
 
-/** Whether there is time for all of this player's next light before the first blow lands. */
-const hasTime = (soonest: number, me: Fighter) => soonest > weapons.get(me.weapon!).light[0].cancelFrom + LATE;
+/** Whether there is time for all of the next cut before the first blow lands. */
+const CUT = attacks.get(MOVES.chain[0]);
+const hasTime = (soonest: number, steps: number = CUT.cancelFrom) => soonest > steps + LATE;
 
-export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, baits = KNOWS }: Habits): Bot => (state: SimState, player: number, seed = 0): InputFrame => {
+export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habits): Bot => (state: SimState, player: number, seed = 0): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
   if (!me || !isAlive(me)) return out;
   // Only a press does anything, so let go in between.
-  const press = (button: 'light' | 'heavy' | 'roll' | 'swap' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
+  const press = (button: 'light' | 'heavy' | 'roll' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
 
   const foes = foesOf(state);
   if (!foes.length) return mindful(state, me, cutChain(state, player) ?? errand(state, player));
@@ -128,37 +129,44 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
     if (cut) return cut;
   }
 
-  const weapon = weapons.get(me.weapon!);
   const { action } = me;
-  if (only && weapon.id !== only) return press('swap');
-  if (action.kind === 'attack') {
-    const now = attackOf(me)!;
-    const last = action.by === 'light' && (juggles || action.link === weapon.light.length - 1);
-    if (swaps && last && action.struck.length) return now.at >= now.def.windup ? press('swap') : out;
-    if (swaps && last) return out;
-  }
   const { width } = aim;
-  const reach = weapon.light[0].spans[0].box.x1 + width / 2 - 4;
+  const reach = CUT.spans[0].box.x1 + width / 2 - 4;
+  const theirs = foe.action;
+  // A giant never kneels: its head lies there for as long, and a foot that has just come down stands still for a while.
+  const done = foe.parts.length ? attackOf(foe) : null;
+  const open = theirs.kind === 'stagger' || theirs.kind === 'stoop' ? theirs.length - theirs.step : done && done.at >= doneAt(done.def) && soonest === Infinity && !state.patches.length ? done.def.steps - done.at : 0;
+
+  // Big. It ends the cuts at once, so it is pressed as soon as the last of them has struck.
+  const ends = finisherOf(me);
+  if (big && ends && hasCut(me) && action.kind === 'attack' && action.struck.length && me.stamina > staminaFor(ends) + ROLL.stamina && hasTime(soonest, attacks.get(ends).returns)) {
+    const near = hurtable.filter((f) => ['down', 'rise'].includes(f.action.kind) === false).map((f) => aimAt(me, f)).filter((at) => Math.abs(at.x - me.x) < CROWD.x && Math.abs(at.z - me.z) < CROWD.z).length;
+    if (big === 'staggers' ? open > 0 : ends === MOVES.slam || near > 1) return press('heavy');
+  }
   // Nothing to be done but to stay out of its way.
   if (!hurtable.length) return out;
-  if (rolls && (slot.gifts[weapon.id] ?? []).some((id) => gifts.get(id).afterRoll)) {
-    const far = Math.abs(dx);
-    if (me.rolled > 0 && Math.abs(dz) <= 8 && far < reach + 40 && hasTime(soonest, me)) return { ...press('light'), moveX: towards };
-    if (far >= reach + ROLLS_IN.from && far <= reach + ROLLS_IN.to && Math.abs(dz) <= 8 && me.stamina >= ROLLS_IN.stamina && foes.every((f) => f.action.kind !== 'attack')) return { ...press('roll'), moveX: towards };
+
+  const lined = Math.abs(dz) <= 5;
+  if (me.rolled > 0) {
+    const lunge = attacks.get(MOVES.lunge);
+    // A Hit so soon would be the spear: who never uses it waits until it is the sword again.
+    if (!spear) return out;
+    if (lined && Math.abs(dx) < lunge.spans[0].box.x1 + 16 && hasTime(soonest, lunge.cancelFrom)) return { ...press('light'), moveX: towards };
+  }
+  if (spear && soonest === Infinity && lined && Math.abs(dx) > (action.kind === 'aim' ? reach - 10 : reach + WAITS.from) && Math.abs(dx) < reach + WAITS.to) {
+    const { x1 } = attacks.get(MOVES.thrust).spans[0].box;
+    // Let go when whoever comes is in reach. Until then it is drawn back, and he walks to meet them.
+    return { ...out, light: !(action.kind === 'aim' && action.step >= THRUST.draws && Math.abs(dx) < x1 + width / 2), moveX: towards };
   }
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) {
     const go = { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ } satisfies InputFrame;
     return rolls ? staysOut(state, me, keepOut(seen, me, go)) : go;
   }
-  // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
+  // Nobody waits for the right moment for ever: two Knifers in turn can leave none.
   const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
-  if (rolls && !impatient && !hasTime(soonest, me)) return out;
-  const turn = me.facing === towards ? 0 : towards;
-  const { action: theirs } = foe;
-  // A giant never kneels: its head lies there for as long, and a foot that has just come down stands still for a while.
-  const done = foe.parts.length ? attackOf(foe) : null;
-  const left = theirs.kind === 'stagger' || theirs.kind === 'stoop' ? theirs.length - theirs.step : done && done.at >= doneAt(done.def) && soonest === Infinity && !state.patches.length ? done.def.steps - done.at : 0;
-  const open = left > weapon.heavy.windup;
-  return { ...press(heavies && open && me.stamina > weapon.heavy.stamina + 25 ? 'heavy' : 'light'), moveX: turn };
+  if (rolls && !impatient && !hasTime(soonest)) return out;
+  const hammer = attacks.get(MOVES.hammer);
+  const swings = big === 'staggers' && !ends && open > hammer.windup && me.stamina > hammer.stamina + ROLL.stamina;
+  return { ...press(swings ? 'heavy' : 'light'), moveX: me.facing === towards ? 0 : towards };
 };

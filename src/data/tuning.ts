@@ -22,12 +22,12 @@ export const ROAD = {
 
 export const PLAYERS = {
   most: 2,
-  /** Steps a press waits for its turn while the elf is busy. */
-  patience: 10,
+  /** Steps a press waits for its turn while the elf is busy: as long as from the moment any blow lands until it lets go. */
+  patience: 14,
   flasks: 3,
   stamina: 100,
-  /** Steps after a light or a swap strike is over in which the next light still goes on with the chain. */
-  grace: 12,
+  /** Steps of standing or walking before he puts away another weapon and has the sword in his hand again. */
+  sheathes: 40,
   /** How far apart they begin, across the road. */
   apart: 20,
   /** Longest name. */
@@ -72,10 +72,23 @@ export const ROLL = {
   along: 60,
   across: 34,
   stamina: 25,
+  /** From this step a Hit may cut it short with a lunge. */
+  lunges: 17,
+  /** Steps after it in which a Hit is still a lunge. */
+  after: 14,
+  /** With nobody in front so near, a lunge turns to somebody as near behind, unless the player is steering. */
+  seeks: 110,
 };
 
-/** Steps after a roll in which an attack is still out of it, for gifts that ask. */
-export const AFTER_ROLL = 14;
+/** Hit held down: the spear is drawn back, and thrust when it is let go. */
+export const THRUST = {
+  /** Steps Hit is held before it means this. The press itself was a cut, and by now that is over: so a tap never waits. */
+  holds: 20,
+  /** Steps to draw it back. Let go sooner, it goes when it is there. */
+  draws: 12,
+  /** How fast he walks meanwhile, as a share. */
+  walks: 0.45,
+};
 
 export const STAMINA = {
   /** Steps after spending any before it refills. */
@@ -84,8 +97,6 @@ export const STAMINA = {
   winded: 60,
   /** What comes back each step. */
   refill: 1.2,
-  /** What a swap strike gives back. */
-  swapStrike: 12,
 };
 
 export const POISE = {
@@ -112,6 +123,8 @@ export const COMBO = {
     { from: 20, faith: 4, sparks: 2, felled: 2 },
     { from: 40, faith: 5, sparks: 3, felled: 3 },
   ],
+  /** One in which all three weapons have hit is worth as much as one of so many more hits. */
+  allThree: 12,
 };
 
 export const FALLS = {

@@ -17,6 +17,7 @@ const squire: DifficultyDef = {
   bossRest: 6,
   attackers: 1,
   crowd: 1,
+  grace: 26,
 };
 
 const knight: DifficultyDef = {
@@ -34,6 +35,7 @@ const knight: DifficultyDef = {
   bossRest: 1,
   attackers: 2,
   crowd: 0,
+  grace: 15,
 };
 
 export const difficulties = registry<DifficultyDef>('difficulty', [squire, knight]);

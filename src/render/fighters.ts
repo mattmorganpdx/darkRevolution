@@ -36,7 +36,7 @@ function shadowAt({ ctx, camera }: RoadFrame, at: number, z: number, width: numb
 }
 
 /** Steps to go from what a fighter was doing into something else. Things that must be seen at once are not here. */
-const SETTLE: Partial<Record<Fighter['action']['kind'], number>> = { idle: 6, move: 6, attack: 4, guard: 5, roll: 2, drink: 4, cast: 4, stagger: 3, ride: 8, thrown: 4, calls: 6 };
+const SETTLE: Partial<Record<Fighter['action']['kind'], number>> = { idle: 6, move: 6, attack: 4, guard: 5, roll: 2, aim: 4, drink: 4, cast: 4, stagger: 3, ride: 8, thrown: 4, calls: 6 };
 
 interface Seen {
   action: Fighter['action'];
@@ -75,7 +75,7 @@ export interface FighterPainter {
   remains(frame: RoadFrame): Standing[];
 }
 
-/** Remembers how each fighter was last drawn, to blend from it and to see a weapon being swapped. A new one for every game. */
+/** Remembers how each fighter was last drawn, to blend from it and to see another weapon come to hand. A new one for every game. */
 export function createFighterPainter(): FighterPainter {
   const seen = new Map<number, Seen>();
   let dust: Remains[] = [];

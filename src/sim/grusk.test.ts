@@ -6,7 +6,6 @@ import { difficulties } from '../data/difficulties';
 import { fighters } from '../data/fighters';
 import { stages } from '../data/stages';
 import { ROAD, ROLL, VIEW } from '../data/tuning';
-import { weapons } from '../data/weapons';
 import { joinPlayer, leavePlayer, raiseAllPiles, step } from '.';
 import { worldOf } from './create';
 import { beginAttack, isAlive, paceOf } from './fighter';
@@ -42,11 +41,10 @@ describe('each move', () => {
     expect(struck({ ahead: 60, beside: -32 })).toBe(0);
 
     // As far off as the spear can reach him. His own step forward is part of the sweep.
-    const reach = weapons.get('spear').light[0].spans[0].box.x1 + def.size.width / 2 - 1;
+    const reach = attacks.get('spear.thrust').spans[0].box.x1 + def.size.width / 2 - 1;
     expect(struck({ ahead: reach })).toBe(0);
     const { w } = facing({ ahead: reach });
-    w.elf().weapon = 'spear';
-    w.press({ light: true }).run(20);
+    w.strike('spear.thrust').run(20);
     expect(w.count('hit')).toBe(1);
   });
 

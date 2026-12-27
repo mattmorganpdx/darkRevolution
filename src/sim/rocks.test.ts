@@ -41,8 +41,7 @@ describe('a rock', () => {
     const w = makeWorld();
     const rock = stone(w, 24);
     const foe = w.put('knifer', { ahead: 46, mind: null });
-    w.elf().weapon = 'spear';
-    w.press({ light: true }).run(30);
+    w.strike('spear.lunge').run(30);
     expect([w.count('thingHit'), w.count('hit')]).toEqual([0, 1]);
     expect(foe.health).toBeLessThan(foe.maxHealth);
     expect(w.state.things).toContain(rock);
@@ -121,7 +120,7 @@ describe('nobody is stuck behind a rock', () => {
     Object.assign(w.state.stage, { scroll: 1580, cleared: ['crossing', 'bowman'] });
     Object.assign(w.elf(), { x: 1800, z: 32, health: 1e6, maxHealth: 1e6 });
     for (let i = 0; i < 1500; i++) {
-      w.both([bots.get('swapper').play(w.state, 0)], 1);
+      w.both([bots.get('finisher').play(w.state, 0)], 1);
       for (const f of w.state.fighters) if (!['enter', 'dead', 'pile'].includes(f.action.kind) && f.action.step > 60) expect(inRock(w, f)).toBe(false);
       expect(w.elf().z).toBeLessThanOrEqual(ROAD.depth);
     }

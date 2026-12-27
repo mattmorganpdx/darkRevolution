@@ -44,7 +44,6 @@ function film(w: TestWorld, steps: number, held: Parameters<TestWorld['hold']>[0
 }
 function hammer() {
   const w = makeWorld();
-  w.elf().weapon = 'twinhead';
   w.put('blade', { ahead: 30, mind: null });
   return w;
 }

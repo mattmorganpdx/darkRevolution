@@ -8,8 +8,4 @@ export const toll: GiftDef = {
   line: 'Breaks guards. Staggers foes much sooner.',
   colour: '#ffc84a',
   every: { times: { poiseHarm: 2 }, gives: { breaksGuard: true } },
-  on: {
-    // It does much of this already.
-    twinhead: { every: { times: { poiseHarm: 1.5 }, gives: { breaksGuard: true } } },
-  },
 };

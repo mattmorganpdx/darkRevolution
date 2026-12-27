@@ -15,6 +15,6 @@ export const doneAt = ({ spans, makes = [] }: Pick<AttackDef, 'spans' | 'makes'>
 export function attackOf(fighter: Pick<Fighter, 'action'>): AttackNow | null {
   const { action } = fighter;
   if (action.kind !== 'attack') return null;
-  const def = gifted(attacks.get(action.attack), action);
+  const def = gifted(attacks.get(action.attack), action.gifts);
   return { def, at: attackStep(action.step, action.windup, def) };
 }

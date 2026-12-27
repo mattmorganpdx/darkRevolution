@@ -4,6 +4,7 @@ import { NO_INPUT, type InputFrame } from '../../core/types';
 import { bots } from '../../bots';
 import { VIEW } from '../../data/tuning';
 import { defaultOptions } from '../../core/options';
+import { MOVES } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { createRenderer } from '../../render/renderer';
 import type { Ctx } from '../../render/types';
@@ -36,14 +37,15 @@ interface Strip {
 }
 
 const press = (button: keyof InputFrame, on = 4) => (_: TestWorld, now: number): Partial<InputFrame> => ({ [button]: now === on });
+/** Buttons, each at its step. */
+const taps = (list: ReadonlyArray<readonly [step: number, button: keyof InputFrame]>) => (_: TestWorld, now: number): Partial<InputFrame> => Object.fromEntries(list.filter(([at]) => at === now).map(([, button]) => [button, true]));
 const is = (type: SimEvent['type']) => (e: SimEvent) => e.type === type;
 const mill = 4540;
 
 /** The elf on the road with enemies in front of it who only stand. */
-function meet(foes: Array<[def: string, ahead: number, beside: number, health?: number]>, weapon = 'sword'): TestWorld {
+function meet(foes: Array<[def: string, ahead: number, beside: number, health?: number]>): TestWorld {
   const w = at(mill);
   w.state.stage.cleared = ['first', 'houses', 'lane', 'well', 'well-two', 'mill-yard', 'mill'];
-  w.elf().weapon = weapon;
   for (const [def, ahead, beside, health] of foes) w.put(def, { ahead, beside, mind: null, ...(health ? { health } : {}) });
   return w;
 }
@@ -79,13 +81,19 @@ const STRIPS: Strip[] = [
   { id: 'strip-skarn-stoops', make: () => beneath((_, f) => void (f.parts[0].health = 1)), play: press('light'), from: is('partBroken'), frames: [0, 20, 40, 47, 120, 470], grid: [2, 3] },
   { id: 'strip-skarn-falls', make: () => beneath((_, f) => Object.assign(f, { health: 1, burn: { harm: 5, every: 1, steps: 3, by: null } })), play: () => ({}), from: is('died'), frames: [20, 70, 120, 146, 170, 280], grid: [2, 3] },
   { id: 'strip-skyfire', make: () => {
-    const w = meet([['blade', 96, 0, 200], ['knifer', 150, 4, 100]], 'twinhead');
+    const w = meet([['blade', 96, 0, 200], ['knifer', 150, 4, 100]]);
     w.state.players[0].gifts = { twinhead: ['skyfire'] };
     return w;
   }, play: press('heavy'), from: is('patchLaid'), frames: [0, 5, 10, 16, 24, 34], grid: [2, 3] },
   { id: 'strip-sword', make: () => meet([['blade', 32, 0, 200]]), play: press('light'), from: is('hit'), frames: [0, 1, 2, 3, 5, 7, 9, 12, 16], grid: [3, 3] },
-  { id: 'strip-hammer', make: () => meet([['blade', 34, 0, 60], ['knifer', 60, 10]], 'twinhead'), play: press('heavy'), from: is('hit'), frames: [0, 3, 8, 14, 18, 22, 28, 36, 46], grid: [3, 3] },
-  { id: 'strip-spear', make: () => meet([['blade', 40, 0, 200], ['knifer', 62, 2]], 'spear'), play: press('light'), from: is('hit'), frames: [0, 1, 2, 4, 6, 8, 11, 14, 18], grid: [3, 3] },
+  { id: 'strip-hammer', make: () => meet([['blade', 34, 0, 60], ['knifer', 60, 10]]), play: press('heavy'), from: is('hit'), frames: [0, 3, 8, 14, 18, 22, 28, 36, 46], grid: [3, 3] },
+  // Cuts, and what ends them: the first picture is the last cut landing.
+  { id: 'strip-sweep', make: () => meet([['blade', 32, 0, 300], ['knifer', 44, 12, 300], ['knifer', -30, -8, 300]]), play: taps([[4, 'light'], [19, 'light'], [25, 'heavy']]), from: is('finisher'), after: 3, frames: [0, 3, 6, 9, 13, 16, 19, 24, 32], grid: [3, 3] },
+  { id: 'strip-slam', make: () => meet([['blade', 32, 0, 300], ['knifer', 66, 12, 300]]), play: taps([[4, 'light'], [19, 'light'], [34, 'light'], [40, 'heavy']]), from: is('finisher'), after: 3, frames: [0, 4, 8, 12, 15, 17, 27, 34, 44], grid: [3, 3] },
+  // The whole of it: cuts, a blow, and cuts again.
+  { id: 'strip-flow', make: () => meet([['blade', 32, 0, 900]]), play: taps([[4, 'light'], [19, 'light'], [34, 'light'], [40, 'heavy'], [70, 'light'], [92, 'light']]), from: is('attackStarted'), frames: [7, 22, 37, 48, 56, 78, 86, 92, 106], grid: [3, 3] },
+  { id: 'strip-lunge', make: () => meet([['blade', 108, 0, 300], ['knifer', 130, 2, 300]]), play: (_, now) => ({ moveX: now < 20 ? 1 : 0, roll: now === 4, light: now === 16 }), from: is('attackStarted'), after: 10, frames: [0, 6, 11, 14, 17, 20, 26, 32, 40], grid: [3, 3] },
+  { id: 'strip-thrust', make: () => meet([['blade', 60, 0, 300], ['knifer', 84, 2, 300]]), play: (_, now) => ({ light: now >= 4 && now < 50 }), from: (e) => e.type === 'attackStarted' && e.attack === MOVES.thrust, after: 26, frames: [0, 8, 16, 25, 30, 32, 38, 44, 54], grid: [3, 3] },
   {
     id: 'strip-guard',
     // One that thinks for itself, struck until it has raised its guard.
@@ -97,7 +105,6 @@ const STRIPS: Strip[] = [
     play: (_, now) => ({ light: now % 40 === 4 }),
     from: is('guarded'), frames: [0, 1, 2, 4, 6, 8, 10, 13, 16], grid: [3, 3],
   },
-  { id: 'strip-swap', make: () => meet([['blade', 38, 0, 300]]), play: (_, now) => ({ light: now === 4, swap: now === 14 }), from: is('swapStrike'), frames: [0, 3, 6, 9, 13, 16, 20, 26, 32], grid: [3, 3] },
   { id: 'strip-dawnburst', make: () => {
     const w = meet([['blade', 60, 6], ['knifer', -70, -10], ['knifer', 40, 14]]);
     w.state.players[0].faith = 100;

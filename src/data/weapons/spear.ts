@@ -1,46 +1,31 @@
 import type { AttackDef, StrikeBox, WeaponDef } from '../types';
 
-// Long and narrow: everything in a line, and nothing beside it.
-const LINE: StrikeBox = { x0: 6, x1: 60, y0: 14, y1: 40, z: 5 };
+// Long and narrow: everything in a line, and nothing beside it. It is for getting in, and for whoever is best not stood next to.
+const LINE: StrikeBox = { x0: 6, x1: 68, y0: 14, y1: 40, z: 5 };
 
-const thrust: Omit<AttackDef, 'id' | 'pose'> = {
-  steps: 30,
-  windup: 12,
-  spans: [{ from: 12, to: 16, box: LINE }],
-  harm: 9,
+const point: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'cancelFrom' | 'moves'> = {
+  harm: 12,
   kind: 'pierce',
-  poiseHarm: 8,
-  knockback: 12,
+  poiseHarm: 10,
+  knockback: 20,
   knocksDown: false,
   through: true,
   stamina: 0,
-  moves: [{ from: 9, to: 13, speed: 1 }],
-  cancelFrom: 20,
-  hold: 3,
+  hold: 5,
 };
 
 export const spear: WeaponDef = {
   id: 'spear',
   name: 'Spear',
-  light: [
-    { ...thrust, id: 'spear.light1', pose: 'spear.light1' },
-    { ...thrust, id: 'spear.light2', pose: 'spear.light2' },
+  attacks: [
+    /** Out of a roll. It counts as the first cut of a chain, and lets go as soon as one. */
+    { ...point, id: 'spear.lunge', pose: 'spear.lunge', steps: 34, windup: 8, spans: [{ from: 8, to: 14, box: LINE }], cancelFrom: 18, moves: [{ from: 1, to: 10, speed: 3 }] },
+    /** Let go after Hit was held. The wind-up is `THRUST` in `tuning.ts`: he has drawn it back already. */
     {
-      ...thrust, id: 'spear.light3', pose: 'spear.light3',
-      steps: 38, windup: 13, spans: [{ from: 13, to: 18, box: { ...LINE, x1: 64 } }], cancelFrom: 26,
-      harm: 15, poiseHarm: 14, knockback: 26, moves: [{ from: 9, to: 14, speed: 2 }], hold: 4,
+      ...point, id: 'spear.thrust', pose: 'spear.thrust',
+      steps: 36, windup: 4, spans: [{ from: 4, to: 10, box: { ...LINE, x1: 88, z: 7 } }], cancelFrom: 20, moves: [{ from: 1, to: 7, speed: 3 }],
+      harm: 17, poiseHarm: 16, knockback: 30, hold: 6,
     },
   ],
-  /** A low sweep all round that trips whatever is near. */
-  heavy: {
-    ...thrust, id: 'spear.heavy', pose: 'spear.heavy',
-    steps: 52, windup: 24, spans: [{ from: 24, to: 31, box: { x0: -40, x1: 54, y0: 0, y1: 14, z: 20 } }], cancelFrom: 38,
-    harm: 14, poiseHarm: 26, knockback: 16, knocksDown: true, stamina: 30, moves: [], hold: 5,
-  },
-  /** A long lunge. */
-  swapStrike: {
-    ...thrust, id: 'spear.swap', pose: 'spear.swap',
-    steps: 38, windup: 10, spans: [{ from: 10, to: 16, box: { ...LINE, x1: 68 } }], cancelFrom: 24,
-    harm: 18, poiseHarm: 18, knockback: 20, moves: [{ from: 4, to: 12, speed: 3 }], hold: 5,
-  },
+  great: ['spear.thrust'],
 };

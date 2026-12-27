@@ -4,6 +4,7 @@ import { fighters } from '../data/fighters';
 import { windupOf } from '../data/revolutions';
 import { LENGTHS, PLAYERS } from '../data/tuning';
 import type { AttackDef, PartDef } from '../data/types';
+import { weaponFor } from '../data/weapons';
 import type { Action, Fighter, PartState, Point, Side, SimState, Team, World } from './types';
 
 /** Puts a new fighter on the road. It is in `state.fighters` when this returns. */
@@ -30,6 +31,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     chain: null,
     glow: 0,
     rolled: 0,
+    holding: 0,
     warded: from.warded ?? false,
     rides: null,
     parts: (from.parts ?? []).map((p) => partOf(p, team === 'crown' ? tough : 1)),
@@ -90,8 +92,13 @@ export function beginAttack(world: World, f: Fighter, id: string, by: Extract<Ac
   const def = attacks.get(id);
   const windup = f.team === 'crown' ? windupFor(world, def, f) : def.windup;
   begin(f, { kind: 'attack', step: 0, attack: id, by, link, windup, struck: [] });
+  const weapon = weaponFor(id)?.id;
+  if (weapon && weapon !== f.weapon) {
+    f.weapon = weapon;
+    world.emit({ type: 'swapped', who: f.id, weapon });
+  }
   const gifts = f.weapon ? world.state.players[playerOf(world.state, f.id)]?.gifts[f.weapon] : undefined;
-  if (gifts?.length) Object.assign(f.action, { gifts: [...gifts], rolled: f.rolled > 0 });
+  if (gifts?.length) Object.assign(f.action, { gifts: [...gifts] });
   f.rolled = 0;
   world.emit({ type: 'attackStarted', who: f.id, def: f.def, attack: id, weapon: f.weapon, windup, at: at(f) });
 }

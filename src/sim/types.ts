@@ -41,9 +41,9 @@ export type Action =
       kind: 'attack';
       /** Attack id. */
       attack: string;
-      /** How it came about. `own` is an enemy's. */
-      by: 'light' | 'heavy' | 'swap' | 'own';
-      /** Its place in the weapon's light chain, from 0. */
+      /** What began it: Hit, Big from standing, Big after cuts, or an enemy's mind. */
+      by: 'light' | 'heavy' | 'finisher' | 'own';
+      /** For a cut, its place in the chain, from 0. */
       link: number;
       /** The wind-up as it is on this difficulty. `attackStep` in `attack-clock.ts` turns `step` into a step of the `AttackDef`. */
       windup: number;
@@ -51,14 +51,15 @@ export type Action =
       struck: Array<{ id: number; blow: number }>;
       /** How many of the things it `makes` it has made. None if left out. */
       made?: number;
-      /** Gifts of the weapon it was begun with, and whether it came out of a roll. `attackOf` gives the attack as they make it. */
+      /** Gifts of the weapon it was begun with. `attackOf` gives the attack as they make it. */
       gifts?: string[];
-      rolled?: boolean;
       /** For a charge that is shown first (`AttackDef.followsUntil`). */
       way?: Way;
     } & Timed)
   | ({ kind: 'roll'; dirX: Axis; dirZ: Axis } & Lasting)
   | ({ kind: 'guard' } & Timed)
+  /** The spear drawn back while Hit is held. `loose` once it has been let go. */
+  | ({ kind: 'aim'; loose: boolean } & Timed)
   | ({ kind: 'hurt' } & Lasting)
   /** Poise broken: open to anything. */
   | ({ kind: 'stagger' } & Lasting)
@@ -129,14 +130,19 @@ export interface Fighter extends Point {
   /** Steps before poise comes back. */
   shaken: number;
   action: Action;
-  /** Weapon in hand, for those that carry any. */
+  /** Weapon in hand, for those that carry any. Each attack brings its own: nobody chooses it. */
   weapon: string | null;
-  /** The next hit of the light chain, and how many steps are left to press for it once the last is over. */
-  chain: { link: number; left: number } | null;
+  /**
+   * The cuts made since the chain began (a lunge and a thrust are cuts too), and how many steps are left to go on once the
+   * last is over. `asked` is how often Hit was pressed for them, those that came too fast to be carried out too.
+   */
+  chain: { link: number; left: number; asked: number } | null;
   /** Steps its weapons still glow, after a Dawnburst. */
   glow: number;
-  /** Steps in which its next attack is still out of a roll. */
+  /** Steps in which a Hit is still out of a roll. */
   rolled: number;
+  /** Steps Hit has been held. */
+  holding: number;
   /** Nothing hurts it: a hit only rings (`turned`), and costs it neither health nor poise. Parts with health of their own can be hurt all the same. */
   warded: boolean;
   /** Id of the horse it sits on, or null. */
@@ -202,8 +208,8 @@ export interface PlayerSlot {
   /** The class's meter. */
   faith: number;
   flasks: number;
-  /** Hits in a row, steps left before it ends, and the most there have been. */
-  combo: { count: number; left: number; best: number };
+  /** Hits in a row, steps left before it ends, the most there have been, and the weapons that were in it. */
+  combo: { count: number; left: number; best: number; used?: string[] };
   /** What was held the step before, to find presses. */
   last: InputFrame;
   /** For the results. */
@@ -395,10 +401,12 @@ export type SimEvent =
   /** It will not get up by itself. Hit, and its bones still lie there; or `dust`, and it is gone. */
   | { type: 'pileDestroyed'; who: number; dust: boolean; at: Point }
   | { type: 'rolled'; who: number; at: Point }
+  /** Another weapon has come into his hands, in the middle of a blow. */
   | { type: 'swapped'; who: number; weapon: string }
   /** Wanted to, and had no stamina left. */
   | { type: 'winded'; who: number; at: Point }
-  | { type: 'swapStrike'; who: number; weapon: string; at: Point }
+  /** Big, straight out of cuts: the sweep or the slam. */
+  | { type: 'finisher'; who: number; attack: string; weapon: string; at: Point }
   | { type: 'comboChanged'; count: number; player: number }
   | { type: 'comboEnded'; count: number; player: number }
   /** The moment a power does its work, and how far from `at` it reaches: not when the elf begins to cast. */

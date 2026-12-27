@@ -1,11 +1,11 @@
 import { isPad, labelOn } from '../../core/input';
-import type { Button, Device, PromptAction } from '../../core/types';
+import type { Device, PromptAction } from '../../core/types';
 import { classes } from '../../data/classes';
 import { drawText } from '../../render/font';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import { isTouched } from '../spots';
-import { choices, dim, drawKey, footer, heading, keyWidth, MIDDLE, moved, plate } from '../kit';
+import { choices, dim, drawPrompt, footer, heading, MIDDLE, moved, plate, type Prompt } from '../kit';
 import type { Game, Screen } from '../types';
 
 const GO_ON = 'GO ON';
@@ -72,8 +72,9 @@ export const paused = (): Screen => {
   };
 };
 
-const ROWS: ReadonlyArray<readonly [PromptAction, string]> = [
-  ['move', 'Move'], ['light', 'Quick hit'], ['heavy', 'Big hit'], ['roll', 'Roll'], ['swap', 'Next weapon'], ['swapBack', 'Weapon before'], ['power', ''], ['flask', 'Drink'],
+/** Each with the keys for it, pressed one after another. */
+const ROWS: ReadonlyArray<readonly [words: string, ...keys: Array<PromptAction | 'hold'>]> = [
+  ['Move', 'move'], ['Hit: sword', 'light'], ['Big: Twinhead', 'heavy'], ['Roll', 'roll'], ['Spear lunge', 'roll', 'light'], ['Long thrust', 'hold', 'light'], ['', 'power'], ['Drink', 'flask'],
 ];
 
 /** The keys of whoever is playing. One player on the keyboard has both halves, so both are shown. */
@@ -91,16 +92,17 @@ function drawControls(game: Game, ctx: Ctx): void {
   const [width, column] = [262, 78];
   plate(ctx, x, 96, width, 148);
   columns.forEach(({ title, colour }, i) => drawText(ctx, title, x + 96 + i * column + column / 2, 103, { align: 'center', colour }));
-  // The screen has one button for changing weapons.
-  ROWS.filter(([action]) => action !== 'swapBack' || columns.some((c) => c.device !== 'touch')).forEach(([action, words], row) => {
+  ROWS.forEach(([words, ...keys], row) => {
     const y = 118 + row * 15;
     const power = classes.get(game.state?.players[0].cls ?? classes.all[0].id).power.name;
-    drawText(ctx, words || power, x + 12, y + 2, { colour: action === 'power' ? PALETTE.gold : PALETTE.bone });
+    drawText(ctx, words || power, x + 12, y + 2, { colour: words ? PALETTE.bone : PALETTE.gold });
     columns.forEach(({ device }, i) => {
-      // Alone on the keyboard, Space rolls too.
-      const labels = [device === 'touch' && action === 'swapBack' ? '' : labelOn(device, action), ...(!two && action === ('roll' satisfies Button) && device === 'left' ? ['SPACE'] : [])].filter(Boolean);
-      const wide = labels.reduce((sum, l) => sum + keyWidth(l) + 3, -3);
-      labels.reduce((at, label) => at + drawKey(ctx, label, at, y) + 3, Math.round(x + 96 + i * column + (column - wide) / 2));
+      const parts: Prompt = [
+        ...keys.map((key) => (key === 'hold' ? 'hold' : { key: labelOn(device, key) })),
+        // Alone on the keyboard, Space rolls too.
+        ...(!two && words === 'Roll' && device === 'left' ? [{ key: 'SPACE' }] : []),
+      ];
+      drawPrompt(ctx, parts, x + 96 + i * column + column / 2, y + 2, { align: 'center' });
     });
   });
 }

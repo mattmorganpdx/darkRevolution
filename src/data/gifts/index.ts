@@ -1,6 +1,7 @@
 import { registry } from '../../core/registry';
 import type { Action } from '../../sim/types';
 import type { GiftDef } from '../types';
+import { weaponFor } from '../weapons';
 import { crown } from './crown';
 import { charge } from './charge';
 import { skyfire } from './skyfire';
@@ -14,8 +15,15 @@ export const gifts = registry<GiftDef>('gift', [toll, charge, skyfire, crown]);
 /** The gift a boss leaves, if he has one yet. */
 export const giftFrom = (boss: string | undefined): GiftDef | undefined => gifts.all.find((g) => g.from === boss);
 
-/** An attack that a gift makes a lunge of, because it came out of a roll. For the picture and the sound of it. */
-export const isLunge = (action: Action | undefined): boolean => action?.kind === 'attack' && !!action.rolled && !!action.gifts?.some((id) => gifts.get(id).afterRoll);
+/** How far the gifts of a weapon carry the elf into the blow he has begun, beside its own moves. */
+export const carriedBy = (action: Action | undefined): number =>
+  action?.kind !== 'attack' ? 0 : (action.gifts ?? []).reduce((sum, id) => {
+    const weapon = weaponFor(action.attack);
+    const { every, heavy } = gifts.get(id).on?.[weapon?.id ?? ''] ?? gifts.get(id);
+    return sum + (every?.carries ?? 0) + (weapon?.great.includes(action.attack) ? (heavy?.carries ?? 0) : 0);
+  }, 0);
+/** Enough of it to be seen and heard as a charge. */
+export const isCharge = (action: Action | undefined): boolean => carriedBy(action) >= 30;
 
 /** From `sword:toll,spear:charge`, as scripts and the address write it. */
 export function readGifts(text: string): Gifts {

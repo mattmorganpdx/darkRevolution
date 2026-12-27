@@ -6,13 +6,15 @@ import type { Gifts } from '../data/gifts';
 import { COMBO, ROAD, VIEW } from '../data/tuning';
 import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
+import { STREAKS } from '../render/fx/shapes';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
 import { elfOf, isAlive, playerOf, pointsOn } from '../sim';
-import type { SimEvent, SimState } from '../sim/types';
+import { hasAll } from '../sim/systems/combo';
+import type { PlayerSlot, SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
-import { drawKey, drawPrompt, keyWidth, MIDDLE } from './kit';
+import { drawPrompt, MIDDLE } from './kit';
 import { bossOf, getUpsOf, readPlayer } from './readout';
 import type { Game } from './types';
 
@@ -21,6 +23,8 @@ const BARS = { health: 108, stamina: 84, faith: 84 };
 /** Steps the arrow shows for, unless the road scrolls on first. */
 const JOIN_STEPS = 900;
 const WINDED_STEPS = 28;
+/** Steps a weapon shines on after a blow with it. */
+const LIT_STEPS = 18;
 /** Steps without a key touched before it seems that nobody is there. */
 const AWAY_STEPS = 600;
 
@@ -42,6 +46,8 @@ export function createHud() {
   let go: number | null = null;
   /** Steps since each player touched anything. */
   let idle: number[] = [];
+  /** Steps each of their weapons still shines, by its id. */
+  let lit: Array<Record<string, number>> = [];
 
   const lagOf = (key: string, now: number) => {
     let lag = lags.get(key);
@@ -63,6 +69,7 @@ export function createHud() {
       grew = [];
       winded = [];
       idle = [];
+      lit = [];
       go = null;
       time = 0;
     },
@@ -104,7 +111,9 @@ export function createHud() {
       go = pointsOn(state) ? (go ?? -1) + 1 : null;
       state.players.forEach((_, player) => {
         const read = readPlayer(state, player);
-        if (read) follow(`health${player}`, read.health);
+        if (!read) return;
+        follow(`health${player}`, read.health);
+        lit[player] = Object.fromEntries(read.weapons.map((id) => [id, id === read.striking ? LIT_STEPS : Math.max(0, (lit[player]?.[id] ?? 0) - 1)]));
       });
       const boss = bossOf(state);
       if (boss) follow(`boss${boss.id}`, boss.health);
@@ -112,7 +121,7 @@ export function createHud() {
     draw(game: Game, ctx: Ctx) {
       const { state, options } = game;
       if (!state) return;
-      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS, idle: idle[player] ?? 0 }));
+      state.players.forEach((_, player) => drawPlayer(game, ctx, player, { time, lag: lagOf(`health${player}`, 0).at, grew: grew[player] ?? 99, winded: (winded[player] ?? 99) < WINDED_STEPS, idle: idle[player] ?? 0, lit: lit[player] ?? {} }));
       if (!game.hasPlayer(1) && !game.touching && time < JOIN_STEPS) drawPrompt(ctx, ['Player 2:', { key: game.label('join', 1) }], VIEW.width - EDGE, 9, { align: 'right', colour: PALETTE.mist });
       drawMiddle(ctx, state);
       const boss = bossOf(state);
@@ -151,7 +160,7 @@ const LOW = ['#ff9a86', '#e05548', '#c03c3e', '#a8323a', '#a8323a', '#7c2030'];
 const STAMINA = ['#e8e0a0', '#b9a94e', '#8d7f36'];
 const FAITH = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
 
-function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded, idle }: { time: number; lag: number; grew: number; winded: boolean; idle: number }): void {
+function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded, idle, lit }: { time: number; lag: number; grew: number; winded: boolean; idle: number; lit: Readonly<Record<string, number>> }): void {
   const { state, options } = game;
   const read = readPlayer(state!, player);
   if (!read) return;
@@ -172,7 +181,7 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
   bar(ctx, from(inner, BARS.faith), 29, BARS.faith, read.faith, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : FAITH, back: '#2b2320', flip });
   for (let i = 0; i < Math.max(3, read.flasks); i++) drawFlask(ctx, from(inner + BARS.stamina + 4 + i * 7, 6), 24, i < read.flasks);
 
-  drawWeapons(game, ctx, player, read.weapons, read.gifts, from);
+  drawWeapons(ctx, read.weapons, { gifts: read.gifts, lit, combo: read.combo, flip, from });
 
   // One thing at a time to press, the most pressing first.
   const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
@@ -195,37 +204,38 @@ function holdsBack(state: SimState, player: number): boolean {
   return !state.stage.locked && !!me && !!other && isAlive(other) && other.x - me.x > VIEW.width - 2 * ROAD.margin - 12;
 }
 
-function drawWeapons(game: Game, ctx: Ctx, player: number, [hand, ...rest]: string[], gifts: Gifts, from: (x: number, width: number) => number): void {
-  const { large, small } = WEAPON_SIZE;
-  const top = 37;
-  const slot = (x: number, width: number, height: number, edge: string, y: number) => {
+/** The three, always in the same places. Each lights as he strikes with it, and stays marked while it is part of the combo. */
+function drawWeapons(ctx: Ctx, weapons: readonly string[], { gifts, lit, combo, flip, from }: { gifts: Gifts; lit: Readonly<Record<string, number>>; combo: PlayerSlot['combo']; flip: boolean; from: (x: number, width: number) => number }): void {
+  const { width, height } = WEAPON_SIZE.small;
+  const [wide, high, top] = [width + 14, height + 7, 37];
+  const all = combo.count > 0 && hasAll(combo);
+  weapons.forEach((weapon, i) => {
+    const shines = (lit[weapon] ?? 0) / LIT_STEPS;
+    const x = from((flip ? weapons.length - 1 - i : i) * (wide + 3), wide);
     ctx.fillStyle = 'rgba(11, 9, 13, 0.72)';
-    ctx.fillRect(x, y, width, height);
-    ctx.fillStyle = edge;
-    ctx.fillRect(x, y + height - 1, width, 1);
-  };
-  const wide = large.width + 6;
-  slot(from(0, wide), wide, large.height, PALETTE.gold, top);
-  drawWeapon(ctx, hand, from(0, wide) + 3, top - 1, 'large', { gifts: gifts[hand] });
-  // The next one, with the key that brings it, then the one after.
-  rest.forEach((weapon, i) => {
-    const next = i === 0;
-    const label = game.label('swap', player);
-    const key = keyWidth(label);
-    const width = small.width + 4;
-    const at = wide + 3 + (next ? 0 : width + key + 6);
-    slot(from(at, width), width, small.height + 2, next ? PALETTE.mist : '#3a3541', top + 4);
-    drawWeapon(ctx, weapon, from(at, width) + 2, top + 5, 'small', { dull: !next, gifts: gifts[weapon] });
-    if (next) drawKey(ctx, label, from(at + width + 2, key), top + 5);
+    ctx.fillRect(x, top, wide, high);
+    if (shines > 0) {
+      ctx.globalAlpha = 0.6 * shines;
+      ctx.fillStyle = STREAKS[weapon]?.[0] ?? PALETTE.ash;
+      ctx.fillRect(x, top, wide, high);
+      ctx.globalAlpha = 1;
+    }
+    const used = combo.count > 0 && combo.used?.includes(weapon);
+    ctx.fillStyle = all ? PALETTE.ember : used ? PALETTE.gold : '#3a3541';
+    ctx.fillRect(x, top + high - 2, wide, 2);
+    // A step up as it strikes.
+    drawWeapon(ctx, weapon, x + 7, top + (shines > 0.7 ? 1 : 2), 'small', { gifts: gifts[weapon] });
   });
 }
 
-function drawCombo(ctx: Ctx, combo: { count: number; left: number }, grew: number, flip: boolean, options: Readonly<Options>, time: number): void {
+function drawCombo(ctx: Ctx, combo: PlayerSlot['combo'], grew: number, flip: boolean, options: Readonly<Options>, time: number): void {
   if (combo.count < 2) return;
   const heat = Math.min(1, combo.count / 30);
   const pop = Math.max(0, 1 - grew / 8);
   const height = Math.round(18 + 14 * heat + 6 * pop);
-  const metal = combo.count >= 20 ? METALS.ember : combo.count >= 8 ? METALS.gold : METALS.bone;
+  // All three weapons in it are worth as much as that many more hits.
+  const worth = combo.count + (hasAll(combo) ? COMBO.allThree : 0);
+  const metal = worth >= 20 ? METALS.ember : worth >= 8 ? METALS.gold : METALS.bone;
   // It trembles for a moment after each hit, more as it climbs.
   const shake = grew < 12 ? options.shake * (0.5 + 2.5 * heat) : 0;
   const dx = Math.round(Math.sin(time * 2.3) * shake);

@@ -17,12 +17,10 @@ export const staminaOf = (elf: Fighter): number => share(elf.stamina, PLAYERS.st
 export const faithOf = (slot: PlayerSlot): number => share(slot.faith, classes.get(slot.cls).meter.full);
 export const flasksOf = (slot: PlayerSlot): number => slot.flasks;
 
-/** The weapon in hand first, then in the order Swap goes through them. */
-export function weaponsOf(elf: Fighter): string[] {
-  const all = fighters.get(elf.def).weapons;
-  const at = Math.max(0, all.indexOf(elf.weapon ?? ''));
-  return [...all.slice(at), ...all.slice(0, at)];
-}
+/** Always in the same order. */
+export const weaponsOf = (elf: Fighter): string[] => fighters.get(elf.def).weapons;
+/** The one he is striking with now, or draws back. */
+export const strikingOf = ({ action, weapon }: Fighter): string | null => (action.kind === 'attack' || action.kind === 'aim' ? weapon : null);
 
 /** Null where the difficulty has none. */
 export function getUpsOf(state: SimState): { left: number; of: number } | null {
@@ -102,5 +100,5 @@ export function resultsOf(state: SimState, before: { steps: number; tallies: rea
 export function readPlayer(state: SimState, player: number) {
   const slot = state.players[player];
   const elf = slot.joined ? elfOf(state, player) : undefined;
-  return elf ? { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), faith: faithOf(slot), flasks: flasksOf(slot), weapons: weaponsOf(elf), gifts: slot.gifts, combo: comboOf(state, player) } : null;
+  return elf ? { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), faith: faithOf(slot), flasks: flasksOf(slot), weapons: weaponsOf(elf), striking: strikingOf(elf), gifts: slot.gifts, combo: comboOf(state, player) } : null;
 }

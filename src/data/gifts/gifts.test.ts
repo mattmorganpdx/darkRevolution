@@ -1,41 +1,42 @@
 // Toll, Charge, Skyfire and Crown.
 import { describe, expect, it } from 'vitest';
 import { fighters } from '../fighters';
-import { weapons } from '../weapons';
+import { attacks } from '../attacks';
+import { MOVES, weaponFor, weapons } from '../weapons';
 import { attackOf, raiseAllPiles } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { makeWorld } from '../../sim/test-kit';
 
-const holding = (held: Record<string, string[]>, weapon = 'sword') => {
-  const w = makeWorld({ players: [{ name: 'A', cls: 'cleric', gifts: held }] });
-  w.elf().weapon = weapon;
-  return w;
-};
+const holding = (held: Record<string, string[]>) => makeWorld({ players: [{ name: 'A', cls: 'cleric', gifts: held }] });
+const WEAPONS = ['sword', 'twinhead', 'spear'];
+/** One blow with each weapon, just as its move begins: a cut, the sweep, a lunge. */
+const BLOWS: Record<string, string> = { sword: MOVES.chain[0], twinhead: MOVES.sweep, spear: MOVES.lunge };
 
 describe('Toll', () => {
   it('breaks a guard that holds without it', () => {
     for (const [held, breaks] of [[{}, false], [{ sword: ['toll'] }, true], [{ spear: ['toll'] }, false]] as const) {
       const w = holding(structuredClone(held) as Record<string, string[]>);
       w.put('blade', { ahead: 28, action: { kind: 'guard', step: 0 }, memory: { until: 1e9 }, turn: { mine: false, left: 1e6 } });
-      w.press({ light: true }).run(12);
+      w.strike(BLOWS.sword);
+      w.run(12);
       expect([w.count('hit'), w.count('guarded')]).toEqual(breaks ? [1, 0] : [0, 1]);
     }
   });
 
   it('staggers a Blade in fewer blows, with every weapon, and does no more harm', () => {
     const blows = (weapon: string, held: Record<string, string[]>) => {
-      const w = holding(held, weapon);
+      const w = holding(held);
       const foe = w.put('blade', { ahead: 30, mind: null, health: 1e6 });
       let count = 0;
       while (!w.count('staggered') && count < 20) {
-        w.elf().chain = null;
         Object.assign(foe, { x: w.elf().x + 30, vx: 0 });
-        w.press({ light: true }).run(60);
+        w.strike(BLOWS[weapon]);
+        w.run(60);
         count++;
       }
       return { count, harm: w.all('hit')[0].harm };
     };
-    for (const weapon of ['sword', 'spear', 'twinhead']) {
+    for (const weapon of WEAPONS) {
       const [without, wth] = [blows(weapon, {}), blows(weapon, { [weapon]: ['toll'] })];
       expect(wth.count, weapon).toBeLessThan(without.count);
       expect(wth.harm).toBe(without.harm);
@@ -46,11 +47,10 @@ describe('Toll', () => {
     const before = JSON.stringify(weapons.all);
     const w = holding({ sword: ['toll'] });
     w.press({ light: true });
-    expect(attackOf(w.elf())!.def.poiseHarm).toBe(weapons.get('sword').light[0].poiseHarm * 2);
+    expect(attackOf(w.elf())!.def.poiseHarm).toBe(attacks.get(BLOWS.sword).poiseHarm * 2);
     w.run(60);
-    w.elf().weapon = 'spear';
-    w.press({ light: true });
-    expect(attackOf(w.elf())!.def).toBe(weapons.get('spear').light[0]);
+    w.strike(BLOWS.spear);
+    expect(attackOf(w.elf())!.def).toBe(attacks.get(BLOWS.spear));
     expect(JSON.stringify(weapons.all)).toBe(before);
     expect(JSON.parse(JSON.stringify(w.state))).toEqual(w.state);
   });
@@ -59,14 +59,14 @@ describe('Toll', () => {
 describe('Crown', () => {
   /** A Knifer felled by a weapon that holds it, or does not. */
   const fell = (weapon: string, held: Record<string, string[]>) => {
-    const w = holding(held, weapon);
+    const w = holding(held);
     const foe = w.put('knifer', { ahead: 30, mind: null, health: 1 });
-    w.press({ light: true });
+    w.strike(BLOWS[weapon]);
     return { w, foe, pile: w.until('becamePile') };
   };
 
   it('the fallen stay down, and feed Faith, with every weapon', () => {
-    for (const weapon of ['sword', 'twinhead', 'spear']) {
+    for (const weapon of WEAPONS) {
       const [without, wth] = [fell(weapon, {}), fell(weapon, { [weapon]: ['crown'] })];
       expect([without.pile.rises, wth.pile.rises], weapon).toEqual([true, false]);
       expect(wth.w.state.players[0].faith - without.w.state.players[0].faith).toBe(12);
@@ -84,39 +84,46 @@ describe('Crown', () => {
 });
 
 describe('Charge', () => {
-  it.each(['sword', 'twinhead', 'spear'])('the first blow of the %s out of a roll carries him forward and knocks down', (weapon) => {
-    const strike = (rolls: boolean) => {
-      const w = holding({ [weapon]: ['charge'] }, weapon);
-      if (rolls) w.press({ roll: true, moveX: 1 }).run(24);
-      const { x } = w.elf();
-      const foe = w.put('knifer', { ahead: weapon === 'spear' ? 92 : 70, mind: null, health: 1e6 });
-      w.press({ light: true }).run(28);
-      return { by: w.elf().x - x, down: foe.action.kind === 'down', hits: w.count('hit') };
-    };
-    expect(strike(false)).toMatchObject({ down: false, hits: 0 });
-    const lunge = strike(true);
-    expect(lunge).toMatchObject({ down: true, hits: 1 });
-    expect(lunge.by).toBeGreaterThan(25);
+  /** How far one blow carries him with nobody near, and what becomes of a Knifer in front of him. */
+  const blow = (attack: string, gifts: string[]) => {
+    const w = holding({ [weaponFor(attack)!.id]: gifts });
+    const { x } = w.elf();
+    w.strike(attack);
+    w.run(50);
+    const far = w.elf().x - x;
+    const foe = w.put('knifer', { ahead: 34, mind: null, health: 1e6 });
+    w.strike(attack);
+    w.until('hit');
+    return { far, foe: foe.action.kind };
+  };
+
+  it.each([['sword', MOVES.chain[3]], ['twinhead', MOVES.sweep], ['twinhead', MOVES.slam], ['spear', MOVES.lunge], ['spear', MOVES.thrust]])('the %s carries him in and rides a Knifer down: %s', (_, attack) => {
+    const [plain, charged] = [blow(attack, []), blow(attack, ['charge'])];
+    expect(charged.far - plain.far).toBeGreaterThan(25);
+    expect(charged.foe).toBe('down');
   });
 
-  it('is for the first blow only, and only soon after the roll', () => {
-    const w = holding({ sword: ['charge'] });
-    const harm = () => attackOf(w.elf())!.def.harm;
-    const plain = weapons.get('sword').light[0].harm;
-    w.press({ roll: true, moveX: 1 }).run(24).press({ light: true });
-    expect(harm()).toBeGreaterThan(plain * 2);
-    w.run(14).press({ light: true }).run(2);
-    expect(harm()).toBe(weapons.get('sword').light[1].harm);
-    w.run(60).press({ roll: true, moveX: 1 }).run(24 + 20).press({ light: true });
-    expect(harm()).toBe(plain);
+  it('each cut goes after them, and leaves them on their feet for the next', () => {
+    const [plain, charged] = [blow(BLOWS.sword, []), blow(BLOWS.sword, ['charge'])];
+    expect(charged.far - plain.far).toBeGreaterThan(9);
+    expect(charged.foe).toBe('stagger');
+  });
+
+  it('does not ride down somebody large', () => {
+    const w = holding({ twinhead: ['charge'] });
+    const foe = w.put('grusk', { ahead: 40, mind: null });
+    w.strike(MOVES.slam);
+    w.until('hit');
+    expect(foe.action.kind).toBe('idle');
   });
 });
 
-describe('the gift to come is only a table', () => {
-  it('Skyfire: a hit goes on burning, a kill by it is the player’s, and the heavy makes fire', () => {
-    const w = holding({ spear: ['skyfire'] }, 'spear');
+describe('Skyfire', () => {
+  it('a hit goes on burning, a kill by it is the player’s, and the heavy makes fire', () => {
+    const w = holding({ spear: ['skyfire'] });
     const foe = w.put('knifer', { ahead: 40, mind: null });
-    w.press({ light: true }).until('hit');
+    w.strike(MOVES.lunge);
+    w.until('hit');
     const { health } = foe;
     w.until('burned');
     expect(w.state.players[0].combo.count).toBe(1);
@@ -126,11 +133,18 @@ describe('the gift to come is only a table', () => {
     foe.health = 1;
     foe.burn = { harm: 2, every: 1, steps: 5, by: w.elf().id };
     expect(w.until('died').by).toBe(w.elf().id);
-    w.press({ heavy: true }).until('patchLaid');
+    w.run(40);
+    w.strike(MOVES.lunge);
+    w.run(40);
+    expect(w.count('patchLaid')).toBe(0);
+    // Its great blow, and as that lands.
+    w.strike(MOVES.thrust);
+    w.until('patchLaid');
+    expect(attackOf(w.elf())!.at).toBe(attacks.get(MOVES.thrust).windup);
     expect(w.count('patchLaid')).toBe(1);
   });
 
-  it('Skyfire: quick blows do not put off the burn', () => {
+  it('quick blows do not put off the burn', () => {
     const w = holding({ sword: ['skyfire'] });
     w.put('dummy', { ahead: 26, health: 1e6 });
     for (let i = 0; i < 200; i++) w.hold({ light: i % 8 < 4 }, 1);
@@ -138,13 +152,13 @@ describe('the gift to come is only a table', () => {
     expect(w.count('burned')).toBeGreaterThan(4);
   });
 
-  it('Skyfire: the flame of a heavy goes along the road, harms each foe in its way once, and no friend', () => {
-    for (const weapon of ['sword', 'twinhead', 'spear']) {
-      const w = holding({ [weapon]: ['skyfire'] }, weapon);
-      const far = [110, 170].map((ahead) => w.put('blade', { ahead, mind: null, health: 1e4 }));
+  it('the flame of a great blow goes along the road, harms each foe in its way once, and no friend', () => {
+    for (const weapon of weapons.all) for (const attack of weapon.great) {
+      const w = holding({ [weapon.id]: ['skyfire'] });
+      const far = [130, 190].map((ahead) => w.put('blade', { ahead, mind: null, health: 1e4 }));
       const { health } = w.elf();
-      w.press({ heavy: true }).run(110);
-      for (const f of far) expect(w.all('hit').filter((e) => e.whom === f.id && e.attack === 'blaze'), weapon).toHaveLength(1);
+      w.strike(attack).run(110);
+      for (const f of far) expect(w.all('hit').filter((e) => e.whom === f.id && e.attack === 'blaze'), attack).toHaveLength(1);
       expect(w.elf().health).toBe(health);
     }
   });

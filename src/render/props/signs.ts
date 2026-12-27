@@ -11,32 +11,43 @@ import { project } from '../view';
 const WOOD = { board: '#6a4a38', light: '#8f6a4c', dark: '#33221d', post: '#2a1c1a', ink: '#f3e6c8', key: '#f0d596', keyInk: '#1a1013' };
 /** The top of a key: for one player, and by colour where two share a sign. */
 const KEYS = { alone: [WOOD.key, '#a98a52'], two: [['#a5dc9c', '#4f8a5b'], ['#f2a88a', '#a8452f']] } as const;
-const WIDEST = 104;
+const WIDEST = 124;
 const LINE = 13;
 
 interface Spelled {
   text: string;
   /** Drawn as a key, of the reader who is so many in the list. Null for a plain word. */
   key: number | null;
+  /** On a line of its own from here: where the second reader's keys for the same move begin. */
+  breaks?: boolean;
 }
 interface Word extends Spelled {
   width: number;
 }
 
-/** Puts each reader's keys into a sign's words. Punctuation after a key is dropped: the key's own box is enough. */
+/** Puts each reader's keys into a sign's words: all of a move's for one reader, then for the other. Punctuation after a key is dropped: the key's own box is enough. */
 export function spellSign(text: string, readers: ReadonlyArray<(action: PromptAction) => string>): Spelled[] {
-  return text.split(' ').flatMap((word): Spelled[] => {
+  const spelled: Spelled[] = [];
+  let run: Array<Button | 'move'> = [];
+  const spell = () => {
+    readers.forEach((label, key) => run.forEach((action, i) => spelled.push({ text: label(action), key, ...(run.length > 1 && key > 0 && i === 0 ? { breaks: true } : {}) })));
+    run = [];
+  };
+  for (const word of text.split(' ')) {
     const found = word.match(/^\{(\w+)\}/);
-    return found ? readers.map((label, key) => ({ text: label(found[1] as Button | 'move'), key })) : [{ text: word, key: null }];
-  });
+    if (found) run.push(found[1] as Button | 'move');
+    else spell(), spelled.push({ text: word, key: null });
+  }
+  spell();
+  return spelled;
 }
 
 function layOut(words: readonly Spelled[]): Word[][] {
   const lines: Word[][] = [];
   let width = Infinity;
-  for (const { text, key } of words) {
+  for (const { text, key, breaks } of words) {
     const word = { text, key, width: measureText(text).width + (key === null ? 0 : 8) };
-    if (width + 5 + word.width > WIDEST) {
+    if (breaks || width + 5 + word.width > WIDEST) {
       lines.push([]);
       width = -5;
     }

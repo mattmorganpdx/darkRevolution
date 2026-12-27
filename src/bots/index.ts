@@ -5,10 +5,8 @@ import { child } from './child';
 import { pastRocks } from './dangers';
 import { aimAt, foesOf } from './errands';
 import { hammerer } from './hammerer';
-import { learner } from './learner';
+import { finisher, learner, noBig, noSpear, onlySword } from './learner';
 import { masher } from './masher';
-import { juggler, onlySpear, onlySword, onlyTwinhead } from './single';
-import { swapper } from './swapper';
 import type { BotEntry } from './types';
 
 /** Nobody who can see walks on against a rock: not even a child. */
@@ -23,4 +21,4 @@ const seesRocks = (bot: BotEntry): BotEntry => ({
   },
 });
 
-export const bots = registry<BotEntry>('bot', [masher, child, hammerer, careful, swapper, juggler, learner, onlySword, onlyTwinhead, onlySpear].map(seesRocks));
+export const bots = registry<BotEntry>('bot', [masher, child, hammerer, careful, finisher, learner, noSpear, noBig, onlySword].map(seesRocks));

@@ -6,11 +6,11 @@ import type { Ctx } from './types';
 
 /** The face of each button, and its shaded foot. */
 export const TOUCH_COLOURS: Partial<Record<PromptAction, readonly [face: string, foot: string]>> = {
-  light: ['#e6edf2', '#8f9aa8'], heavy: ['#f0935a', '#a8522c'], swap: ['#c3a6e0', '#7a5c9c'], roll: ['#9ed99a', '#4f8a5b'],
+  light: ['#e6edf2', '#8f9aa8'], heavy: ['#f0935a', '#a8522c'], roll: ['#9ed99a', '#4f8a5b'],
   power: ['#f7dc94', '#b98d45'], flask: ['#8fd6e8', '#3f86a4'],
 };
 const PLAIN = ['#d9d0bd', '#8f8894'] as const;
-const names = new Map((Object.entries(TOUCH_NAMES) as Array<[PromptAction, string]>).map(([action, name]) => [name, TOUCH_COLOURS[action === 'swapBack' ? 'swap' : action] ?? PLAIN]));
+const names = new Map((Object.entries(TOUCH_NAMES) as Array<[PromptAction, string]>).map(([action, name]) => [name, TOUCH_COLOURS[action] ?? PLAIN]));
 
 /** Draws a prompt's key as a button to touch, if that is what its name says it is. `y` is the top of its word. */
 export function drawTouchKey(ctx: Ctx, label: string, x: number, y: number, width: number): boolean {

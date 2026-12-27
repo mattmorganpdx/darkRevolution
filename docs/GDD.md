@@ -59,12 +59,12 @@ Five things, and no more. Played on a desk and on a phone, the first version had
 |---|---|
 | Move | Eight directions. Slower across the road than along it |
 | **Hit** | The **sword**: a chain of four quick cuts |
-| **Big** | The **Twinhead**. Alone, a slow overhead blow. After sword cuts, a **finisher** that comes out at once (§3.4). Costs stamina |
+| **Big** | The **Twinhead**. Alone, a slow overhead blow. After sword cuts, a **finisher** that comes out at once (§3.4). Costs stamina, the slow one most |
 | Roll | A quick dodge in the direction held. Nothing can hurt you for the first half of it. Costs stamina |
 | Power | The class power, when its meter is full |
 | Flask | Drink a Dewflask. You stand still for a moment |
 
-The **spear** needs no button of its own. It is what the elf does at a distance: **Hit out of a roll** is a spear lunge, and **holding Hit** draws the spear back for a long thrust that goes through everything in a line.
+The **spear** needs no button of its own. It is what the elf does at a distance: **Hit out of a roll** is a spear lunge (if nobody is in front of him, he turns to whoever is behind), and **holding Hit** draws the spear back for a long thrust that goes through everything in a line.
 
 - **Health** is a bar. **Stamina** is a second bar: it refills quickly when you are not spending it. With none left you cannot roll or use Big, and Hit still works. Nobody is ever stuck.
 - Being hit knocks you back. A big hit knocks you down, and you cannot be hit again until you are up.
@@ -90,13 +90,13 @@ All three are carried all the time, and all three are seen: the one in use is in
 This is the heart of the fight: **quick cuts build, a big blow ends.** It is the swap strike of the first version, on the button where the hand already wanted it.
 
 - **Hit, Hit, Hit, Hit** is the sword chain.
-- **Big after one or two cuts** is the **axe sweep**: the Twinhead comes round in a wide arc and hits everything in front. For crowds.
+- **Big after one or two cuts** is the **axe sweep**: the Twinhead comes all the way round and hits everything about him. For crowds.
 - **Big after three or four cuts** is the **hammer slam**: straight down on one enemy, breaks a guard, knocks down, shakes the ground a little way around. For one thing that must fall.
 - A finisher comes out with almost no wind-up, because the cuts were its wind-up. **Big from standing** is the same hammer with a long wind-up: strong, slow, and a risk.
-- **Hit after a finisher lands** brings the sword back at once, and the chain begins again. So a fight is cuts, a blow, cuts, a blow, and a player who mashes only Hit still fights well and one who learns where to put Big fights much better.
-- **The spear joins the chain at both ends.** A lunge out of a roll counts as the first cut, so roll, Hit, Hit, Big is one flowing thing. The long thrust (hold Hit) can be let go at any time the elf is free.
+- **Hit after a finisher lands** brings the sword back at once, with a rising cut that comes in after whoever was thrown back, and the chain begins again. A finisher that misses keeps him longer. So a fight is cuts, a blow, cuts, a blow, and a player who mashes only Hit still fights well and one who learns where to put Big fights much better.
+- **The spear joins the chain at both ends.** A lunge out of a roll counts as the first cut, so roll, Hit, Hit, Big is one flowing thing. The long thrust (hold Hit) can be let go at any time the elf is free: the press itself is a cut, at once, and if Hit is still held when that is over the spear is drawn back. He can walk slowly, turn and roll meanwhile. It counts as a cut too.
 - The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. Each player has their own; Sparks are shared. The longer it is, the more Faith and Sparks each hit gives. A chain that used all three weapons is worth most.
-- Nothing here needs a fast hand. The gap in which a press still counts is generous, more so on Squire, and Big pressed a little early waits for the cut to land.
+- Nothing here needs a fast hand. The gap in which a press still counts is generous, more so on Squire, and Big pressed a little early waits for the cut to land. Three quick presses of Hit and then Big are the slam, even if the third cut had no time to come out.
 
 ### 3.5 Dying
 
@@ -163,7 +163,7 @@ A road through a village the Crown burned, at dusk, ending at a toll gate. About
 
 | Part | What happens |
 |---|---|
-| **The edge of the wood** | Nothing to fight. A sign per action: move, attack, the other attack, roll. A straw toll-dummy to hit, which shows the combo counter and the swap strike |
+| **The edge of the wood** | Nothing to fight. A sign for each: move, roll, Hit, the big finish (Hit, Hit, Hit, Big), the lunge (roll, Hit). A straw toll-dummy to try them on, which shows the combo counter. The long thrust has its sign before the well |
 | **First houses** | Knifers, two at a time, then three (more on Squire, and for two players, here and in every part but the first Blade). Barrels and crates to break, with Sparks and a flask in them |
 | **The well** | Blades for the first time: one alone, so its guard can be learned, then two with a Knifer |
 | **The Beacon** | A cold Beacon in the village square. Stand by it and press Light to kindle it: that is the checkpoint |
@@ -200,7 +200,7 @@ Keyboard first. A gamepad also works for either player.
 The game is also played on a phone or tablet, by one player, in landscape. A stick appears under the left thumb. Under the right thumb are Hit and Big, with Roll, Power and Flask around them. Touch is one more device: the same input frames, the same rules. A second player can still join by keyboard or gamepad.
 
 - **The stick** comes to wherever the left thumb lands, and follows a thumb that goes far. Walking straight is easier than walking aslant.
-- **The buttons** are HIT (the largest), BIG, SWAP, ROLL, POWER and DRINK. A thumb that slides from one to another presses it, so a swap strike is one movement, up and left from HIT. POWER and DRINK shine when they can be used. There is no button for the weapon before.
+- **The buttons** are HIT (the largest), BIG, ROLL, POWER and DRINK. BIG is up and left of HIT, where a thumb that straightens goes by itself, and a thumb that slides from one to another presses it: cuts and the blow that ends them are one movement. ROLL is in the corner. POWER and DRINK shine when they can be used, and BIG while there are cuts for it to end. HIT shows the spear when that is what it would be.
 - They lie at the lower corners, clear of the notch, the home bar and the HUD, and in the dark beside the picture where there is any.
 - **The picture** is in whole steps if they fill seven eighths of the room there is. If not, it fills the room, still with hard pixels, some a dot wider than others. On a tablet the room left over is under it, for the thumbs.
 - Held upright, the game stops and asks to be turned.
@@ -234,7 +234,7 @@ The choosing screen shows the three weapons, what the gift will do in six words 
 |---|---|---|
 | Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, and it breaks any guard |
 | Varn | **Charge** | The weapon's blows carry you forward, and knock small enemies down |
-| Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and the heavy sends a blue flame along the ground |
+| Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and its great blows send a blue flame along the ground (the fourth cut; anything done with Big; the long thrust) |
 | The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles, and each felling gives Faith |
 
 Gifts must change how the weapon is used, not just a number. Bots must show each one is worth having on each weapon, and that no weapon with every gift makes the other two pointless.
@@ -305,7 +305,7 @@ The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the 
 - **Palette.** Soot, ash grey and bone, a dusk sky from deep violet to a band of orange, ember orange for fire, pale gold for anything holy, a cold green-white for the eyes of the dead.
 - **The road** has layers that scroll at different speeds: sky, far hills and the Crown's tower, burned houses, the road, and things in front of it.
 - **Hits.** A few frames of freeze, a shake scaled to the blow, sparks for metal, splinters of black bone for the dead, dust for the ground. Numbers are not shown.
-- **HUD.** Top left: the elf's name, health, stamina, Faith, flasks, and the three weapons with the one in hand large. Each has their own combo beside it. Top right the same for player two. Top centre: Sparks. Bottom: the boss's name and bar. Banners across the middle.
+- **HUD.** Top left: the elf's name, health, stamina, Faith, flasks, and the three weapons, always in the same places: each lights as it is used, and is underlined while it is part of the combo. Each has their own combo beside it. Top right the same for player two. Top centre: Sparks. Bottom: the boss's name and bar. Banners across the middle.
 - **Sound** is synthesized in the browser: a swish for each weapon, a different impact for each kind of harm and a brighter one for the right kind, bone clatter, a low horn for a wind-up, a bell and choir for Dawnburst. Music: slow, low and modal on the road, drums and a horn line for the boss. Silent until the first key.
 - **Screens:** title, name your elf, class, difficulty, the stage, pause (with the controls), the fall, results.
 - **Options** for stage one: sound volumes, screen shake, flashing reduced. More later.
@@ -317,14 +317,14 @@ The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the 
 - **Everything seen and heard reads that state and those events** (`src/render`, `src/ui`, `src/audio`) and never changes it. Hitstop and shake are presentation: the simulation does not know of them, except that it can be told to hold for a number of steps.
 - **Content is data** (`src/data`): weapons and their attacks frame by frame, enemies, classes, stages and their encounters. Numbers to tune live in tables.
 - **What an attack hits is data, not drawing.** An attack is a list of steps with boxes in x, y and z. The rig's poses are made to match the boxes, not the other way round.
-- **Enemies and bots give the same input frames a player does**, so a bot can play a whole stage in Node. `pnpm balance` does, thousands of times, with bots that play like a child mashing one button, like a careful adult, and like somebody who never swaps.
+- **Enemies and bots give the same input frames a player does**, so a bot can play a whole stage in Node. `pnpm balance` does, thousands of times, with bots that play like a child mashing one button, like a careful adult, and like somebody who never uses Big or the spear.
 - **Units.** One unit is one pixel of the 480×270 picture. x is along the road to the right, z across it away from the viewer, y up from the ground. Time is counted in steps.
 - **Module map** (`src/`):
 
 | Module | Owns |
 |---|---|
 | `core/` | Loop, input from keys and pads, seeded randomness, event bus, the game's phases, saving, options |
-| `sim/` | Fighters, attacks, hits, stamina, poise, the combo, swap strikes, enemies' minds, encounters, the stage's rules, dying |
+| `sim/` | Fighters, attacks, hits, stamina, poise, the combo, the chain and its finishers, enemies' minds, encounters, the stage's rules, dying |
 | `data/` | Weapons, enemies, classes, stages, tuning |
 | `render/` | The rig and its poses, weapons, backdrops, effects, the camera |
 | `ui/` | Title and menus, the HUD, banners, pause, results |
@@ -338,10 +338,10 @@ The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the 
 ## 10. What "stage one is done" means
 
 1. Title, name, class, difficulty, stage, results and play again, without a reload.
-2. The three weapons each feel different in the hand, and a swap strike feels better than not swapping.
+2. The three weapons each feel different in the hand, and cuts that end in a big blow feel better than cuts alone.
 3. Knifers, Blades and bone piles each ask for something different.
 4. Grusk and his three can be beaten on Squire by a child in a few tries, and on Knight by an adult in a few more.
 5. A second player can join and leave on the same keyboard.
 6. Beacons, falling and Sparks work on both difficulties.
 7. There is sound for every hit and music for the road and the boss.
-8. A bot that mashes one button does not finish on Knight; a bot that swaps and rolls does. A bot that plays like a child (`child`) finishes on Squire, and a bot with one weapon does worse than one with three.
+8. A bot that mashes one button does not finish on Knight; a bot that rolls and ends its cuts with Big does. A bot that plays like a child (`child`) finishes on Squire, and a bot with only the sword does worse than one with the Twinhead too, and that one worse than one with all three.

@@ -408,6 +408,19 @@ it('a sign goes once somebody does what it says, in sight of it', () => {
   expect(w.state.stage.heeded[at('light')]).toBeNull();
   w.press({ light: true });
   expect(w.state.stage.heeded[at('light')]).not.toBeNull();
+  // A move made of several buttons is taught by the whole of it.
+  const heeds = (...actions: string[]) => actions.map((action) => w.state.stage.heeded[at(action)] !== null);
+  w.elf().x = w.state.stage.scroll + 200;
+  w.state.stage.scroll = 600;
+  w.elf().x = 760;
+  w.run(60);
+  w.press({ light: true }).run(8).press({ heavy: true }).run(80);
+  expect(heeds('slam', 'lunge')).toEqual([false, false]);
+  for (let i = 0; i < 3; i++) w.press({ light: true }).run(14);
+  w.press({ heavy: true }).run(80);
+  expect(heeds('slam', 'lunge')).toEqual([true, false]);
+  w.press({ roll: true }).run(24).press({ light: true });
+  expect(heeds('slam', 'lunge')).toEqual([true, true]);
 });
 
 it('the stage is over a moment after its last encounter is', () => {

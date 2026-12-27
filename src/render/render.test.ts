@@ -43,7 +43,9 @@ describe('the font', () => {
 it('spells every sign with the keys of whoever reads it, in letters there are', () => {
   for (const { text } of stages.all.flatMap((s) => s.signs)) {
     const words = spellSign(text, [(action) => labelFor(action, 'left'), (action) => labelFor(action, 'right')]);
-    expect(words.filter((w) => w.key !== null).length).toBe(2);
+    const keys = (key: number) => words.filter((w) => w.key === key).length;
+    expect(keys(0)).toBeGreaterThan(0);
+    expect(keys(1)).toBe(keys(0));
     for (const word of words) expect(word.text !== '' && canDraw(word.text) && !word.text.includes('{')).toBe(true);
   }
 });

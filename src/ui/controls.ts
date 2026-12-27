@@ -3,6 +3,7 @@
 import type { TouchButton } from '../core/bindings';
 import { TOUCH, TOUCH_NAMES } from '../core/bindings';
 import type { Point, TouchLayout } from '../core/touch';
+import { MOVES, weaponFor } from '../data/weapons';
 import { drawText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { PALETTE } from '../render/palette';
@@ -14,8 +15,10 @@ import { readPlayer } from './readout';
 
 /** What the buttons show of whoever plays with them. */
 export interface Shown {
-  hand: string;
-  next: string;
+  /** The weapon a Hit would be with. */
+  hit: string;
+  /** Big would be a finisher now. */
+  ends: boolean;
   /** Whether Power would do anything. */
   power: boolean;
   flasks: number;
@@ -23,10 +26,11 @@ export interface Shown {
 export function shownOf(state: SimState | null, player: number): Shown | null {
   const read = state && readPlayer(state, player);
   if (!read) return null;
-  const { weapons: [hand, next], faith, flasks } = read;
+  const { elf, faith, flasks } = read;
+  const spear = elf.rolled > 0 || elf.action.kind === 'roll' || elf.action.kind === 'aim';
   // Power raises a friend too, whatever Faith there is.
   const raises = state.players.some((p, i) => i !== player && p.joined && p.fallen);
-  return { hand, next: next ?? hand, power: faith >= 1 || raises, flasks };
+  return { hit: weaponFor(spear ? MOVES.lunge : MOVES.chain[0])!.id, ends: !!elf.chain, power: faith >= 1 || raises, flasks };
 }
 
 export interface ControlsView {
@@ -107,8 +111,8 @@ function drawControl(ctx: Ctx, name: TouchButton, at: Point, r: number, held: bo
     return;
   }
   const useful = name === 'power' ? shown.power : name === 'flask' ? shown.flasks > 0 : true;
-  // Those two shine when they can be used, for they often cannot.
-  const shines = useful && (name === 'power' || name === 'flask');
+  // Those two shine when they can be used, for they often cannot, and Big when there are cuts for it to end.
+  const shines = name === 'heavy' ? shown.ends : useful && (name === 'power' || name === 'flask');
   const [face, foot] = TOUCH_COLOURS[name]!;
   ctx.globalAlpha = held ? 0.75 : 0.45;
   disc(ctx, at, r, held ? foot : PALETTE.soot);
@@ -117,22 +121,15 @@ function drawControl(ctx: Ctx, name: TouchButton, at: Point, r: number, held: bo
     disc(ctx, at, r - 2, foot);
   }
   ctx.globalAlpha = useful ? (held ? 1 : 0.8) : 0.5;
-  ring(ctx, at, r, held || name === 'light' ? 3 : 2, useful ? face : PALETTE.ash);
+  ring(ctx, at, r, held || name === 'light' || (name === 'heavy' && shines) ? 3 : 2, useful ? face : PALETTE.ash);
   ctx.globalAlpha = useful ? 0.95 : 0.5;
   const weapon = (id: string, size: 'large' | 'small', y: number) => drawWeapon(ctx, id, at.x - (WEAPON_SIZE[size].width >> 1), y - (WEAPON_SIZE[size].height >> 1), size);
   // The longest words need the widest part of the smallest buttons.
   const word = at.y + Math.round(r * 0.18);
   const picture = at.y - Math.round(r * 0.3);
   switch (name) {
-    case 'light': weapon(shown.hand, r >= 25 ? 'large' : 'small', picture); break;
-    case 'heavy': {
-      weapon(shown.hand, 'small', picture);
-      // A burst round it: the big one.
-      ctx.fillStyle = face;
-      for (const [x, y, w, h] of [[-1, -7, 2, 3], [-9, -5, 2, 2], [7, -5, 2, 2]]) ctx.fillRect(at.x + x, picture + y - 4, w, h);
-      break;
-    }
-    case 'swap': weapon(shown.next, 'small', picture); break;
+    case 'light': weapon(shown.hit, r >= 25 ? 'large' : 'small', picture); break;
+    case 'heavy': weapon(weaponFor(MOVES.hammer)!.id, r >= 25 ? 'large' : 'small', picture); break;
     case 'roll': {
       // An arrow that goes round.
       ctx.fillStyle = face;

@@ -48,6 +48,27 @@ The last screen of the Scorched Shore is measured from the end of its road (`SKA
 
 `Spawn.doomed` is for showing what a patch does: the enemy only stands there, and falls to it.
 
+## The elf's fight
+
+Five buttons (`BUTTONS` in `src/core/types.ts`): `light` is Hit and `heavy` is Big. **Nobody chooses a weapon: each attack brings its own**, by its id (`weaponFor`), and `Fighter.weapon` is only what is in his hands now.
+
+| Move | Id (`MOVES` in `src/data/weapons`) | Begun by |
+|---|---|---|
+| The four cuts | `sword.light1` to `4` | Hit |
+| The first cut after a blow of the Twinhead | `sword.back` | Hit |
+| Axe sweep, hammer slam | `twinhead.sweep`, `twinhead.slam` | Big after 1 or 2 cuts, after 3 or 4 |
+| Slow hammer | `twinhead.heavy` | Big from standing |
+| Lunge | `spear.lunge` | Hit in a roll or just after |
+| Long thrust | `spear.thrust` | Hit held (`aim`), let go |
+
+- The rules are in `src/sim/commands.ts`, `src/sim/chain.ts` (what Big would be now: `finisherOf`) and `src/sim/actions/aim.ts`. Times that belong to no attack are `ROLL` and `THRUST` in `src/data/tuning.ts`, and `grace` in the difficulty.
+- `AttackDef.returns`: from there a Hit may cut it short, if it struck somebody.
+- A press never waits to see whether it will be held: it is a cut at once.
+- In a test, `w.strike('spear.thrust')` begins any attack by its id; `w.elf().weapon = ...` does nothing for the next press.
+- A sign can teach a move of several buttons: `action: 'slam' | 'lunge' | 'thrust'` (`Lesson`). Keys that follow each other in its `text` are kept together for each reader.
+- Bots: `fighting({ rolls, big, spear, misses, baits })`. `learner` does everything, `no-spear`, `no-big` and `only-sword` less, with the same eyes; `finisher` sees every blow coming; `careful` keeps Big for whoever staggers; `hammerer` mashes Big.
+- `pnpm harm` compares ways of fighting. Films: `strip-flow`, `strip-sweep`, `strip-slam`, `strip-lunge`, `strip-thrust`.
+
 ## Things that fly
 
 ```ts
@@ -208,18 +229,24 @@ makes: [{ at: 40, patch: 'tilt', x: 0, back: true }]                 // a patch 
 
 ## A gift
 
-A file in `src/data/gifts` and a line in its `index.ts`. It is given when the stage of the boss in `from` is finished. It is only a table: what it does to `every` attack of its weapon, to the `heavy`, and to the first attack `afterRoll`; `on` says otherwise for one weapon. `attackOf` gives the changed attack to every rule and every picture alike.
+A file in `src/data/gifts` and a line in its `index.ts`. It is given when the stage of the boss in `from` is finished. It is only a table: what it does to `every` attack of its weapon, and to its great blows, the `heavy`; `on` says otherwise for one weapon. `attackOf` gives the changed attack to every rule and every picture alike.
+
+| Weapon | `every` | `heavy` (`WeaponDef.great`) |
+|---|---|---|
+| Sword | each cut | the fourth cut |
+| Twinhead | the sweep, the slam, the slow hammer | the same: all that Big does |
+| Spear | the lunge, the thrust | the thrust |
 
 ```ts
 // Skyfire (`aflame` draws small flames along the weapon in the hand)
-every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 24, patch: 'blaze', x: 40 }] }
-// Crown, which is made: `src/data/gifts/crown.ts`
+every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 0, patch: 'blaze', x: 40 }] }
+// Crown
 every: { gives: { forGood: true, feeds: 12 } }
+// Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
+every: { carries: 40, times: { poiseHarm: 1.6 }, gives: { knocksDown: true, through: true } }
 ```
 
-`forGood` holds against a boss too: no roar and no king raises what such a weapon felled.
-
-`src/data/gifts/gifts.test.ts` plays them all. For one that asks for a roll, see `charge.ts`: bots roll in to use any gift with `afterRoll`. A heavy that `makes` something needs its `at` by weapon (`on`): their wind-ups are 18, 36 and 24 steps. `line` has six words at most, and room for 216 px.
+In a gift's `makes`, `at` counts from the step the blow lands (0 is that step), so one line does for every attack. `carries` is stopped by the first enemy's body, as any step forward is. `isCharge` in `src/data/gifts` is for the picture and the sound of a blow that carries far. `forGood` holds against a boss too: no roar and no king raises what such a weapon felled. `line` has six words at most, and room for 216 px. `src/data/gifts/gifts.test.ts` plays them all.
 
 ## Touch
 
