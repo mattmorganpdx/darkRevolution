@@ -8,6 +8,7 @@ const squire: DifficultyDef = {
   getUps: 3,
   dropsSparks: false,
   pilesRise: false,
+  mild: true,
   enemyHealth: 0.9,
   enemyWindup: 1.4,
   enemyHarm: 1,

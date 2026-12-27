@@ -181,6 +181,19 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   const lash = attacks.get('marrowbound.lash');
   list.push({ name: 'swish chain', sound: (SIGHTS.swing as (s: Sight, h: Hearing) => Sound | null)({ type: 'swing', who: bound.put('marrowbound').id, team: 'crown', at, attack: lash, weapon: null, size: sizeOf(lash), dir: 1 }, { luck, state: bound.state }) });
   list.push({ name: 'heartbeat', sound: (SIGHTS.heartbeat as (s: Sight, h: Hearing) => Sound | null)({ type: 'heartbeat', who: null, at }, hearing) });
+  // Last, for they share their luck with all that come after them.
+  const beast = { ...all.attackStarted, def: 'emberling', attack: 'emberling.spit', windup: 48 };
+  add('attackStarted, emberling', beast);
+  add('attackStarted, brute', { ...beast, def: 'emberling-brute', attack: 'emberling-brute.breath', windup: 60 });
+  add('died, emberling', { ...all.died, def: 'emberling' });
+  add('died, brute', { ...all.died, def: 'emberling-brute' });
+  add('enemyEntered, emberling', { ...all.enemyEntered, def: 'emberling' });
+  add('thingBroken, glass', { ...all.thingBroken, thing: 'glass' });
+  for (const [name, sight] of [
+    ['swing, bite', { ...seen, type: 'swing', attack: attacks.get('emberling.bite'), weapon: null, size: 0.5, dir: 1 }],
+    ['swing, breath', { ...seen, type: 'swing', attack: attacks.get('emberling-brute.breath'), weapon: null, size: 0.9, dir: 1 }],
+    ['tremor', { type: 'tremor', size: 1, at }],
+  ] satisfies Array<[string, Sight]>) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, hearing) });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

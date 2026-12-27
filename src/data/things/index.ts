@@ -8,6 +8,10 @@ export const things = registry<ThingDef>('thing', [
   { id: 'cart', name: 'Cart', health: 40, sparks: 25, size: { width: 58, height: 34, depth: 18 } },
   // A black chain right across the road, from the wall to the near edge. It holds something open, or up: see `HazardPlace.until`.
   { id: 'chain', name: 'Black chain', health: 20, sparks: 15, size: { width: 16, height: 22, depth: 64 } },
+  // A ship's boat, stove in. As a cart, but lower.
+  { id: 'skiff', name: 'Broken boat', health: 40, sparks: 25, size: { width: 60, height: 26, depth: 18 } },
+  // Sand that the fire has made into glass.
+  { id: 'glass', name: 'Glass', health: 12, sparks: 7, size: { width: 18, height: 32, depth: 10 } },
   // A standing stone. Only a charge breaks it.
   { id: 'stone', name: 'Standing stone', health: null, sparks: 0, size: { width: 24, height: 52, depth: 12 }, solid: true, rams: 2 },
 ]);

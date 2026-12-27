@@ -4,6 +4,8 @@ import { blade } from './blade';
 import { bowman } from './bowman';
 import { dummy } from './dummy';
 import { elf } from './elf';
+import { emberling } from './emberling';
+import { emberlingBrute } from './emberling-brute';
 import { grusk } from './grusk';
 import { knifer } from './knifer';
 import { marrowKing } from './marrow-king';
@@ -13,6 +15,6 @@ import { marrowbound } from './marrowbound';
 import { standIns } from './stand-ins';
 import { horse, varn } from './varn';
 
-const made: readonly FighterDef[] = [elf, dummy, knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, bowman, pikeman];
+const made: readonly FighterDef[] = [elf, dummy, knifer, blade, grusk, emberling, emberlingBrute, varn, horse, skarn, marrowKing, marrowbound, bowman, pikeman];
 
 export const fighters = registry<FighterDef>('fighter', [...made, ...standIns.filter(({ id }) => !made.some((f) => f.id === id))]);

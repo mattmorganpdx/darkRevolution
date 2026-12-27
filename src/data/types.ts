@@ -181,11 +181,26 @@ export interface HazardPlace {
   /** Where. Laid only while it is in sight. Left out, it is anywhere on the screen, or with `seeks` where a player stands. */
   x?: number;
   z?: number;
+  /** Or away from every player: on an enemy who stands clear of them, or else on empty road. */
+  spares?: boolean;
+  /** What differs where the difficulty is `mild`. */
+  mild?: Partial<Pick<HazardPlace, 'every' | 'seeks' | 'spares'>>;
   seeks?: boolean;
   /** Only while the left edge of the screen is between these. */
   between?: readonly [from: number, to: number];
   /** Id of a thing on the road (`ThingPlace.id`). Once that is broken this is over for good, and what it had laid goes out. */
   until?: string;
+}
+
+/** The steps of something far away. */
+export interface TremorDef {
+  /** Steps of the sim from one time to the next, and before the first. */
+  every: number;
+  first: number;
+  /** When its feet come down, in steps from there, and how hard, 0 to 1. */
+  falls: ReadonlyArray<{ at: number; size: number }>;
+  /** Only while the left edge of the screen is short of this. */
+  until: number;
 }
 
 export interface WeaponDef {
@@ -294,6 +309,8 @@ export interface FighterDef {
   roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
+  /** Where the difficulty is `mild`, multiplies its health and its wind-ups once more. */
+  mild?: { health?: number; windup?: number };
   /**
    * For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road.
    * One that `stays` lies there for good, and its fight is not over, nor the road open, until those steps are.
@@ -326,6 +343,8 @@ export interface DifficultyDef {
   dropsSparks: boolean;
   /** Bone piles knit back together, once. */
   pilesRise: boolean;
+  /** For a child: whatever has a `mild` form of its own takes it (`FighterDef`, `HazardPlace`, `Spawn`). */
+  mild?: boolean;
   /** Multiplies enemies' health, and a boss's. */
   enemyHealth: number;
   bossHealth: number;
@@ -361,6 +380,10 @@ export interface Spawn {
   at?: number;
   /** Comes only where the crowd is at least this large: the difficulty's `crowd`, and one more for a second player. */
   more?: number;
+  /** Does not come where the difficulty is `mild`. */
+  hard?: boolean;
+  /** Id of a patch that is laid under it as it comes. It only stands there, and falls to that: for showing the players what the patch does. */
+  doomed?: string;
 }
 
 export interface Wave {
@@ -455,6 +478,8 @@ export interface StageDef {
   hazards?: HazardPlace[];
   /** Where a horn is heard far off: each time the left edge of the screen passes one of these. Somebody may be seen there too, by the backdrop. */
   horns?: number[];
+  /** Something vast walks far off: the road shakes with its steps. To be seen and heard only (`src/watch.ts`); no rule of the fight reads it. */
+  tremors?: TremorDef;
   /** The stage ends when everybody who stands has walked this far, once its encounters are over. For one that does not end with a boss's fall. */
   exit?: { x: number };
   /** Id in `src/render/backdrop`. */

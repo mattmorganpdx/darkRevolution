@@ -1,9 +1,12 @@
 import { ROAD, VIEW } from '../../data/tuning';
 import { fighters } from '../../data/fighters';
+import { ARRIVE } from '../../data/crowd';
+import { patches } from '../../data/patches';
 import { stages } from '../../data/stages';
 import type { Wave } from '../../data/types';
 import { arrive } from '../arrive';
 import { isAlive } from '../fighter';
+import { layPatch } from '../patches';
 import type { Fighter, SimState, World } from '../types';
 import { willRise } from './piles';
 import type { System } from '.';
@@ -11,6 +14,9 @@ import type { System } from '.';
 /** How large a crowd comes here: see `Spawn.more`. */
 const crowdOf = ({ state, difficulty }: Pick<World, 'state' | 'difficulty'>): number => difficulty.crowd + state.players.filter((p) => p.joined).length - 1;
 const inOrderOf = (wave: Wave) => wave.spawns.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0));
+
+/** Steps until what falls on one who is `doomed` does: a moment longer than it takes to climb out of the ground. */
+const DOOM = ARRIVE.climb + 8;
 
 /** Still on its way down, one who `stays` where it falls. */
 const isFalling = ({ def, action }: Readonly<Fighter>): boolean => action.kind === 'dead' && action.step < action.length && !!fighters.get(def).falls?.stays;
@@ -51,9 +57,16 @@ export const encounters: System = (world) => {
   for (; now.come < inOrder.length; now.come++) {
     const spawn = inOrder[now.come];
     // Nobody waits for one who will not come.
-    if (crowd < (spawn.more ?? 0)) continue;
+    if (crowd < (spawn.more ?? 0) || (spawn.hard && world.difficulty.mild)) continue;
     if ((spawn.at ?? 0) > now.step) break;
-    arrive(world, spawn).spawn = `${now.id}:${now.wave}:${now.come}`;
+    const f = arrive(world, spawn);
+    f.spawn = `${now.id}:${now.wave}:${now.come}`;
+    if (spawn.doomed) {
+      Object.assign(f, { mind: null, health: Math.min(f.health, patches.get(spawn.doomed).harm) });
+      // Just when it has come out, on every difficulty, and before anybody can be there.
+      const p = layPatch(world, spawn.doomed, f);
+      p.warns = Math.min(p.warns, DOOM);
+    }
   }
   now.step++;
   if (now.come < inOrder.length) return;

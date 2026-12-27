@@ -32,7 +32,9 @@ export type Sight =
   /** A pile that is about to stand up. `near` goes from 0 to 1. */
   | (Seen & { type: 'stirred'; near: number })
   /** A horn, far off down the road (`StageDef.horns`). */
-  | { type: 'farHorn'; at: Point };
+  | { type: 'farHorn'; at: Point }
+  /** Something vast has put a foot down, far off (`StageDef.tremors`). */
+  | { type: 'tremor'; size: number; at: Point };
 
 /** Steps before a blow that its weapon is heard and seen to come round. */
 const LEAD = 3;
@@ -69,6 +71,14 @@ interface Last {
   gait: number;
 }
 
+/** The steps of whatever walks far off, as they are now: how many times it has set out, and how long ago the last time was. Null where nothing does. */
+export function tremorNow(state: Pick<SimState, 'step' | 'stage'>): { times: number; since: number } | null {
+  const tremors = stages.get(state.stage.id).tremors;
+  if (!tremors || state.stage.scroll >= tremors.until) return null;
+  const on = state.step - tremors.first;
+  return on < 0 ? null : { times: Math.floor(on / tremors.every), since: on % tremors.every };
+}
+
 export interface Watch {
   /** What has come to pass since the last look. */
   look(state: SimState): Sight[];
@@ -78,6 +88,7 @@ export function createWatch(): Watch {
   let last = new Map<number, Last>();
   let scroll: number | null = null;
   let step: number | null = null;
+  let stepped: number | null = null;
   return {
     look(state) {
       const sights: Sight[] = [];
@@ -100,6 +111,13 @@ export function createWatch(): Watch {
       const from = scroll ?? here;
       if (stages.get(id).horns?.some((x) => from < x && here >= x)) sights.push({ type: 'farHorn', at: { x: here + VIEW.width, y: 0, z: 0 } });
       scroll = here;
+      const far = tremorNow(state);
+      const was = stepped;
+      stepped = state.step;
+      if (far && was !== null && state.step > was) {
+        const before = far.since - (state.step - was);
+        for (const { at, size } of stages.get(state.stage.id).tremors!.falls) if (before < at && far.since >= at) sights.push({ type: 'tremor', size, at: { x: state.stage.scroll + VIEW.width / 2, y: 0, z: 0 } });
+      }
       return sights;
     },
   };

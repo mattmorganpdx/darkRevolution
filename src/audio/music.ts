@@ -116,6 +116,38 @@ const insideTheMountain: Track = {
   },
 };
 
+// ---- The Scorched Shore. Phrygian on E, over the sea: long waves, a drum like something walking, and one thin reed.
+
+const SCORCHED_BEAT = 0.94;
+const SCORCHED_TUNE = bars('E4:2.5 F4:0.5 E4:1 | D4:2 C4:1 B3:1 | C4:1.5 D4:0.5 B3:2 | -:4 | G4:2 F4:1 E4:1 | F4:1.5 D4:0.5 E4:2 | C4:1 B3:1 A3:2 | B3:3 -:1');
+const SCORCHED_ROOTS = ['E2', 'E2', 'F2', 'E2', 'A2', 'D2', 'F2', 'E2'];
+
+const scorchedShore: Track = {
+  id: 'scorched-shore',
+  write(bar, _, luck) {
+    const [long, at] = [SCORCHED_BEAT * 4, bar % 28];
+    // A wave comes in over two bars and draws back over the next two.
+    const out = bar % 4 >= 2;
+    const notes: Note[] = [];
+    if (bar % 2 === 0) notes.push(
+      { voice: 'noise', at: 0, length: long * 2, level: out ? 0.035 : 0.075, attack: long * (out ? 0.3 : 1.1), held: long * 0.3, filter: { type: 'bandpass', hz: out ? 900 : 380, to: out ? 420 : 1100, q: 0.7 }, wet: 0.5 },
+      drone(SCORCHED_ROOTS[bar % 8], long * 2.1, 0.2));
+    // Two slow steps, and a long time nothing.
+    if (bar % 2 === 1) notes.push(...skin(0, 0.34, 50), ...skin(SCORCHED_BEAT * 1.5, 0.22, 46));
+    const root = pitch(SCORCHED_ROOTS[bar % 8]);
+    [1, 1.5, 2, 1.5].forEach((times, i) => {
+      if (i === 0 || luck() < 0.35) notes.push(...pluck(root * 2 * times, i * SCORCHED_BEAT, 0.13 - 0.015 * i));
+    });
+    // Iron somewhere, moved by the wind.
+    if (luck() < 0.18) notes.push({ voice: 'sine', at: luck() * 2, length: 1.8, level: 0.03, hz: 1319, wet: 0.8 }, { voice: 'sine', at: luck() * 2, length: 1.4, level: 0.02, hz: 1319 * 2.41, wet: 0.8 });
+    if (at >= 4 && at < 12) for (const n of barOf(SCORCHED_TUNE, at - 4)) notes.push(
+      { voice: 'horn', at: n.at * SCORCHED_BEAT, length: n.beats * SCORCHED_BEAT + 0.2, level: 0.12, hz: n.hz, attack: 0.1, held: 0.3, wet: 0.7 },
+      { voice: 'sine', at: n.at * SCORCHED_BEAT, length: n.beats * SCORCHED_BEAT + 0.2, level: 0.05, hz: n.hz * 2, attack: 0.16, held: 0.3, wet: 0.7 });
+    if (at >= 16 && at < 24 && bar % 2 === 0) for (const times of [2, 3, 4]) notes.push({ voice: 'choir', at: 0, length: long * 1.9, level: 0.05, hz: root * times, attack: 1.8, held: 2, wet: 0.8 });
+    return { notes, seconds: long };
+  },
+};
+
 // ---- Whoever stands at the end of a road. Phrygian: the half step over D is the toll that has to be paid.
 
 const BOSS_TUNE = bars('D3:3 Eb3:1 | F3:1.5 Eb3:0.5 D3:2 | A3:3 G3:1 | F3:1 Eb3:1 D3:2 | D4:3 C4:1 | Bb3:1.5 A3:0.5 G3:2 | F3:1.5 G3:0.5 Eb3:2 | D3:4');
@@ -315,7 +347,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, 'scorched-shore': scorchedShore, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

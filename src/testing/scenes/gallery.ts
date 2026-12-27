@@ -30,7 +30,7 @@ const ENTER = 51;
 /** How high somebody is who drops from a wall. */
 const fallen = (step: number) => Math.max(0, ARRIVE.wall - (PUSH.gravity * step * step) / 2);
 
-interface Shown {
+export interface Shown {
   def: string;
   weapon?: string;
   action: Action;
@@ -105,6 +105,7 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
     lasting('dead', fighters.get(def).falls?.steps ?? LENGTHS.dead),
     ...(fighters.get(def).bound ? [{ name: 'enter: bound', length: fighters.get(def).bound!.tears, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: fighters.get(def).bound!.tears, from: 'bound' as const } }) }] : []),
     ...(held ? [lasting('drink', LENGTHS.drink), { name: 'cast', length: DAWNBURST.steps, at: (step: number) => ({ action: { kind: 'cast' as const, step, length: DAWNBURST.steps, power: 'dawnburst' } }) }] : []),
+    ...(!held && !fighters.get(def).leavesPile && fighters.get(def).mind ? [{ name: 'enter: ground', length: ENTER, at: (step: number) => ({ action: { kind: 'enter' as const, step, length: ENTER, from: 'ground' as const } }) }] : []),
     ...(fighters.get(def).leavesPile
       ? [
           { name: 'guard', length: 60, at: (step: number) => ({ action: { kind: 'guard' as const, step } }) },
