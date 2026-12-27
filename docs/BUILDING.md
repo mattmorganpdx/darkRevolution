@@ -14,6 +14,7 @@ What M2 stands on, and how to use each piece. The contracts are in `src/data/typ
 | A stage that ends by walking out | `StageDef.exit` | `exit` |
 | A figure larger than a rig can be | `src/render/giants`; `FighterDef.rig` names it as it would a rig | `parts` |
 | A chain to cut, somebody bound in the wall, a heart that beats | `ThingPlace.id` and `HazardPlace.until`; `FighterDef.bound`; `beat` on a stage's `parts` | `mountain-6-chain`, `mountain-1-bound`, `mountain-8-heart` |
+| Something vast far off, whose steps shake the road | `StageDef.tremors`; seen and heard as the sight `tremor` (`src/watch.ts`), and `tremorNow` says where it is in its walk | `shore-1-beach` |
 | A stage's colours and music | `StageDef.colours`, `music`; `EncounterDef.music` for a boss's own | `stage-barrow-moor` and the other two |
 | A boss's gift | `src/data/gifts` | `gift`, `gift-two`, `hud-gift` |
 | What a Revolution changes | `src/data/revolutions` | `title-revolution` |
@@ -25,11 +26,27 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 ## A stage
 
-The three to come are short stand-ins in `src/data/stages`, marked `unfinished`: the game never offers them, `?stage=ID` reaches them. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
+All four are made. One that is not is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
 Every boss is made. A stage may still name an enemy that is not: a stand-in in `src/data/fighters/stand-ins.ts` is there until a real fighter with its id is in the list in `src/data/fighters/index.ts`, and then it is gone by itself, so the two merge in either order. A test refuses a finished stage whose boss is a stand-in. When you add the real one, delete its stand-in.
 
 `from: 'gate'` draws the Tollgate's own arch round whoever comes. Bring your boss in another way, or change `src/render/fighters.ts` with it.
+
+## Emberlings
+
+`emberling` and `emberling-brute` (`src/data/fighters`) are ordinary enemies: name them in a wave, `from: 'ground'` to have them come up out of the sand, `'left'` or `'right'` to run in. They take turns like the Blackbones and need nothing of their stage. One Brute at a time is enough. They are flesh: they leave no pile, burn away to cinders where they fall, and take most from Pierce and least from Crush.
+
+A rig that leaves no bones says how far it has gone to dust with `RigDef.gone`. One with no arms can give a pose's arm numbers another meaning, as `src/render/rig/moves/emberlings.ts` does: blending, timing and the gallery go on working.
+
+A backdrop with a sheet that is all dots can be filled at once with `pixelsOf` (`src/render/backdrop/shore/sky.ts`): many times quicker than a box for every pixel.
+
+The last screen of the Scorched Shore is measured from the end of its road (`SKARN` in `src/data/stages/scorched-shore.ts`), so its length can change without touching the boss's fight.
+
+## Easier on Squire, and only there
+
+`DifficultyDef.mild` is Squire's. `FighterDef.mild` multiplies a fighter's health and wind-ups there once more, `Spawn.hard` leaves somebody out, and `HazardPlace.mild` changes how often a hazard comes and where. A hazard that `spares` falls clear of every player: on an enemy, or on empty road. A mind reads `difficulty.mild`.
+
+`Spawn.doomed` is for showing what a patch does: the enemy only stands there, and falls to it.
 
 ## Things that fly
 

@@ -14,7 +14,7 @@ const at = (list, share) => list.toSorted((a, b) => a - b)[Math.min(list.length 
 
 await withGame(async (open) => {
   console.log(`processor ${slow} times slower\n${'scene'.padEnd(14)}${['frames/s', 'median ms', '95th', '99th', 'longest', 'in the first 2 s', 'cpu ms', 'fighters'].map((h) => h.padStart(18)).join('')}`);
-  for (const scene of ['speed-mill', 'speed-gate', 'skarn-speed']) {
+  for (const scene of ['speed-mill', 'speed-gate', 'speed-shore', 'skarn-speed']) {
     const { page } = await open(`scene=${scene}&live`, undefined, { phone: values.phone });
     await page.evaluate(() => {
       window.took = [];

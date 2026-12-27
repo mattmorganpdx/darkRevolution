@@ -161,7 +161,7 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
           for (let z = 4; z < 64; z += 12) spray({ x: e.at.x, y: 8, z }, z % 24 ? 1 : -1, { kind: 'spark', count: 9, speed: [1, 4], up: 70, spread: 70, life: [16, 40], size: [1, 2.2], wide: 5 });
           break;
         }
-        const count = e.thing === 'cart' ? 34 : 16;
+        const count = e.thing === 'cart' || e.thing === 'skiff' ? 34 : 16;
         spray({ ...e.at, y: 12 }, 1, { kind: e.thing === 'stone' ? 'dirt' : 'wood', count, speed: [1, 3.6], up: 90, spread: 75, life: [36, 70], size: [2, 5], wide: count / 3 });
         puff(e.at, 10, 1.5, [2, 4]);
         break;
@@ -207,6 +207,10 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         break;
       case 'landed':
         puff(s.at, s.heavy ? 18 : 9, s.heavy ? 2.6 : 1.7, [2, s.heavy ? 5 : 3.5]);
+        break;
+      case 'tremor':
+        // Grit jumps on the road.
+        for (let i = 0; i < 14 * s.size; i++) spray({ x: s.at.x + between(luck, -230, 230), y: 0, z: between(luck, 0, 64) }, 1, { kind: 'dirt', count: 1, speed: [0.5, 1.5], up: 90, spread: 20, life: [10, 20], size: [1, 1.6], wide: 0 });
         break;
       case 'stirred':
         bones({ ...s.at, y: 6 }, luck.chance(0.5) ? 1 : -1, 1 + 2 * s.near, 1.4);

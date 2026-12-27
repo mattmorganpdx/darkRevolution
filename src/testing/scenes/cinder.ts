@@ -5,10 +5,8 @@ import { NO_INPUT } from '../../core/types';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Scene } from './types';
 
-const road = stages.get('cinder-road');
-
 /** The screen at a place on the road, with whoever ought to be there and nobody else. */
-export function at(scroll: number, players = 1): TestWorld {
+export function at(scroll: number, players = 1, road = stages.get('cinder-road')): TestWorld {
   const w = makeWorld({ stage: road.id, players, difficulty: 'squire' });
   const { stage } = w.state;
   stage.scroll = scroll;
@@ -19,7 +17,8 @@ export function at(scroll: number, players = 1): TestWorld {
   return w;
 }
 
-const scene = (id: string, make: () => TestWorld): Scene => ({ id, make: () => ({ phase: 'stage', state: make().state }) });
+const road = stages.get('cinder-road');
+export const scene = (id: string, make: () => TestWorld): Scene => ({ id, make: () => ({ phase: 'stage', state: make().state }) });
 
 /** For `pnpm speed`: two elves that cannot be felled, in the largest crowd there is, and its encounter still to come. */
 const crush = (scroll: number, foes: string[]): TestWorld => {
@@ -30,7 +29,7 @@ const crush = (scroll: number, foes: string[]): TestWorld => {
   return w;
 };
 
-const meet = (w: TestWorld, foes: Array<[def: string, ahead: number, beside: number]>): TestWorld => {
+export const meet = (w: TestWorld, foes: Array<[def: string, ahead: number, beside: number]>): TestWorld => {
   for (const [def, ahead, beside] of foes) w.put(def, { ahead, beside, mind: null });
   return w;
 };

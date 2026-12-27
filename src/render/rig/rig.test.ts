@@ -9,6 +9,7 @@ import type { Action, Fighter } from '../../sim/types';
 import { createFighterPainter } from '../fighters';
 import type { RoadFrame } from '../types';
 import { rigs } from '.';
+import { endsOf, KINDS } from './emberlings';
 import { ANKLE, bendTo, distance, onWeapon, solve, turned, type Build } from './body';
 import { STANCES } from './moves/elf';
 import { createPlate, ink } from './plate';
@@ -363,5 +364,32 @@ describe('what the picture remembers', () => {
     expect(painter.remains(frameOf(w))).toHaveLength(1);
     w.run(60);
     expect(painter.remains(frameOf(w))).toHaveLength(0);
+  });
+});
+
+describe('Emberlings’ teeth and tails', () => {
+  const at = (kind: (typeof KINDS)[keyof typeof KINDS], id: string, step: number) => endsOf(kind, rigs.get(kind.id).pose(lookAt(kind.id, inAttack(fighters.get(kind.id).attacks.find((a) => a.id === id)!, step))));
+  const boxOf = (def: string, id: string) => fighters.get(def).attacks.find((a) => a.id === id)!.spans[0];
+
+  it('has its teeth in the box as it bites', () => {
+    const { from, box } = boxOf('emberling', 'emberling.bite');
+    const [x, y] = at(KINDS.emberling, 'emberling.bite', from).snout;
+    expect(x).toBeGreaterThan(box.x1 - 5);
+    expect(x).toBeLessThan(box.x1 + 10);
+    expect(y > box.y0 && y < box.y1).toBe(true);
+  });
+
+  it('has its tail in the box as it comes round', () => {
+    const { from, box } = boxOf('emberling-brute', 'emberling-brute.tail');
+    const [x, y] = at(KINDS.brute, 'emberling-brute.tail', from).tail;
+    expect(x).toBeGreaterThan(box.x1 - 8);
+    expect(x).toBeLessThan(box.x1 + 16);
+    expect(y > box.y0 && y < box.y1).toBe(true);
+  });
+
+  it('throws its gob out of its mouth', () => {
+    const { makes: [gob] = [] } = fighters.get('emberling').attacks.find((a) => a.id === 'emberling.spit')!;
+    const [x, y] = at(KINDS.emberling, 'emberling.spit', gob.at).snout;
+    expect(Math.hypot(x - gob.x, y - ('y' in gob ? gob.y : 0))).toBeLessThan(9);
   });
 });

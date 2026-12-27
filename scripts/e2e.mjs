@@ -318,7 +318,8 @@ const runs = {
       const over = await drive(game, { many, seed: 3, each });
       assert.equal(over.phase, 'gift');
       assert.equal(over.state.outcome, 'playing');
-      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && seen.phase === 2, JSON.stringify(seen));
+      // Two together can take more than half of him while his head is down, and fell him before he has shouted.
+      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && (many === 2 || seen.phase === 2), JSON.stringify(seen));
       await take(game, ['KeyF', 'KeyK'].slice(0, many));
       await game.page.clock.runFor(2000);
       const back = await game.look();
@@ -330,6 +331,44 @@ const runs = {
       pass(`${difficulty}, ${many} playing: Skarn falls, gives Skyfire, and they walk into his mouth, after ${Math.round(end.state.step / 60)} s`);
       await finish(game);
     }
+  },
+
+  /** The Scorched Shore by two on Squire: from its first step, through the gift beside Skarn, into his mouth. A picture of each part and fight. */
+  async shore(open) {
+    const { stages } = await loadModule('src/data/stages/index.ts');
+    const { parts, encounters, exit } = stages.get('scorched-shore');
+    const game = await open('seed=6&start&stage=scorched-shore&difficulty=squire&players=2', undefined, { fast: true });
+    const taken = new Set();
+    const picture = async (name) => {
+      if (taken.has(name)) return;
+      taken.add(name);
+      await game.page.screenshot({ path: `shots/whole/shore/${String(taken.size).padStart(2, '0')}-${name}.png` });
+    };
+    const met = new Set();
+    const each = async (state) => {
+      for (const f of state.fighters) met.add(f.def);
+      for (const p of state.patches) met.add(p.patch);
+      const { x } = elf({ state });
+      await picture(`part-${parts.findLast((p) => p.from <= x).id}`);
+      const now = state.stage.encounter;
+      if (now && now.step > 150) await picture(`fight-${now.id}`);
+      if (state.patches.some((p) => p.patch === 'skyfire' && p.step > p.warns)) await picture('skyfire');
+      const skarn = state.fighters.find((f) => f.def === 'skarn');
+      if (skarn) await picture(`skarn-${skarn.action.kind}`);
+      if (x > exit.x - 60) await picture('mouth');
+    };
+    const over = await drive(game, { many: 2, seed: 6, each });
+    assert.equal(over.phase, 'gift');
+    await picture('gift');
+    await take(game, ['KeyF', 'KeyK']);
+    await game.page.clock.runFor(2000);
+    const last = await drive(game, { many: 2, seed: 6, each });
+    assert.equal(last.state.outcome, 'cleared');
+    assert.deepEqual(last.state.stage.cleared, encounters.map((e) => e.id));
+    for (const player of last.state.players) assert.deepEqual(player.gifts, { sword: ['skyfire'] });
+    for (const one of ['emberling', 'emberling-brute', 'embers', 'skyfire', 'skarn']) assert.ok(met.has(one), `never met: ${one}`);
+    pass(`the Scorched Shore by two, into Skarn's mouth with his gift in hand, in ${Math.round(last.state.step / 60)} s of the game's own time`);
+    await finish(game);
   },
 
   'whole-squire': (open) => whole(open, 'squire', 1),
@@ -756,7 +795,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor'].includes(name));
+  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor', 'shore'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

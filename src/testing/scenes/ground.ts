@@ -20,6 +20,13 @@ const rules = (w: TestWorld) => worldOf(w.state, w.events);
 const stone = (w: TestWorld, x: number, z: number) => w.state.things.push({ id: w.state.nextId++, thing: 'stone', x, z, health: null, holds: null });
 const attack = (w: TestWorld, f: Fighter, id: string) => beginAttack(rules(w), f, id, 'own');
 
+/** The last screen of the shore, wherever its road ends, with all before it done. */
+const last = () => {
+  const { encounters, beacons } = stages.get('scorched-shore');
+  const { at, id } = encounters.at(-1)!;
+  return { at, id, done: { lit: beacons.map((b) => b.id), cleared: encounters.slice(0, -1).map((e) => e.id), hazards: (stages.get('scorched-shore').hazards ?? []).map(() => 1e9) } };
+};
+
 /** The elf at the left of the giant, on a screen that stays where it is. */
 function giant(): { w: TestWorld; f: Fighter } {
   const w = makeWorld({ stage: 'mountain-arena', beacon: 'smoke' });
@@ -96,11 +103,12 @@ export const ground: Scene[] = [
   // The boss has fallen, and the road goes on to where it ends.
   after('exit', 30, () => {
     const w = makeWorld({ stage: 'scorched-shore', players: 2, beacon: 'smoke' });
-    Object.assign(w.state.stage, { scroll: 2530, lit: ['wreck', 'glass', 'smoke'], cleared: ['surf', 'mountain'], hazards: [1e9] });
-    w.state.players.forEach((_, i) => Object.assign(w.elf(i), { x: 2760 - i * 50, z: 40 - i * 16 }));
+    const { at, id, done } = last();
+    Object.assign(w.state.stage, { scroll: at + 10, ...done, cleared: [...done.cleared, id] });
+    w.state.players.forEach((_, i) => Object.assign(w.elf(i), { x: at + 240 - i * 50, z: 40 - i * 16 }));
     return w;
   }),
-  ...(['barrow-moor', 'scorched-shore', 'inside-the-mountain'] as const).map((id) =>
+  ...(['barrow-moor', 'inside-the-mountain'] as const).map((id) =>
     after(`stage-${id}`, 1, () => {
       const w = makeWorld({ stage: id });
       Object.assign(w.state.stage, { scroll: 1000, lit: stages.get(id).beacons.slice(0, 1).map((b) => b.id), cleared: [stages.get(id).encounters[0].id], hazards: (stages.get(id).hazards ?? []).map(() => 1e9) });

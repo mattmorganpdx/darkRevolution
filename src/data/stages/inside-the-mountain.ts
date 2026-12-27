@@ -15,9 +15,6 @@ const vents = (every: number, places: ReadonlyArray<readonly [x: number, z: numb
 export const insideTheMountain: StageDef = {
   id: 'inside-the-mountain',
   name: 'Inside the Mountain',
-  // Until the Emberling is there in place of its stand-in (`data.test.ts`), and stage three, which ends in this mouth, can
-  // be played. Then this line goes, and nothing else has to.
-  unfinished: true,
   length: LENGTH,
   start: 60,
   parts: [

@@ -41,6 +41,8 @@ export interface RigDef {
   pose(look: Look): Pose;
   /** Where its eyes are, in pixels from its feet, for one that is first seen in the dark. */
   eyes?(pose: Pose): Vec;
+  /** How far it has gone to dust, 0 to 1, for one that leaves no bones. */
+  gone?(look: Look): number;
   /** Draws it on a plate, feet at 0, 0. */
   paint(plate: Plate, pose: Pose, look: Look): void;
 }

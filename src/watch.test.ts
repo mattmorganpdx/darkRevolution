@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { stages } from './data/stages';
 import { makeWorld, type TestWorld } from './sim/test-kit';
 import type { InputFrame } from './core/types';
 import { createWatch, type Sight } from './watch';
@@ -12,7 +13,7 @@ function seen(w: TestWorld, steps: number, held: Partial<InputFrame> = {}) {
     w.hold(held, 1);
     sights.push(...watch.look(w.state).map((s) => ({ ...s, step: w.state.step })));
   }
-  return { sights, of: (type: Sight['type']) => sights.filter((s) => s.type === type) };
+  return { sights, of: <T extends Sight['type']>(type: T) => sights.filter((s): s is Extract<Sight, { type: T }> & { step: number } => s.type === type) };
 }
 
 it('sees a weapon come round just before it can hit, once', () => {
@@ -61,4 +62,14 @@ it('sees a pile stir before it rises, and one that will not rise lie still', () 
   const still = makeWorld();
   still.put('blade', { mind: null, ahead: 100, action: { kind: 'pile', step: 100, length: 240, rises: false } });
   expect(seen(still, 139).of('stirred')).toHaveLength(0);
+});
+
+it('sees something vast walk far off, in its own time, until it is near', () => {
+  const w = makeWorld({ stage: 'scorched-shore' });
+  const { tremors } = stages.get('scorched-shore');
+  const { first, every, falls, until } = tremors!;
+  const { of } = seen(w, first + every + 200);
+  expect(of('tremor').map((s) => s.step)).toEqual([0, 1].flatMap((n) => falls.map(({ at }) => first + n * every + at)));
+  w.state.stage.scroll = until;
+  expect(seen(w, 2 * every).of('tremor')).toHaveLength(0);
 });

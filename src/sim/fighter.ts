@@ -10,7 +10,7 @@ import type { Action, Fighter, PartState, Point, Side, SimState, Team, World } f
 export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: string, team: Team, place: Partial<Point> & { facing?: Side }): Fighter {
   const { state, difficulty } = world;
   const from = fighters.get(def);
-  const tough = from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth;
+  const tough = from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth * ((difficulty.mild && from.mild?.health) || 1);
   const health = team === 'crown' ? Math.round(from.health * tough) : from.health;
   const fighter: Fighter = {
     id: state.nextId++,
@@ -82,7 +82,7 @@ export const paceOf = (f: Fighter): typeof EVEN => fighters.get(f.def).phases?.[
 
 /** No Revolution makes it shorter than can be read; a boss's own later phases may. */
 const windupFor = ({ difficulty, state }: World, def: AttackDef, f: Fighter): number => {
-  const steps = def.windup * paceOf(f).windup;
+  const steps = def.windup * paceOf(f).windup * ((difficulty.mild && fighters.get(f.def).mild?.windup) || 1);
   return state.revolution > 1 ? windupOf(steps, difficulty.enemyWindup) : Math.round(steps * difficulty.enemyWindup);
 };
 

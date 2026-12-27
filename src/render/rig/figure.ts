@@ -23,5 +23,5 @@ export function drawFigure(ctx: Ctx, look: Look, x: number, y: number, facing: -
   const rig = rigs.get(look.def.rig);
   plate.begin(facing, rig.build.scale);
   rig.paint(plate, pose ?? rig.pose(look), look);
-  plate.print(ctx, x, y, { gone: gone(look), ...finish }, zoom);
+  plate.print(ctx, x, y, { gone: rig.gone?.(look) ?? gone(look), ...finish }, zoom);
 }

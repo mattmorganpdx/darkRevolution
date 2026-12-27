@@ -1,6 +1,6 @@
 import { things } from '../../data/things';
 import type { Thing } from '../../sim/types';
-import { drawLine } from '../pixels';
+import { drawLine, fillPolygon } from '../pixels';
 import type { Ctx, RoadFrame } from '../types';
 import { project } from '../view';
 
@@ -109,7 +109,43 @@ const urn: Painter = (rect, _ctx, _x, _y, hurt) => {
   if (hurt) for (const [dx, up] of [[0, 16], [1, 14], [0, 12], [2, 10], [1, 7]]) rect(dx, up, 1, 2, U.line);
 };
 
-const painters: Record<string, Painter> = { barrel, crate, cart, stone, urn };
+/** A ship's boat on its side, stove in: one row of planks more is gone once it has been hit enough. */
+const skiff: Painter = (rect, ctx, x, y, hurt) => {
+  for (let up = 1; up <= 22; up++) {
+    // Round below, straight along the top.
+    const half = Math.round(29 * Math.sin(Math.min(1, 0.36 + up / 26) * Math.PI * 0.5));
+    if (hurt && up > 15 && up < 22) {
+      rect(-half - 1, up, half - 8, 1, W.mid);
+      rect(10, up, half - 9, 1, W.dark);
+      continue;
+    }
+    rect(-half - 1, up, half * 2 + 2, 1, W.line);
+    rect(-half, up, half * 2, 1, up % 6 === 0 ? W.dark : W.mid);
+    if (up % 6 === 5) rect(-half, up, half * 2, 1, W.light);
+  }
+  rect(-31, 25, 62, 4, W.line);
+  rect(-30, 24, 60, 2, W.light);
+  // The hole that sank it, and an oar.
+  for (const [dx, up, w, h] of [[-13, 14, 14, 7], [-10, 16, 8, 2], [-10, 7, 9, 2]]) rect(dx, up, w, h, W.line);
+  drawLine(ctx, [x + 8, y - 25], [x + 35, y - 3], W.line, 4);
+  drawLine(ctx, [x + 8, y - 25], [x + 34, y - 4], W.light, 2);
+  drawLine(ctx, [x + 31, y - 7], [x + 37, y - 1], W.mid, 4);
+};
+
+/** Sand the fire has made into glass: three spikes that the light goes through. */
+const glass: Painter = (_, ctx, x, y, hurt) => {
+  const spike = (dx: number, high: number, half: number, lean: number) => {
+    fillPolygon(ctx, [[x + dx - half - 1, y], [x + dx + lean, y - high - 2], [x + dx + half + 1, y]], '#0d1416');
+    fillPolygon(ctx, [[x + dx - half, y], [x + dx + lean, y - high], [x + dx + half, y]], '#35585a');
+    fillPolygon(ctx, [[x + dx + 1, y], [x + dx + lean, y - high], [x + dx + half, y]], '#7fbcae');
+    drawLine(ctx, [x + dx + lean, y - high], [x + dx + half - 1, y - 3], '#dcfff0');
+  };
+  if (!hurt) spike(-4, 31, 5, -3);
+  spike(5, 23, 5, 4);
+  spike(-1, 14, 6, 1);
+};
+
+const painters: Record<string, Painter> = { barrel, crate, cart, stone, skiff, glass, urn };
 
 export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
   const { x, y } = project(camera, thing.x, 0, thing.z);
