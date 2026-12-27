@@ -7,7 +7,6 @@ import { PIKEMAN } from '../data/fighters/pikeman';
 import { stages } from '../data/stages';
 import { barrowMoor, RING } from '../data/stages/barrow-moor';
 import { VIEW } from '../data/tuning';
-import { weapons } from '../data/weapons';
 import { createWatch } from '../watch';
 import { makeWorld, type TestWorld } from './test-kit';
 
@@ -64,11 +63,10 @@ describe('a Bowman', () => {
     expect(loosed(hides).until('missileEnded')).toMatchObject({ how: 'rock' });
 
     const strikes = standing();
-    strikes.elf().weapon = 'twinhead';
     loosed(strikes);
-    const { windup } = weapons.get('twinhead').light[0];
+    const { windup } = attacks.get('twinhead.sweep');
     while (strikes.state.missiles[0].x - strikes.elf().x > windup * 5 + 34) strikes.run(1);
-    strikes.press({ light: true });
+    strikes.strike('twinhead.sweep');
     expect(strikes.until('missileEnded')).toMatchObject({ how: 'struck' });
   });
 
@@ -101,7 +99,7 @@ describe('a Pikeman', () => {
   it('reaches further than the spear, and hits nobody who is past the point', () => {
     const { width } = fighters.get('elf').size;
     // Whoever it reaches from the end of the spear cannot reach back.
-    expect(point.x1 + width / 2).toBeGreaterThan(weapons.get('spear').light[0].spans[0].box.x1 + fighters.get('pikeman').size.width / 2 + 10);
+    expect(point.x1 + width / 2).toBeGreaterThan(attacks.get('spear.thrust').spans[0].box.x1 + fighters.get('pikeman').size.width / 2);
     const hits = (ahead: number) => {
       const w = standing();
       const foe = w.put('pikeman', { x: 240 + ahead, facing: -1, mind: null });

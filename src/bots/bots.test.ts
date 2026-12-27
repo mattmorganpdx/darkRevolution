@@ -46,7 +46,7 @@ describe('the claims of the fight, measured', () => {
 
   it('the moves take the time they are meant to', () => {
     const times = Object.fromEntries(attackTimes().map((a) => [a.id, a]));
-    for (const [id, impact, reach] of [['sword.light1', 0.1, 26], ['twinhead.sweep', 0.2, 34], ['twinhead.slam', 0.2, 70], ['twinhead.heavy', 0.6, 70], ['spear.lunge', 0.1, 60], ['spear.thrust', 0.1, 80]] as const) {
+    for (const [id, impact, reach] of [['sword.light1', 0.1, 26], ['twinhead.sweep', 0.2, 34], ['twinhead.slam', 0.2, 70], ['twinhead.heavy', 0.6, 70], ['spear.lunge', 0.1, 60], ['spear.thrust', 0.1, 68]] as const) {
       expect(times[id].impact, id).toBeCloseTo(impact, 1);
       expect(times[id].reach, id).toBe(reach);
     }
