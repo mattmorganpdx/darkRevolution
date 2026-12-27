@@ -51,11 +51,12 @@ it('every stage names what there is, in places on its road', () => {
       for (const spawn of e.waves.flatMap((w) => w.spawns)) {
         expect(fighters.has(spawn.fighter)).toBe(true);
         expect(spawn.z >= 0 && spawn.z <= ROAD.depth).toBe(true);
+        expect(spawn.from === 'bound', `${spawn.fighter} in ${e.id}`).toBe(!!fighters.get(spawn.fighter).bound);
       }
       if (e.boss) expect(fighters.get(e.boss).boss).toBe(true);
     }
     for (const t of s.things) expect(things.has(t.thing)).toBe(true);
-    for (const h of s.hazards ?? []) expect(patches.has(h.patch) && h.every > 0).toBe(true);
+    for (const h of s.hazards ?? []) expect(patches.has(h.patch) && h.every > 0 && (!h.until || s.things.some((t) => t.id === h.until))).toBe(true);
     if (s.exit) expect(s.exit.x).toBeLessThan(s.length - ROAD.margin);
     // There is a way past every rock for the largest who walks, and two of them are never a trap between them.
     const rocks = s.things.filter((t) => things.get(t.thing).solid).toSorted((a, b) => a.x - b.x);
@@ -77,7 +78,7 @@ it('what is left behind and what is given are there, and said in few words', () 
   }
 });
 
-it('a stage that is offered has a boss of its own, and no stand-in', () => {
+it('a stage that is offered has bosses and enemies of its own, and no stand-in', () => {
   const placeholders = standIns.map((f) => f.id).filter((id) => fighters.get(id) === standIns.find((f) => f.id === id));
-  for (const s of ROAD_OF_STAGES) if (!s.unfinished) for (const { boss } of s.encounters) if (boss) expect(placeholders).not.toContain(boss);
+  for (const s of ROAD_OF_STAGES) if (!s.unfinished) for (const { fighter } of s.encounters.flatMap((e) => e.waves.flatMap((w) => w.spawns))) expect(placeholders).not.toContain(fighter);
 });

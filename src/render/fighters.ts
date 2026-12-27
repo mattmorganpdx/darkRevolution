@@ -17,10 +17,10 @@ import type { Look } from './rig/types';
 import { weaponArt } from './rig/weapons';
 import type { Standing } from './props';
 import type { RoadFrame } from './types';
-import { isInGate, project } from './view';
+import { isHanging, isInGate, project } from './view';
 
 export function drawShadow(frame: RoadFrame, f: Fighter): void {
-  if (isInGate(f)) return;
+  if (isInGate(f) || isHanging(f)) return;
   const { size, bodiless } = fighters.get(f.def);
   if (!bodiless) return shadowAt(frame, f.x, f.z, size.width);
   // Only of what is near the ground, once it has come down.

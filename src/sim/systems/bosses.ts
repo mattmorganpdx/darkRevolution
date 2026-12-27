@@ -33,11 +33,12 @@ function crumble({ state, emit }: World): void {
   state.missiles = state.missiles.filter((m) => m.team !== 'crown');
   state.patches = state.patches.filter((p) => patches.get(p.patch).harms === 'enemies');
   for (const f of state.fighters) {
-    if (f.team !== 'crown' || !fighters.get(f.def).leavesPile) continue;
+    const { leavesPile, bound, falls } = fighters.get(f.def);
+    if (f.team !== 'crown' || !(leavesPile || bound)) continue;
     if (isPile(f)) f.action.rises = false;
     if (!isAlive(f)) continue;
     f.health = 0;
-    begin(f, { kind: 'dead', step: 0, length: LENGTHS.dead });
+    begin(f, { kind: 'dead', step: 0, length: falls?.steps ?? LENGTHS.dead });
     // As from a blow that breaks bones: they will not get up.
     emit({ type: 'died', who: f.id, def: f.def, team: f.team, by: null, kind: 'crush', forGood: true, at: at(f), dir: f.facing === 1 ? -1 : 1 });
   }

@@ -182,12 +182,14 @@ export const CUES: Cues<GameEvent> = {
   knockedDown: () => one([breath(700, 260, 0.3, 0.24)], { family: 'swish' }),
   died({ who, def, team, kind }, { luck }) {
     if (team === 'elves') return null;
-    const { boss, leavesPile, ends, epitaph } = fighters.get(def);
+    const { boss, leavesPile, ends, epitaph, bound } = fighters.get(def);
     // The crown comes off, strikes the floor, and rolls.
     if (ends) return one([...clatter(luck, 12, 0.6, 0.4, { at: 0.66, low: 0.7 }), ...[0.56, 0.82, 1, 1.12].flatMap((at, i) => ring(700 + i * 60, 0.7 - i * 0.1, 0.2 - i * 0.035, at, 0.5)), ...PHRASES.crown.notes], { phrase: true, hush: 8, of: who });
     // Nothing is won yet where nothing is said.
     if (boss && epitaph === null) return one([...groan(2.8, 0.55, 0.5), ...ring(210, 1.4, 0.14, 0.5)], { hush: 4, of: who });
     if (boss) return one([...voiceOf(def)(58, 1.6, 0.42), ...PHRASES.tyrant.notes], { phrase: true, hush: 7, of: who });
+    // Bones, and then its chains pull it home.
+    if (bound) return one([...clatter(luck, 9, 0.4, 0.42, { at: 0.03, low: 0.8 }), ...rattle(luck, 12, 0.8, 0.1, 0.5)], { family: 'bones', of: who });
     if (!leavesPile) return one([...roar(110, 0.6, 0.25)], { of: who });
     const broken = kind === 'crush';
     return one([...clatter(luck, broken ? 13 : 9, broken ? 0.55 : 0.42, broken ? 0.5 : 0.4, { at: 0.03, low: broken ? 0.85 : 1 }), { voice: 'sine', at: 0, length: 0.4, level: 0.16, hz: 420, to: 140, wet: 0.5 }], { family: 'bones', of: who });
@@ -224,13 +226,16 @@ export const CUES: Cues<GameEvent> = {
   ]),
   // ---- The road
   pickedUp: ({ kind }) => one({ sparks: chime('A5 D6', 0.06, 0.2, { long: 0.25 }), flask: chime('F5 A5 C6', 0.07, 0.2), health: chime('D5 G5', 0.09, 0.24) }[kind], { family: 'pickup' }),
-  thingHit: ({ weapon, attack }, { luck }) => ({ ...impact({ kind: weapon === 'spear' ? 'pierce' : 'crush', on: 'wood', fit: 'plain', hold: Math.max(3, attacks.get(attack).hold), luck }), family: 'wood' }),
-  thingBroken: ({ thing }, { luck }) => one(crash(luck, thing === 'cart' ? 1 : 0.3), { family: 'wood' }),
+  thingHit: ({ thing, weapon, attack }, { luck }) => thing === 'chain' ? { ...clang(luck), family: 'wood' } : ({ ...impact({ kind: weapon === 'spear' ? 'pierce' : 'crush', on: 'wood', fit: 'plain', hold: Math.max(3, attacks.get(attack).hold), luck }), family: 'wood' }),
+  // It parts, and what it held open breathes out for the last time.
+  thingBroken: ({ thing }, { luck }) => thing === 'chain' ? one([...ring(520, 0.9, 0.34, 0, 0.5), ...rattle(luck, 7, 0.4, 0.1, 0.06), { voice: 'noise', at: 0, length: 0.06, level: 0.6, filter: { type: 'highpass', hz: 2600 } }, { voice: 'noise', at: 0.25, length: 1.3, level: 0.34, attack: 0.1, filter: { type: 'bandpass', hz: 900, to: 160, q: 0.8 }, wet: 0.4 }], { family: 'wood', hush: 0.8 }) : one(crash(luck, thing === 'cart' ? 1 : 0.3), { family: 'wood' }),
   sparksGained: (_, { luck }) => one(chime('D6 E6 A6', 0.045, 0.09 * about(luck), { long: 0.16 }).map((n) => ({ ...n, at: n.at + 0.45 })), { family: 'pickup' }),
   enemyEntered({ from }, { luck }) {
     if (from === 'ground') return one([{ voice: 'noise', at: 0, length: 0.7, level: 0.24, attack: 0.2, filter: { type: 'lowpass', hz: 240, to: 520 }, wet: 0.2 }, ...clatter(luck, 6, 0.4, 0.2, { at: 0.2, low: 0.8, falling: false })], { family: 'enter' });
     // From far off, and the road shakes with it.
     if (from === 'above') return one([{ voice: 'sine', at: 0, length: 1.6, level: 0.5, hz: 44, to: 34, attack: 0.5, held: 0.5, wet: 0.4 }, { voice: 'noise', at: 0, length: 1.7, level: 0.4, attack: 0.6, held: 0.5, filter: { type: 'lowpass', hz: 460, to: 160 }, wet: 0.4 }, ...ring(260, 1, 0.07, 0.4, 0.6)], { family: 'enter' });
+    // It pulls, and the wall lets go.
+    if (from === 'bound') return one([...rattle(luck, 8, 0.7, 0.1), { voice: 'noise', at: 0.62, length: 0.4, level: 0.5, filter: { type: 'lowpass', hz: 1100, to: 180 }, wet: 0.25 }, { voice: 'triangle', at: 0.62, length: 0.25, level: 0.4, hz: 150, to: 60 }], { family: 'enter' });
     // Chains, and the weight of the bars.
     if (from === 'gate') {
       return one([
@@ -289,7 +294,12 @@ export const CUES: Cues<GameEvent> = {
 
 /** The same for what is only seen (`src/watch.ts`). */
 export const SIGHTS: Cues<Sight> = {
-  swing: ({ weapon, size }, { luck }) => swish(weapon, size, luck),
+  swing({ who, weapon, size }, { luck, state }) {
+    const sound = swish(weapon, size, luck);
+    // A chain is heard link by link as it runs out.
+    const f = state?.fighters.find((each) => each.id === who);
+    return f && fighters.get(f.def).bound ? { ...sound, notes: [...sound.notes, ...rattle(luck, 6, 0.16, 0.1)] } : sound;
+  },
   slam: ({ size }, { luck }) => (size < 0.4 ? null : slam(size, luck)),
   footfall({ team, heavy }, { luck }) {
     if (heavy) return one([{ voice: 'sine', at: 0, length: 0.22, level: 0.4, hz: 80, to: 36 }, { voice: 'noise', at: 0, length: 0.12, level: 0.2, filter: { type: 'lowpass', hz: 420, to: 120 } }], { family: 'giant' });
@@ -318,5 +328,11 @@ export const SIGHTS: Cues<Sight> = {
       { voice: 'horn', at: at + 0.02, length, level: level * 0.4, hz: pitch(name) / 2, attack: 0.4, held: length * 0.4, filter: { type: 'lowpass', hz: 500 }, wet: 0.9 },
     ]),
   ], { hush: 4 }),
+  // Two thumps, far down, with enough above them for a small speaker.
+  heartbeat: () => one([[0, 1], [0.2, 0.6]].flatMap(([at, by]): Note[] => [
+    { voice: 'sine', at, length: 0.3, level: 0.34 * by, hz: 74, to: 38, attack: 0.012, wet: 0.35 },
+    { voice: 'triangle', at, length: 0.16, level: 0.13 * by, hz: 190, to: 84, attack: 0.012, wet: 0.35 },
+    { voice: 'noise', at, length: 0.07, level: 0.07 * by, filter: { type: 'lowpass', hz: 620, to: 200 }, wet: 0.3 },
+  ]), { family: 'heartbeat' }),
   stirred: ({ near }, { luck }) => one(clatter(luck, 2 + Math.round(3 * near), 0.1, 0.12 + 0.16 * near), { family: 'stir' }),
 };

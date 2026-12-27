@@ -13,6 +13,7 @@ What M2 stands on, and how to use each piece. The contracts are in `src/data/typ
 | A boss made of parts | `FighterDef.parts`, `bodiless`, `bars`; moved with `src/sim/parts.ts` | `parts`, `parts-stamp`, `parts-head` |
 | A stage that ends by walking out | `StageDef.exit` | `exit` |
 | A figure larger than a rig can be | `src/render/giants`; `FighterDef.rig` names it as it would a rig | `parts` |
+| A chain to cut, somebody bound in the wall, a heart that beats | `ThingPlace.id` and `HazardPlace.until`; `FighterDef.bound`; `beat` on a stage's `parts` | `mountain-6-chain`, `mountain-1-bound`, `mountain-8-heart` |
 | A stage's colours and music | `StageDef.colours`, `music`; `EncounterDef.music` for a boss's own | `stage-barrow-moor` and the other two |
 | A boss's gift | `src/data/gifts` | `gift`, `gift-two`, `hud-gift` |
 | What a Revolution changes | `src/data/revolutions` | `title-revolution` |
@@ -57,6 +58,29 @@ hazards: [{ patch: 'skyfire', every: 200, first: 100, x: 1760, z: 46 }]   // or 
 `warns` steps drawn and harmless (longer on Squire by itself), then `lives` steps of harm. `every` harms again whoever stays; without it, once each. `harms` is `players`, `enemies` or `both`. `grows` and `moves` begin when it is live. `lives: 0` is only a warning: a line that shows where somebody will come. `poiseHarm: 0` burns without interrupting. Whatever a boss's side laid is cleared when he falls.
 
 **There is no jumping.** A ring must be rolled through: keep `(thick + 16) / grows` under the 12 safe steps of a roll. With `passes`, whoever is in the safe half of a roll as it goes over them is through it for good, even if they roll the way it goes: without it, one who rolls away from a ring is caught by it as they come out. A `moves` below 0 goes against the way it was laid, so one attack can send fire from both sides. Nobody is hurt by what they laid themselves.
+
+## Something that hangs on a chain
+
+A thing with an `id`, and hazards that last `until` it is broken. Once it is, they stop for good, and what they had laid goes out at once. It stays broken after a fall.
+
+```ts
+things:  [{ thing: 'chain', x: 5180, z: 32, id: 'first-mouth' }]         // right across the road: any z reaches it, three quick cuts break it
+hazards: [{ patch: 'breath', every: 236, x: 5320, z: 32, until: 'first-mouth' }]
+```
+
+`breath` is a mouth in the wall that breathes blue fire across the road, `vent` a grate in the floor. Both warn for a second and harm everybody, enemies too. A breath need not be stopped: there is time to walk by. The mouths, the grates and the chain up the wall are drawn from the stage's own `things` and `hazards` (`src/render/backdrop/mountain`). `hangChain` in `src/render/links.ts` draws a Marrow chain between any two places; bots that know the game cut one that is near (`cutChain`).
+
+## Somebody in the wall
+
+`FighterDef.bound`, and `from: 'bound'` in the spawn. It hangs there in plain sight from the time the place is seen, tears itself free when a player is within `wakes` or after `patience` steps, goes no further than its `leash`, and is hauled back when it is felled: no pile. `f.memory.home` is where it hung. Only then is `enemyEntered` sent.
+
+## A heart
+
+`beat` on a stage's `parts`: steps from one heartbeat to the next. `heartNow(state)` in `src/watch.ts` says how far into a beat it is, for light; `heartbeat` is the sight that is heard. It stops when the encounter of the stage's boss is over.
+
+## The heart chamber (stage four's last screen)
+
+`HEART_CHAMBER` in `src/data/stages/inside-the-mountain.ts`: 480 px, the whole depth of the road, no things and no hazards in it (a test checks). The King sits in the middle of it under the heart, and his reins come down at 100, 240 and 380. A boss who is `seated` is drawn asleep on his seat before his screen locks (`sleepers` in `src/render/props/bound.ts`).
 
 ## Rocks
 

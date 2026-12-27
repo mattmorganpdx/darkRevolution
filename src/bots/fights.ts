@@ -1,4 +1,5 @@
 import { NO_INPUT } from '../core/types';
+import { fighters } from '../data/fighters';
 import type { Gifts } from '../data/gifts';
 import { arrive, createSim, isAlive, step, willRise } from '../sim';
 import { worldOf } from '../sim/create';
@@ -43,7 +44,7 @@ export function runFight({ foes, difficulty, seed, bot, players = 1, gifts, revo
   };
   while (state.step < most) {
     const events: SimEvent[] = [];
-    if (come < foes.length && state.step >= come * 60) arrive(worldOf(state, events), { fighter: foes[come], from: come % 2 ? 'left' : 'right', z: 12 + ((come * 20 + seed * 7) % 41) }), come++;
+    if (come < foes.length && state.step >= come * 60) arrive(worldOf(state, events), { fighter: foes[come], x: 110 + ((come * 170) % 340), from: fighters.get(foes[come]).bound ? 'bound' : come % 2 ? 'left' : 'right', z: 12 + ((come * 20 + seed * 7) % 41) }), come++;
     events.push(...step(state, state.players.map((slot, player) => (slot.joined ? play(state, player, seed) : NO_INPUT))));
     taken += events.filter((e) => e.type === 'hit' && state.players.some((p) => p.fighter === e.whom)).length;
     watch?.(state, events);

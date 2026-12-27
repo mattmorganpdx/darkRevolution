@@ -277,9 +277,9 @@ He is about nine times the elf's height. Only legs, tail, and now and then the h
 
 The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the walls, with a slow heartbeat under the music. Black Marrow chains run through everything: this beast did not come here by itself.
 
-- **Marrowbound.** A Blackbone grown into the wall by black chains. It pulls free when you come near, swings a length of chain with long reach and a slow wind-up, and is pulled back into the wall when felled, where it is harmless.
+- **Marrowbound.** A Blackbone grown into the wall by black chains. It pulls free when you come near, but its chains only let it go so far. It swings a length of chain with long reach and a slow wind-up, down in a line, or all round itself if you are close. While the chain lies on the ground it is open. Felled, it is pulled back into the wall, where it is harmless.
 - Emberlings and all four Blackbones, in harder mixes.
-- **The furnace.** Vents in the floor breathe blue fire in a steady pattern.
+- **The furnace.** Vents in the floor breathe blue fire in a steady pattern. Mouths in the wall breathe it right across the road, each held open by a black chain over the floor: cut the chain and the mouth shuts. The first is met alone, the second in a fight. That is what the King will ask.
 
 **The Marrow King.** In the heart sits a crowned Blackbone on a seat of chains, working the beast with reins of black chain. He is the real boss, and the Crown the fiction has named from the start.
 

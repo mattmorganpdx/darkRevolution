@@ -89,6 +89,33 @@ const barrowMoor: Track = {
   },
 };
 
+// ---- Inside the Mountain. No drum: the heart is that, and it is heard for itself (`heartbeat` in `cues.ts`). Two low voices a
+// half step apart that never settle, a slow tune far down, and now and then a chain that shifts in the wall.
+
+const DEEP_BEAT = 1.3;
+const DEEP_TUNE = bars('D3:3 C3:1 | Eb3:4 | D3:2 A2:2 | -:4 | F3:3 Eb3:1 | C3:4 | Eb3:1.5 D3:0.5 A2:2 | -:4');
+const DEEP_CHORDS = ['D3 A3', 'Eb3 Bb3', 'D3 F3 A3', 'C3 G3', 'F3 C4', 'C3 G3 Eb4', 'Eb3 Bb3', 'D3 A3 D4'];
+
+const insideTheMountain: Track = {
+  id: 'inside-the-mountain',
+  write(bar, _, luck) {
+    const [long, at] = [DEEP_BEAT * 4, bar % 20];
+    const notes: Note[] = [];
+    if (bar % 2 === 0) notes.push(drone('D2', long * 2.1, 0.2), { ...drone('Eb2', long * 1.4, 0.07), at: long * 0.6 });
+    const chord = DEEP_CHORDS[bar % 8].split(' ').map(pitch);
+    if (at >= 4 && bar % 2 === 0) for (const hz of chord) notes.push({ voice: 'choir', at: 0, length: long * 1.8, level: 0.05, hz, attack: 2, held: 2.2, wet: 0.85 });
+    if (at >= 8 && at < 16) for (const n of barOf(DEEP_TUNE, at - 8)) notes.push({ voice: 'horn', at: n.at * DEEP_BEAT, length: n.beats * DEEP_BEAT + 0.4, level: 0.17, hz: n.hz, attack: 0.25, held: 0.5, wet: 0.75 });
+    if (luck() < 0.55) notes.push(...pluck(chord[0], DEEP_BEAT * (luck() < 0.5 ? 1 : 2.5), 0.13, 2.2));
+    if (luck() < 0.4) {
+      const from = luck() * long * 0.6;
+      for (let i = 0; i < 4; i++) notes.push({ voice: 'sine', at: from + i * 0.11, length: 0.35, level: 0.022, hz: 1180 + luck() * 300, wet: 0.8 });
+    }
+    // Something very large lets out its breath.
+    if (bar % 4 === 2) notes.push({ voice: 'noise', at: 0.4, length: long * 0.9, level: 0.05, attack: 2, held: 1, filter: { type: 'bandpass', hz: 210, to: 420, q: 1.1 }, wet: 0.6 });
+    return { notes, seconds: long };
+  },
+};
+
 // ---- Whoever stands at the end of a road. Phrygian: the half step over D is the toll that has to be paid.
 
 const BOSS_TUNE = bars('D3:3 Eb3:1 | F3:1.5 Eb3:0.5 D3:2 | A3:3 G3:1 | F3:1 Eb3:1 D3:2 | D4:3 C4:1 | Bb3:1.5 A3:0.5 G3:2 | F3:1.5 G3:0.5 Eb3:2 | D3:4');
@@ -288,7 +315,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

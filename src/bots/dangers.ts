@@ -124,3 +124,18 @@ export const burnsUnder = (state: SimState, me: Fighter): Patch | undefined => s
 /** Round whatever rock is in the way to `goal`, or to wherever one is going. */
 export const pastRocks = <T extends { moveX: Axis; moveZ: Axis }>(state: SimState, me: Fighter, want: T, goal?: { x: number; z: number } | null): T =>
   state.things.length ? { ...want, ...goRound({ state, stage: stages.get(state.stage.id) }, me, want, goal) } : want;
+
+/** How far ahead somebody who walks on looks for fire. */
+const AHEAD = 26;
+
+/** With nobody to fight: walks on as they want to, but gets off ground that is about to burn, and waits for what is in the way to burn out. */
+export function mindful<T extends { moveX: Axis; moveZ: Axis }>(state: SimState, me: Fighter, want: T): T {
+  if (!state.patches.length) return want;
+  const out = wayOut(state, me);
+  if (out) return { ...want, ...out };
+  if (!want.moveX) return want;
+  const mine = hurtBox(me);
+  const next: WorldBox = want.moveX > 0 ? { ...mine, x0: mine.x1, x1: mine.x1 + AHEAD } : { ...mine, x0: mine.x0 - AHEAD, x1: mine.x0 };
+  const burns = state.patches.some((p) => patches.get(p.patch).harms !== 'enemies' && patches.get(p.patch).lives > 0 && !patches.get(p.patch).moves && isUnder(p, next));
+  return burns ? { ...want, moveX: 0 } : want;
+}

@@ -13,6 +13,7 @@ import { ANKLE, bendTo, distance, onWeapon, solve, turned, type Build } from './
 import { STANCES } from './moves/elf';
 import { createPlate, ink } from './plate';
 import { strikeFor } from './motion';
+import { boundChain } from './marrowbound';
 import { mix, pose, sample, settle, type Pose } from './pose';
 import { blowsOf, evenStep, strikePose, type Strike } from './timing';
 import type { Look } from './types';
@@ -242,6 +243,25 @@ it('a Pikeman shoves with the butt of his pike, and a Bowman has the arrow where
   // A place is the middle of an arrow, and this one is as long as the box that hits.
   expect(Math.abs(tip[0] - make.x - missiles.get('arrow').size.width / 2)).toBeLessThan(8);
   expect('y' in make && Math.abs(tip[1] - make.y)).toBeLessThan(4);
+});
+
+describe('the Marrowbound’s chain', () => {
+  it.each(fighters.get('marrowbound').attacks.map((a) => [a.id, a] as const))('%s has its iron in the box when it hits', (_, a) => {
+    const { from, box } = a.spans[0];
+    const b = solve(rigs.get('marrowbound').build, rigs.get('marrowbound').pose(lookAt('marrowbound', inAttack(a, from))));
+    const [x, y] = onWeapon(b.weapon, boundChain.tip, 0);
+    expect(x).toBeGreaterThan(box.x1 - 6);
+    expect(x).toBeLessThan(box.x1 + 12);
+    expect(y).toBeGreaterThan(box.y0 - 3);
+    expect(y).toBeLessThan(box.y1 + 3);
+  });
+
+  it('hangs where it hung, once it has been pulled back', () => {
+    const { falls } = fighters.get('marrowbound');
+    const poseAt = (action: Action) => rigs.get('marrowbound').pose(lookAt('marrowbound', action));
+    const [before, after] = [poseAt({ kind: 'enter', step: 0, length: 64, from: 'bound' }), poseAt({ kind: 'dead', step: falls!.steps, length: falls!.steps })];
+    expect(Math.abs(before.y - after.y) + Math.abs(before.arm - after.arm) + Math.abs(before.off - after.off)).toBeLessThan(3);
+  });
 });
 
 describe('Grusk’s axe', () => {

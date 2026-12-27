@@ -184,6 +184,8 @@ export interface HazardPlace {
   seeks?: boolean;
   /** Only while the left edge of the screen is between these. */
   between?: readonly [from: number, to: number];
+  /** Id of a thing on the road (`ThingPlace.id`). Once that is broken this is over for good, and what it had laid goes out. */
+  until?: string;
 }
 
 export interface WeaponDef {
@@ -219,6 +221,16 @@ export interface PartDef {
   warded?: boolean;
   /** When it is broken this other part comes for so many steps. Then that goes, and this one is whole again. */
   brings?: { part: string; steps: number };
+}
+
+export interface BoundDef {
+  /** It wakes when a player is this near along the road, or after so many steps anyway. */
+  wakes: number;
+  patience: number;
+  /** Steps it takes to tear itself free. */
+  tears: number;
+  /** How far along the road from where it hung its chains let it go. */
+  leash: number;
 }
 
 export interface FighterDef {
@@ -261,6 +273,8 @@ export interface FighterDef {
   rides?: string;
   /** Can be ridden. How far off the screen it may go, and how high the saddle is. */
   mount?: { beyond: number; seat: number };
+  /** Grown into the wall by black chains. It comes only by way of `bound`, and is a Blackbone, but leaves no pile: felled, it is pulled back to where it hung. */
+  bound?: BoundDef;
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
   /** Nothing hurts it from the start: sets `Fighter.warded`, which its own rules may take away and give back. */
@@ -331,9 +345,10 @@ export interface DifficultyDef {
 
 /**
  * Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a
- * boss, and takes a while. `seat` is for one who is `seated`, and `above` for one so large that only its feet come down (`DESCENT`).
+ * boss, and takes a while. `seat` is for one who is `seated`, and `above` for one so large that only its feet come down (`DESCENT`). `bound`
+ * hangs in the wall in plain sight until somebody comes near, and is for a fighter that is `bound`.
  */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above';
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above' | 'bound';
 
 export interface Spawn {
   /** Fighter id. */
@@ -388,7 +403,7 @@ export type PickupKind = 'sparks' | 'flask' | 'health';
 export interface ThingPlace {
   /** Thing id. */
   thing: string;
-  /** A name of its own, for rules that ask for this one. */
+  /** A name of its own, for rules that ask for this one, and for a hazard to hang on (`HazardPlace.until`). */
   id?: string;
   x: number;
   z: number;
@@ -429,8 +444,8 @@ export interface StageDef {
   length: number;
   /** Where the players begin. */
   start: number;
-  /** Named stretches, in order. */
-  parts: Array<{ id: string; name: string; from: number }>;
+  /** Named stretches, in order. `beat` is for a place with a heart in it: steps from one beat to the next (`heartNow` in `src/watch.ts`). */
+  parts: Array<{ id: string; name: string; from: number; beat?: number }>;
   encounters: EncounterDef[];
   things: ThingPlace[];
   /** Fighters who stand on the road from the start and are no part of any encounter: the toll-dummy. */

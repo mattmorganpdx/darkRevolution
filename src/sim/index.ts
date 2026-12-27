@@ -4,7 +4,7 @@ export { step } from './step';
 export { arrive } from './arrive';
 export { isComing } from './actions/enter';
 export { dustPiles, isPile, raiseAllPiles, willRise } from './systems/piles';
-export { holdsRoad, pointsOn } from './systems/encounters';
+export { hangingOf, holdsRoad, pointsOn } from './systems/encounters';
 export { coldBeaconAhead, coldBeaconBy } from './beacons';
 export { elfOf, fighterOf, isAlive, playerOf } from './fighter';
 export { attackOf, attackStep, doneAt } from './attack-clock';

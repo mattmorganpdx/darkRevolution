@@ -5,6 +5,7 @@ import { createFighterPainter, drawShadow } from './fighters';
 import { createFx } from './fx';
 import { VIEW } from '../data/tuning';
 import { drawAims } from './props/aims';
+import { sleepers } from './props/bound';
 import { drawGround } from './props/patches';
 import { drawPrompts, standingProps, type Standing } from './props';
 import { drawWays } from './props/ways';
@@ -36,7 +37,7 @@ export function createRenderer(ctx: Ctx, { debug = false, label = () => '' }: { 
       drawWays(frame);
       drawAims(frame);
       for (const f of state.fighters) drawShadow(frame, f);
-      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...state.fighters.flatMap((f) => figures.standing(frame, f))];
+      const standing: Standing[] = [...standingProps(frame), ...figures.remains(frame), ...[...sleepers(frame), ...state.fighters].flatMap((f) => figures.standing(frame, f))];
       for (const each of standing.toSorted((a, b) => b.z - a.z)) each.draw();
       if (colours) lightAll(ctx, colours.light);
       for (const layer of fx) layer.draw(frame);

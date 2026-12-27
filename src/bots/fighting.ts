@@ -8,9 +8,9 @@ import { weapons } from '../data/weapons';
 import { attackOf, doneAt, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
-import { isWall, keepOut, reachesIn, staysOut, wayOut } from './dangers';
+import { isWall, keepOut, mindful, reachesIn, staysOut, wayOut } from './dangers';
 import { bait, type Baiting } from './baiting';
-import { aimAt, canHurt, errand, foesOf } from './errands';
+import { aimAt, canHurt, cutChain, errand, foesOf } from './errands';
 import type { Bot } from './types';
 
 export interface Habits {
@@ -94,7 +94,7 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
   const press = (button: 'light' | 'heavy' | 'roll' | 'swap' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
 
   const foes = foesOf(state);
-  if (!foes.length) return errand(state, player);
+  if (!foes.length) return mindful(state, me, cutChain(state, player) ?? errand(state, player));
   // A giant with its head down does nothing for a while: time to raise a friend.
   if (state.players.some((p) => p.fallen) && foes.every((f) => f.action.kind === 'stoop')) return errand(state, player);
   const far = (f: Fighter) => {
@@ -121,6 +121,12 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0, bai
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
   if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
   if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
+
+  // What a chain holds open is worth shutting, if it is nearer than anybody and nobody is about to strike.
+  if (soonest === Infinity && me.action.kind !== 'attack') {
+    const cut = cutChain(state, player, Math.min(160, far(foe) - 10));
+    if (cut) return cut;
+  }
 
   const weapon = weapons.get(me.weapon!);
   const { action } = me;
