@@ -186,7 +186,7 @@ function paintHeap(plate: Plate, kind: Kind, b: Body, heap: number, stir: number
   const [weaponAt, weaponTurn] = held(kind.bow ? b.offWeapon : b.weapon);
   const parts: Loose[] = [
     // A bow lies on its side, or half of it would be in the ground.
-    { to: kind.bow ? [6, 3, 100] : [9, 2, 24], from: weaponAt, turn: weaponTurn, late: 0.1, draw: (at, turn) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') },
+    { to: kind.bow ? [6, 3, 260] : [9, 2, 24], from: weaponAt, turn: weaponTurn, late: 0.1, draw: (at, turn) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') },
     ...(kind.pair ? [{ to: [-7, 2, 158] as const, from: b.offWeapon.at, turn: b.offWeapon.turn, late: 0.2, draw: (at: Vec, turn: number) => paintWeapon(plate, kind.weapon, { at, turn, long: 1, wide: 1 }, heap < 1 ? 'bright' : 'dull') }] : []),
     bone([b.farLeg.root, b.farLeg.joint], [-8, 3, 28], 0.05, BONE_FAR),
     bone([b.farLeg.joint, b.farLeg.end], [8, 3, -22], 0, BONE_FAR),

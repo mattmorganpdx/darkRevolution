@@ -20,7 +20,10 @@ function at(scroll: number, players = 1, difficulty = 'squire'): TestWorld {
   const w = makeWorld({ stage: road.id, players, difficulty });
   const { stage } = w.state;
   stage.scroll = scroll;
-  stage.cleared = road.encounters.filter((e) => e.at <= scroll).map((e) => e.id);
+  stage.cleared = road.encounters.filter((e) => e.at < scroll).map((e) => e.id);
+  // One that begins here is well under way, and sends nobody else.
+  const now = road.encounters.find((e) => e.at === scroll && !e.boss);
+  if (now) Object.assign(stage, { locked: true, encounter: { id: now.id, wave: now.waves.length - 1, step: 9999, come: 99, knit: 0 } });
   stage.lit = road.beacons.filter((b) => b.x < scroll + 200).map((b) => b.id);
   w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { x: scroll + 190 - i * 50, z: 34 - i * 14 }));
   return w;
@@ -83,7 +86,7 @@ const moves = NEW.map((def) =>
 );
 const weapons = page('moor-weapons', (ctx) => {
   ground(ctx, [], '#1a2536');
-  for (const [art, x, y, size] of [[longbow, 60, 130, 3], [arrow, 160, 60, 3], [pike, 130, 200, 3]] as const) {
+  for (const [art, x, y, size] of [[longbow, 60, 130, 3], [arrow, 160, 60, 3], [pike, 170, 210, 2]] as const) {
     plate.begin(1, size);
     paintWeapon(plate, art, { at: [0, 0], turn: 0, long: 1, wide: 1 });
     plate.print(ctx, x, y);
@@ -114,7 +117,7 @@ export const moor: Scene[] = [
     },
   },
   ...both('moor-5-barrows', 4260, [['pikeman', 330, 44], ['bowman', 430, 20, doing('bowman.loose', 0.5)], ['blade', 90, 40], ['knifer', 250, 10]]),
-  ...both('moor-6-high', 5420, [['pikeman', 340, 30, doing('pikeman.shove', 0.9)], ['bowman', 60, 50]]),
+  ...both('moor-6-high', 5420, [['pikeman', 262, 32, doing('pikeman.shove', 0.9)], ['bowman', 60, 50]]),
   scene('moor-7-ring-road', 6140, [], { change: (w) => void Object.assign(w.elf(), { x: 6350 }) }),
   ...both('moor-8-ring', road.length - 480),
 ];
