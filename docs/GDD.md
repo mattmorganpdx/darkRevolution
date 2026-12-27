@@ -8,7 +8,7 @@ Everything here is original: names, places, creatures, art and sound. The genre 
 
 ## 1. Pillars
 
-1. **Three weapons, one fighter.** Sword, Twinhead and spear are always on you. Each is the right answer to something and the wrong answer to something else. Swapping in the middle of a combo is the best thing you can do.
+1. **Three weapons, one fighter.** Sword, Twinhead and spear are always on you. Each is the right answer to something and the wrong answer to something else. Each has its own way into the fight, and the elf changes between them in the middle of a blow: quick cuts build, a big blow ends.
 2. **Every hit lands.** A hit freezes the frame for a moment, shakes the screen, throws sparks or bone, and makes a sound of its own. If a hit does not feel like one, nothing else matters.
 3. **Fair and readable.** Every enemy attack has a wind-up you can see and hear. You lose to something you could have rolled away from.
 4. **Two can play.** A second player can join at any time on the same keyboard. Nothing in the game assumes one player.
@@ -53,45 +53,50 @@ Banner lines: a fall **YOU FELL**, a Beacon **BEACON LIT**, sparks recovered **S
 
 ### 3.2 What the elf can do
 
+Five things, and no more. Played on a desk and on a phone, the first version had seven, and the people playing it said two things: swapping from the sword to the Twinhead felt great, and nothing else about swapping did. So the swap is no longer a button. **The elf changes weapon himself, as part of the blow.** Each button is a weapon.
+
 | Action | What it is |
 |---|---|
 | Move | Eight directions. Slower across the road than along it |
-| Light attack | The weapon's chain: press again in time to go on to the next hit |
-| Heavy attack | The weapon's big move. Costs stamina |
+| **Hit** | The **sword**: a chain of four quick cuts |
+| **Big** | The **Twinhead**. Alone, a slow overhead blow. After sword cuts, a **finisher** that comes out at once (§3.4). Costs stamina |
 | Roll | A quick dodge in the direction held. Nothing can hurt you for the first half of it. Costs stamina |
-| Swap | Next weapon. During an attack, it is a **swap strike** (§3.4) |
 | Power | The class power, when its meter is full |
 | Flask | Drink a Dewflask. You stand still for a moment |
 
-- **Health** is a bar. **Stamina** is a second bar: it refills quickly when you are not spending it. With none left you cannot roll or use a heavy, and light attacks still work. Nobody is ever stuck.
+The **spear** needs no button of its own. It is what the elf does at a distance: **Hit out of a roll** is a spear lunge, and **holding Hit** draws the spear back for a long thrust that goes through everything in a line.
+
+- **Health** is a bar. **Stamina** is a second bar: it refills quickly when you are not spending it. With none left you cannot roll or use Big, and Hit still works. Nobody is ever stuck.
 - Being hit knocks you back. A big hit knocks you down, and you cannot be hit again until you are up.
 
 ### 3.3 The three weapons
 
-All three are carried from the start. The one in hand is drawn in the elf's hands; the other two are on his back and hip.
+All three are carried all the time, and all three are seen: the one in use is in the elf's hands and the others on his back and hip, and he changes between them in the middle of a blow with no pause. The HUD shows the three, with their gifts, and lights each as it is used.
 
 | | Sword | Twinhead | Spear |
 |---|---|---|---|
-| Speed | Fast | Slow | Medium |
-| Reach | Short | Medium | Long |
-| Light | Four quick cuts | Two swings of the **axe side**, each a wide arc that hits everything in front | Three thrusts that go through everything in a line |
-| Heavy | A lunge that carries you forward through the target | An overhead blow with the **hammer side**: knocks down, shakes the ground a little way around | A low sweep that trips everything near |
+| How | Hit | Big | Hit out of a roll; hold Hit |
+| What it is for | Speed. Starting everything | Weight. Ending everything | Reach. Getting in, and holding a line |
+| Moves | Four quick cuts | Standing: the **hammer** overhead. As a finisher: the **axe** sweep or the **hammer** slam (§3.4) | The lunge out of a roll; the long thrust |
 | Kind of harm | Cut | Cut (axe), Crush (hammer) | Pierce |
-| Best against | One enemy, quickly; getting in and out | Groups; bones; anything with a shield | Keeping something big at a distance; enemies in a row |
-| Worst at | Groups, armour | Anything fast when you are alone | Being surrounded |
+| Best against | One enemy, quickly | Groups (axe); bones, guards and poise (hammer) | Something far away; enemies in a row; anything you should not stand next to |
 
 - **Kinds of harm.** Each enemy takes more from one kind and less from another, and says so: a hit of the right kind makes a different sound and a bigger spark. Blackbones take more from Crush and less from Pierce. Orcs take more from Cut.
-- **Poise.** Every enemy has poise. A hit that does not break it does not interrupt them. Heavies and the hammer break poise best. When poise breaks the enemy **staggers** and is open.
-- The Twinhead's two sides are the point of it: the same weapon cuts a crowd with one button and breaks one enemy with the other.
+- **Poise.** Every enemy has poise. A hit that does not break it does not interrupt them. The hammer breaks poise best. When poise breaks the enemy **staggers** and is open.
+- The Twinhead's two sides are the point of it: the same button cuts a crowd early in the chain and breaks one enemy at the end of it.
 
-### 3.4 The swap strike
+### 3.4 The chain and the finisher
 
-- Press Swap while standing or moving and the next weapon is in hand at once.
-- Press Swap during an attack, from the moment it could hit, and the elf goes straight into a **swap strike** with the next weapon, with no pause between. Each weapon has its own: the sword comes in with a rising cut, the Twinhead with a spinning axe blow, the spear with a long lunge.
-- A swap strike cannot follow a swap strike: Swap pressed during one changes weapon when it ends. So there is always a hit of the chain between two of them.
-- A swap strike costs no stamina, gives a little back, hits harder than a light attack, and keeps the combo going. After it, that weapon's light chain goes on from its second hit.
-- The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. Each player has their own; Sparks are shared. The longer it is, the more Faith and Sparks each hit gives. So the best way to fight is to keep changing weapons.
-- The order is sword, Twinhead, spear, and round again. Solo there is also a key for the other direction.
+This is the heart of the fight: **quick cuts build, a big blow ends.** It is the swap strike of the first version, on the button where the hand already wanted it.
+
+- **Hit, Hit, Hit, Hit** is the sword chain.
+- **Big after one or two cuts** is the **axe sweep**: the Twinhead comes round in a wide arc and hits everything in front. For crowds.
+- **Big after three or four cuts** is the **hammer slam**: straight down on one enemy, breaks a guard, knocks down, shakes the ground a little way around. For one thing that must fall.
+- A finisher comes out with almost no wind-up, because the cuts were its wind-up. **Big from standing** is the same hammer with a long wind-up: strong, slow, and a risk.
+- **Hit after a finisher lands** brings the sword back at once, and the chain begins again. So a fight is cuts, a blow, cuts, a blow, and a player who mashes only Hit still fights well and one who learns where to put Big fights much better.
+- **The spear joins the chain at both ends.** A lunge out of a roll counts as the first cut, so roll, Hit, Hit, Big is one flowing thing. The long thrust (hold Hit) can be let go at any time the elf is free.
+- The **combo** counter goes up with every hit landed and ends after a moment without one, or when you are hit. Each player has their own; Sparks are shared. The longer it is, the more Faith and Sparks each hit gives. A chain that used all three weapons is worth most.
+- Nothing here needs a fast hand. The gap in which a press still counts is generous, more so on Squire, and Big pressed a little early waits for the cut to land.
 
 ### 3.5 Dying
 
@@ -175,10 +180,9 @@ Keyboard first. A gamepad also works for either player.
 | Action | Left-hand set (player 1) | Right-hand set (player 2) | Gamepad |
 |---|---|---|---|
 | Move | WASD | Arrows | Stick or D-pad |
-| Light | F | K | X |
-| Heavy | G | L | Y |
+| Hit (hold it for the long thrust) | F | K | X |
+| Big | G | L | Y |
 | Roll | H | ; | A |
-| Swap | R (Q goes back) | I (U goes back) | RB (LB goes back) |
 | Power | T | O | B |
 | Flask | Y | P | LT or RT |
 | Pause | Esc | Esc | Start |
@@ -193,7 +197,7 @@ Keyboard first. A gamepad also works for either player.
 
 ### 6.1 Touch
 
-The game is also played on a phone or tablet, by one player, in landscape. A stick appears under the left thumb. Under the right thumb are Light and Heavy, with Roll, Swap, Power and Flask around them. Touch is one more device: the same input frames, the same rules. A second player can still join by keyboard or gamepad.
+The game is also played on a phone or tablet, by one player, in landscape. A stick appears under the left thumb. Under the right thumb are Hit and Big, with Roll, Power and Flask around them. Touch is one more device: the same input frames, the same rules. A second player can still join by keyboard or gamepad.
 
 - **The stick** comes to wherever the left thumb lands, and follows a thumb that goes far. Walking straight is easier than walking aslant.
 - **The buttons** are HIT (the largest), BIG, SWAP, ROLL, POWER and DRINK. A thumb that slides from one to another presses it, so a swap strike is one movement, up and left from HIT. POWER and DRINK shine when they can be used. There is no button for the weapon before.
@@ -229,7 +233,7 @@ The choosing screen shows the three weapons, what the gift will do in six words 
 | Boss | Gift | What it does |
 |---|---|---|
 | Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, and it breaks any guard |
-| Varn | **Charge** | The first hit after a roll is a lunge that carries you forward and knocks small enemies down |
+| Varn | **Charge** | The weapon's blows carry you forward, and knock small enemies down |
 | Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and the heavy sends a blue flame along the ground |
 | The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles, and each felling gives Faith |
 

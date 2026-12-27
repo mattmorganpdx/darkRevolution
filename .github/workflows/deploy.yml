@@ -22,6 +22,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # A branch called next, when there is one, is served at /next/ so a change of feel can be tried beside the game.
+      # It must never stop the game itself from deploying.
+      - name: Preview of the next branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/next >/dev/null; then
+            git fetch --depth 1 origin next
+            git worktree add ../next FETCH_HEAD
+            (cd ../next && pnpm install --frozen-lockfile && pnpm build && cp -r dist "$GITHUB_WORKSPACE/dist/next") || echo "The preview did not build; the game deploys without it."
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
