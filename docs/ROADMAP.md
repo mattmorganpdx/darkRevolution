@@ -6,7 +6,7 @@ Work is tracked as GitHub issues. This file is the map; the issue tracker is the
 
 ## M1: stage one (the Cinder Road)
 
-The whole of GDD §10. All of it is merged with the playtest pass (#9). Now the build stops, and the first player says what he thinks. What he says decides M2.
+The whole of GDD §10. All of it is merged with the playtest pass (#9). Its first players' notes decided M2.
 
 It goes foundation, then features side by side, then a playtest pass.
 
@@ -39,6 +39,7 @@ What the new stages are built from, and how to use each piece, is in `docs/BUILD
 | | Inside the Mountain | Stage four's road, Marrowbound, the furnace |
 | | The Marrow King | The last boss, the reins, the ending, his gift |
 | | Phones and tablets | Touch controls for one player, every screen by touch, a picture that fits, speed on a phone. Touches input and screens only, so it is built beside the stages |
+| Then | The fight on two buttons | The swap is gone: Hit is the sword, Big the Twinhead, and the spear what Hit does out of a roll or when it is held |
 | Last | Playtest pass | The whole game by bots and in a browser, both difficulties, one and two players, on a phone, the worth of every gift, the Second Revolution, every loose end |
 
 ## After M2

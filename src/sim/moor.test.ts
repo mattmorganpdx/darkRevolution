@@ -8,6 +8,7 @@ import { stages } from '../data/stages';
 import { barrowMoor, RING } from '../data/stages/barrow-moor';
 import { VIEW } from '../data/tuning';
 import { createWatch } from '../watch';
+import { isComing } from '.';
 import { makeWorld, type TestWorld } from './test-kit';
 
 /** An elf who can take anything, on a screen that stays where it is. */
@@ -185,4 +186,13 @@ describe('the Barrow Moor', () => {
     }
     expect(heard).toBe(2);
   });
+});
+
+it('nobody but a boss on his way in can be skipped', () => {
+  for (const def of ['pikeman', 'bowman', 'knifer', 'blade', 'emberling', 'marrowbound']) {
+    const w = makeWorld();
+    Object.assign(w.elf(), { health: 1e6, maxHealth: 1e6 });
+    const foe = w.put(def, { ahead: 90 });
+    for (let i = 0; i < 1200; i++) if (w.run(1).state && isComing(foe)) throw new Error(`${def} at step ${i}`);
+  }
 });

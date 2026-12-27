@@ -44,7 +44,9 @@ The last screen of the Scorched Shore is measured from the end of its road (`SKA
 
 ## Easier on Squire, and only there
 
-`DifficultyDef.mild` is Squire's. `FighterDef.mild` multiplies a fighter's health and wind-ups there once more, `Spawn.hard` leaves somebody out, and `HazardPlace.mild` changes how often a hazard comes and where. A hazard that `spares` falls clear of every player: on an enemy, or on empty road. A mind reads `difficulty.mild`.
+`DifficultyDef.mild` is Squire's. `FighterDef.mild` multiplies a fighter's health and wind-ups there once more (a boss's too, with his parts), `StrikeDef.mild` the harm of one attack, missile or patch to a player, `Spawn.hard` leaves somebody out, and `HazardPlace.mild` changes how often a hazard comes and where. A hazard that `spares` falls clear of every player: on an enemy, or on empty road. A mind reads `difficulty.mild`.
+
+So a number made harder for Knight gets a `mild` that takes it back for Squire. `src/bots/fights.test.ts` has a bot that only presses Hit finish every stage there: keep it so.
 
 `Spawn.doomed` is for showing what a patch does: the enemy only stands there, and falls to it.
 
@@ -161,6 +163,10 @@ To put him at the end of a stage:
 
 **Bots.** `src/bots/baiting.ts`. A bot's `baits` say for how many charges he goes to stand before a stone (`tries`), how often he is too slow to step off the line (`late`), and how badly he lines up (`sloppy`).
 
+## A boss's phases
+
+Each begins with a roar once his health is down to `below`. **None can be skipped**: until the next has begun nothing takes him below `BOSS.holds` of where it begins (`leastHealth`), and brought so far he gets up from a stagger or a stoop at once. In a test or a scene that fells him by setting `health: 1`, set `phase` to his last too.
+
 ## A boss made of parts
 
 ```ts
@@ -241,7 +247,9 @@ A file in `src/data/gifts` and a line in its `index.ts`. It is given when the st
 // Skyfire (`aflame` draws small flames along the weapon in the hand)
 every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes: [{ at: 0, patch: 'blaze', x: 40 }] }
 // Crown
-every: { gives: { forGood: true, feeds: 12, blesses: 5 } }
+every: { gives: { forGood: true, feeds: 12, blesses: 5 } }   // Faith for a felling, and for each hit
+// Toll
+every: { times: { poiseHarm: 2 }, gives: { breaksGuard: true, wrecks: 1.5 } }       // `wrecks`: more harm to a part with health of its own
 // Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
 every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } }
 ```
@@ -264,9 +272,16 @@ drawButton(ctx, 'GO ON', x, y, width, height, { confirm: true });
 
 `isTouched(ctx)` says whether to draw larger or name no keys. A screen with two `moved` gives `pick: null` to the one that is not meant. Make things 26 px high or more, and keep clear of `FOOT`.
 
-**On the road**, the lower right corner is under a thumb: from about x 340 and y 105 down. Nothing that has to be read belongs there. `src/ui/touch.test.ts` has the HUD's boxes: change them with the HUD.
+**On the road**, the lower right corner is under a thumb: from about x 340 and y 105 down. Nothing that has to be read belongs there. An enemy who winds up a blow there is pointed at from beside it (`src/render/props/thumb.ts`), on touch only. `src/ui/touch.test.ts` has the HUD's boxes: change them with the HUD.
 
 `pnpm shot fight --phone notch,tablet` takes pictures as on a phone (`PHONES` in `scripts/lib/game.mjs`, or `all`), `pnpm e2e touch` plays by touch, `pnpm speed --slow 4 --phone notch` measures. `pnpm icons` draws the home screen's icons again.
+
+## Speed
+
+`pnpm speed --slow 4 --phone notch` is a phone. It plays the largest fight of every stage (scenes `speed-*` and `skarn-speed`; `--scene` for some of them): 60 frames a second in each is the aim, so 16.7 ms for all of a frame.
+
+- **A figure is painted a pixel at a time**, which is most of the work. `src/render/fighters.ts` keeps each one's last picture (`keepFigure`) and only puts it down again while it is good: `GOOD_FOR` says for how many frames, by what they are doing. Whoever strikes, is struck or is an elf is painted for each step.
+- Light (`glow`) is painted once for each size. One that grows does so in steps.
 
 ## A horn far off
 
@@ -274,4 +289,8 @@ drawButton(ctx, 'GO ON', x, y, width, height, { confirm: true });
 
 ## Difficulty
 
-Rules read `world.difficulty`, which has the Revolution in it already: never `difficulties.get`, or a later Revolution is no harder there.
+Rules read `world.difficulty`, which has the Revolution in it already: never `difficulties.get`, or a later Revolution is no harder there. A boss's parts are as tough in every Revolution (`bossParts`), for most gifts do nothing to them.
+
+## A mind that waits
+
+A mind that wants its distance, or a place in line, has to give up on it after a while (`tries` in `EMBERLING`): an elf who is carried along by his own blows can keep anybody from it for ever, and no fight may be able to go on for ever.
