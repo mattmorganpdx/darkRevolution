@@ -32,7 +32,8 @@ export const turns: System = ({ state, stage, difficulty, rng }) => {
   const targetOf = (f: Fighter) => state.fighters.find((t) => t.id === f.target);
   const rest = (f: Fighter) => {
     const steps = Math.round((fighters.get(f.def).waits?.rest ?? 0) * paceOf(f).rest * (isBoss(f) ? difficulty.bossRest : 1));
-    f.turn = { mine: false, left: steps + rng.int(steps / 2 + 1) };
+    const { lost } = f.turn;
+    f.turn = { mine: false, left: steps + rng.int(steps / 2 + 1), ...(lost ? { lost } : {}) };
   };
 
   for (const f of minded) {
@@ -42,10 +43,12 @@ export const turns: System = ({ state, stage, difficulty, rng }) => {
     }
     if (f.action.kind === 'attack') {
       f.turn.left = 0;
+      delete f.turn.lost;
       continue;
     }
     const target = targetOf(f);
     const over = f.turn.left <= 0 || --f.turn.left <= 0;
+    if (over) f.turn.lost = (f.turn.lost ?? 0) + 1;
     if (over || !['idle', 'move'].includes(f.action.kind) || !inSight(state, f) || !target || isLeftAlone(target)) rest(f);
   }
 
@@ -55,7 +58,7 @@ export const turns: System = ({ state, stage, difficulty, rng }) => {
   };
   const due = bosses.filter(isDue);
   const heldBack = due.length > 0 || bosses.some((f) => threatens(f) || (f.turn.mine && f.action.kind !== 'attack'));
-  if (heldBack) for (const f of enemies) if (f.turn.mine && f.action.kind !== 'attack') f.turn = { mine: false, left: 0 };
+  if (heldBack) for (const f of enemies) if (f.turn.mine && f.action.kind !== 'attack') f.turn = { ...f.turn, mine: false, left: 0 };
 
   state.players.forEach((_, player) => {
     const elf = elfOf(state, player);
@@ -78,9 +81,10 @@ export const turns: System = ({ state, stage, difficulty, rng }) => {
     if (heldBack || after.filter((f) => f.turn.mine).length >= attackers) return;
     const next = after
       .filter((f) => !f.turn.mine && (f.turn.left === 0 || pace.quiet > TURNS.quiet) && ['idle', 'move', 'guard'].includes(f.action.kind) && inSight(state, f))
-      .sort((a, b) => Math.abs(a.x - elf.x) - Math.abs(b.x - elf.x))[0];
+      // The nearest, but one who could not get to him lets the others try first, or nobody would ever come.
+      .sort((a, b) => (a.turn.lost ?? 0) - (b.turn.lost ?? 0) || Math.abs(a.x - elf.x) - Math.abs(b.x - elf.x))[0];
     if (!next) return;
-    next.turn = { mine: true, left: TURNS.patience };
+    next.turn = { ...next.turn, mine: true, left: TURNS.patience };
     pace.gap = TURNS.gap;
   });
 };

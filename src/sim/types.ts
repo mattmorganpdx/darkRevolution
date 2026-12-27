@@ -160,7 +160,7 @@ export interface Fighter extends Point {
    * For enemies: its turn to attack its target, given out by `systems/turns.ts`. `left` is the steps it has to begin
    * if it is its turn, and otherwise the steps until it may have another. A boss has turns of its own, beside the others'.
    */
-  turn: { mine: boolean; left: number };
+  turn: { mine: boolean; left: number; /** Turns it has had since its last attack that ran out before it could begin one. */ lost?: number };
   /** For its mind to remember numbers in. */
   memory: Record<string, number>;
   /** It has knit back together once. */

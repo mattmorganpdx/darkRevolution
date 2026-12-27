@@ -196,3 +196,16 @@ it('nobody but a boss on his way in can be skipped', () => {
     for (let i = 0; i < 1200; i++) if (w.run(1).state && isComing(foe)) throw new Error(`${def} at step ${i}`);
   }
 });
+
+it('nobody is safe for ever close by a stone, from one enemy or from two', () => {
+  for (const foes of [['blade'], ['blade', 'knifer']]) {
+    const w = makeWorld({ stage: barrowMoor.id, difficulty: 'squire' });
+    Object.assign(w.state.stage, { scroll: 4260, locked: true });
+    // The stone at 4400, 18 is between them.
+    const place = { x: 4380, z: 26, facing: 1 as const, health: 1e6, maxHealth: 1e6 };
+    Object.assign(w.elf(), place);
+    foes.forEach((def, i) => w.put(def, { x: 4407 + i * 70, z: 8 + i * 14 }));
+    for (let i = 0; i < 60 * 20 && !w.count('attackStarted'); i++) Object.assign(w.elf(), place), w.run(1);
+    expect(w.count('attackStarted'), foes.join()).toBeGreaterThan(0);
+  }
+});
