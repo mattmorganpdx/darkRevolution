@@ -101,8 +101,13 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   const luck = seeded(5);
   const hearing: Hearing = { luck, state };
   const all = eventsOfAll(ids);
-  const list: Array<{ name: string; sound: Sound | null }> = Object.values(all).map((event) => ({ name: event.type, sound: soundOf(event, hearing) }));
+  // The rider's have luck of their own, so that they do not change how all those after them come out.
+  const riders: Hearing = { luck: seeded(6), state };
+  const RIDERS: ReadonlyArray<GameEvent['type']> = ['chargeSet', 'thrown', 'whistled', 'mounted', 'shookFree'];
+  const list: Array<{ name: string; sound: Sound | null }> = Object.values(all).map((event) => ({ name: event.type, sound: soundOf(event, RIDERS.includes(event.type) ? riders : hearing) }));
   const add = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, hearing) });
+
+  const addRider = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, riders) });
 
   add('hit, on the elf', { ...all.hit, whom: ids.elf, hold: 5 });
   add('died, crushed', { ...all.died, kind: 'crush', forGood: true });
@@ -118,8 +123,8 @@ export function samples(): Array<{ name: string; sound: Sound }> {
 
   add('missileThrown, gob', { ...all.missileThrown, missile: 'gob' });
   for (const patch of ['embers', 'shock', 'crawl']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
-  add('attackStarted, a charge', { ...all.attackStarted, def: 'varn-horse', attack: 'varn-horse.charge', windup: 92 });
-  add('died, the rider', { ...all.died, who: ids.boss, def: 'varn' });
+  addRider('attackStarted, a charge', { ...all.attackStarted, def: 'varn-horse', attack: 'varn-horse.charge', windup: 92 });
+  addRider('died, the rider', { ...all.died, who: ids.boss, def: 'varn' });
   add('rammed, broken', { ...all.rammed, broken: true });
 
   add('partBroken, a rein', { ...all.partBroken, who: ids.king, part: 'rein-fire' });
@@ -148,7 +153,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['landed', { ...seen, type: 'landed', heavy: false, knocked: true }],
     ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
   ];
-  for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, hearing) });
+  for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, sight.type === 'hoof' ? riders : hearing) });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 
