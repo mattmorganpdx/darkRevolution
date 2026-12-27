@@ -128,7 +128,7 @@ export const barrowMoor: StageDef = {
     { id: 'ring', x: 6380, z: 50, small: true },
   ],
   signs: [
-    { x: 1180, text: '{roll}: ROLL PAST AN ARROW', action: 'roll' },
+    { x: 1180, text: '{roll}: DODGE THE ARROW', action: 'roll' },
     // These two stay: what they say is not one key.
     { x: 1330, text: '{move}: HIDE BEHIND A STONE' },
     { x: 2790, text: '{move}: WALK ROUND THE PIKE' },
