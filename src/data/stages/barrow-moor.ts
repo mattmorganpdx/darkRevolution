@@ -2,23 +2,22 @@ import type { StageDef, ThingPlace } from '../types';
 
 /**
  * The five stones of the ring, where Varn waits. Their ids, and their places from the left of its screen (`RING`), are
- * what his fight stands on: change them only together with it. Three at the far side and two at the near, with a lane
- * down the middle that no stone guards.
+ * what his fight stands on, as in `stone-ring.ts`: a few pixels across the road are worth twenty wins in a hundred to
+ * somebody who only mashes. Three at the far side and two at the near, with a lane down the middle that no stone guards.
  */
 export const RING = 6520;
 const RING_STONES: ThingPlace[] = [
-  { id: 'ring-1', thing: 'stone', x: RING + 88, z: 50 },
-  { id: 'ring-2', thing: 'stone', x: RING + 164, z: 12 },
-  { id: 'ring-3', thing: 'stone', x: RING + 240, z: 55 },
-  { id: 'ring-4', thing: 'stone', x: RING + 316, z: 12 },
-  { id: 'ring-5', thing: 'stone', x: RING + 392, z: 50 },
+  { id: 'ring-1', thing: 'stone', x: RING + 88, z: 46 },
+  { id: 'ring-2', thing: 'stone', x: RING + 164, z: 16 },
+  { id: 'ring-3', thing: 'stone', x: RING + 242, z: 48 },
+  { id: 'ring-4', thing: 'stone', x: RING + 320, z: 18 },
+  { id: 'ring-5', thing: 'stone', x: RING + 396, z: 44 },
 ];
 
 /** GDD §7.3. The stones on the way teach what the ring asks: get one between you and trouble. See `cinder-road.ts` for how a Beacon and `more` work. */
 export const barrowMoor: StageDef = {
   id: 'barrow-moor',
   name: 'The Barrow Moor',
-  unfinished: true,
   length: RING + 480,
   start: 60,
   parts: [
@@ -91,7 +90,7 @@ export const barrowMoor: StageDef = {
         { spawns: [{ fighter: 'bowman', from: 'right', z: 30 }, { fighter: 'blade', from: 'left', z: 40, at: 60 }, { fighter: 'bowman', from: 'left', z: 12, at: 100, more: 1 }], whenLeft: 1 },
       ],
     },
-    { id: 'rider', at: RING, boss: 'varn', waves: [{ spawns: [{ fighter: 'varn', from: 'right', z: 32 }] }] },
+    { id: 'rider', at: RING, boss: 'varn', music: 'rider', waves: [{ spawns: [{ fighter: 'varn', from: 'right', z: 32 }] }] },
   ],
   things: [
     { thing: 'crate', x: 430, z: 56 },
@@ -125,7 +124,7 @@ export const barrowMoor: StageDef = {
   beacons: [
     { id: 'edge', x: 2380, z: 50 },
     { id: 'barrow', x: 4980, z: 50 },
-    { id: 'ring', x: 6380, z: 50, small: true },
+    { id: 'ring', x: 6340, z: 50, small: true },
   ],
   signs: [
     { x: 1180, text: '{roll}: DODGE THE ARROW', action: 'roll' },

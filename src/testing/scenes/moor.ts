@@ -9,7 +9,7 @@ import { arrow, longbow, paintWeapon, pike } from '../../render/rig/weapons';
 import { createPlate } from '../../render/rig/plate';
 import { step } from '../../sim';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
-import type { Fighter } from '../../sim/types';
+import type { Fighter, SimEvent } from '../../sim/types';
 import { attackAt, draw, film, ground, label, page, rows } from './gallery';
 import type { Scene } from './types';
 
@@ -94,6 +94,20 @@ const weapons = page('moor-weapons', (ctx) => {
   }
 });
 
+/** Varn on the real ring, so many steps after this first happens. He shows how he falls before anybody has to know. */
+const rider = (id: string, when: SimEvent['type'], more: number, players = 1): Scene => ({
+  id,
+  make() {
+    const w = makeWorld({ stage: road.id, players, difficulty: 'squire', beacon: 'ring', seed: 2 });
+    w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { z: 31 - i * 4 }));
+    while (!w.count('encounterBegan')) w.both([{ moveX: 1 }, { moveX: 1 }], 1);
+    w.until(when, 60 * 40);
+    w.run(more);
+    w.events.length = 0;
+    return { phase: 'stage', state: w.state, events: [], runs: 1, waits: 1 };
+  },
+});
+
 export const moor: Scene[] = [
   figures, outlines, films, weapons, ...moves,
   ...both('moor-1-lanterns', 300),
@@ -120,4 +134,8 @@ export const moor: Scene[] = [
   ...both('moor-6-high', 5420, [['pikeman', 262, 32, doing('pikeman.shove', 0.9)], ['bowman', 60, 50]]),
   scene('moor-7-ring-road', 6140, [], { change: (w) => void Object.assign(w.elf(), { x: 6350 }) }),
   ...both('moor-8-ring', road.length - 480),
+  rider('moor-9-varn-line', 'chargeSet', 4),
+  rider('moor-9-varn-line-two', 'chargeSet', 4, 2),
+  rider('moor-9-varn-thrown', 'thrown', 10),
+  rider('moor-9-varn-down', 'thrown', 80),
 ];

@@ -70,7 +70,7 @@ for (const e of events) if (e.type === 'rammed' && e.who === horse.id) throwOff(
 
 `catches: true` on an attack is for a long weapon: once it can hit, a rock anywhere between the hands and the end of its box ends it, sends `caught`, and staggers whoever holds it. The rock is not harmed. The Pikeman's `pikeman.level` is the example.
 
-`ThingPlace.id` names one rock, for a rule that asks for it. The Barrow Moor's ring is `ring-1` to `ring-5`, at `x` 88, 164, 240, 316, 392 from the left of its screen (`RING` in `src/data/stages/barrow-moor.ts`) and `z` 50, 12, 55, 12, 50: between `z` 18 and 44 the road is open from end to end.
+`ThingPlace.id` names one rock, for a rule that asks for it. The Barrow Moor's ring is `ring-1` to `ring-5`, at `x` 88, 164, 242, 320, 396 from the left of its screen (`RING` in `src/data/stages/barrow-moor.ts`) and `z` 46, 16, 48, 18, 44: between `z` 24 and 38 the road is open from end to end.
 
 **A mind that keeps its distance has to give that up in the end**, or somebody behind a rock is safe for ever and the fight never ends: a Bowman comes close after three arrows, a Pikeman comes in after each time he has lowered his pike. A mind is asked every step, in the middle of its own attack too, so count nothing in `remember` then. One that stands still has to come back onto the screen first: it gets no turn off it.
 

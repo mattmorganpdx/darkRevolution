@@ -692,9 +692,10 @@ async function whole(open, difficulty, many) {
   await press('Enter');
   const again = await game.look();
   assert.equal(again.phase, 'stage');
-  assert.ok(again.state.step < 60 && !again.state.stage.cleared.length, 'did not begin again');
+  assert.ok(again.state.step < 60 && !again.state.stage.cleared.length, 'did not begin the next stage');
+  assert.equal(again.state.stage.id, 'barrow-moor');
   assert.equal(again.state.difficulty, difficulty);
-  pass('and begins again without a reload');
+  pass('and goes on to the Barrow Moor without a reload');
   await finish(game);
 }
 

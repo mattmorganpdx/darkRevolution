@@ -246,12 +246,18 @@ describe('stage after stage', () => {
     run(100);
     expect(game.phase).toBe('results');
     expect(saved(kept).journey).toMatchObject({ finished: ['cinder-road'], players: [{ gifts: { twinhead: ['toll'] }, given: ['toll'], owed: [] }] });
-    // Again, with the gift in hand, and no second one.
+    // On to the next, with the gift in hand.
     press({ confirm: true });
     run(60);
     press({ confirm: true });
     expect(game.phase).toBe('stage');
-    expect(game.state!.players[0].gifts).toEqual({ twinhead: ['toll'] });
+    expect(game.state!).toMatchObject({ stage: { id: 'barrow-moor' }, players: [{ gifts: { twinhead: ['toll'] } }, {}] });
+    // The same boss again, and no second gift from him.
+    game.go('paused');
+    game.go('title');
+    game.go('stages');
+    game.draftStage('cinder-road');
+    game.setOut();
     win(game);
     run(1);
     expect(game.phase).toBe('results');
@@ -342,7 +348,7 @@ describe('stage after stage', () => {
 
   it('offers no unfinished stage, and an unfinished one leaves nothing behind', () => {
     const { game, run, kept } = play();
-    game.draft.stage = 'barrow-moor';
+    game.draft.stage = 'stone-ring';
     game.startStage();
     win(game);
     run(1);

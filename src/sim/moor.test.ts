@@ -160,7 +160,19 @@ describe('the Barrow Moor', () => {
     expect(boss).toMatchObject({ at: RING, boss: 'varn' });
     expect(barrowMoor.length).toBe(RING + VIEW.width);
     const ring = barrowMoor.things.filter((t) => t.x > RING);
-    expect(ring.map((t) => [t.id, t.x - RING, t.z])).toEqual([['ring-1', 88, 50], ['ring-2', 164, 12], ['ring-3', 240, 55], ['ring-4', 316, 12], ['ring-5', 392, 50]]);
+    expect(ring.map((t) => [t.id, t.x - RING, t.z])).toEqual([['ring-1', 88, 46], ['ring-2', 164, 16], ['ring-3', 242, 48], ['ring-4', 320, 18], ['ring-5', 396, 44]]);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('shows how he falls on one of them, with nobody led there (seed %i)', (seed) => {
+    const w = makeWorld({ stage: 'barrow-moor', beacon: 'ring', seed });
+    // Walks in down the lane between them, and stands wherever that is.
+    Object.assign(w.elf(), { z: 31, health: 1e6, maxHealth: 1e6 });
+    w.until('encounterBegan', 600, { moveX: 1 });
+    const rammed = w.until('rammed', 60 * 40);
+    const stone = w.state.things.find((t) => t.id === rammed.thing)!;
+    expect(barrowMoor.things.find((t) => t.x === stone.x && t.z === stone.z)?.id).toMatch(/^ring-/);
+    expect(w.all('thrown').map((e) => e.who)).toEqual([w.state.fighters.find((f) => f.def === 'varn')!.id]);
+    expect(w.all('attackStarted').filter((e) => e.who === rammed.who)).toHaveLength(1);
   });
 
   it('has a horn heard twice before the ring, once for each time it is passed', () => {
