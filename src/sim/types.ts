@@ -54,12 +54,14 @@ export type Action =
   /** Getting up. */
   | ({ kind: 'rise' } & Lasting)
   | ({ kind: 'dead' } & Lasting)
-  /** A bone pile. `rises` if it will knit back together at the end of its length. */
-  | ({ kind: 'pile'; rises: boolean } & Lasting)
+  /** A bone pile. `rises` if it will knit back together at the end of its length. One that `stays` gets up for nobody, whoever calls. */
+  | ({ kind: 'pile'; rises: boolean; stays?: boolean } & Lasting)
   /** Coming onto the road. */
   | ({ kind: 'enter'; from: EntryWay } & Lasting)
   /** A boss's shout. What it does at `FighterDef.roar.at` is in `src/sim/roar.ts`. */
   | ({ kind: 'roar' } & Lasting)
+  /** A king whose reins are cut, on his way down from his seat: `src/sim/actions/drop.ts`. */
+  | ({ kind: 'drop' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
@@ -357,7 +359,7 @@ export type SimEvent =
   | { type: 'guarded'; who: number | null; whom: number; attack: string; at: Point; dir: Side }
   | { type: 'staggered'; who: number; at: Point }
   | { type: 'knockedDown'; who: number; at: Point }
-  | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; /** Its bones will not rise by themselves. */ forGood: boolean; at: Point; dir: Side }
+  | { type: 'died'; who: number; def: string; team: Team; by: number | null; kind: HarmKind | null; /** Its bones will not rise by themselves. */ forGood: boolean; /** Nor for anybody who calls them: a gift felled it. */ stays?: boolean; at: Point; dir: Side }
   | { type: 'becamePile'; who: number; rises: boolean; at: Point }
   | { type: 'roseAgain'; who: number; at: Point }
   /** It will not get up by itself. Hit, and its bones still lie there; or `dust`, and it is gone. */

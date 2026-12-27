@@ -75,7 +75,7 @@ export function placeOf({ whom, part, box }: Blow): Point {
 export function harmOf({ difficulty }: World, { by, whom, part, def }: Blow): { harm: number; fit: Fit } {
   const target = fighters.get(whom.def);
   const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
-  const glow = by && by.glow > 0 && target.leavesPile ? DAWNBURST.glow.harm : 1;
+  const glow = by && by.glow > 0 && (target.leavesPile || target.bones) ? DAWNBURST.glow.harm : 1;
   const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
   const hard = whom.team === 'elves' ? difficulty.enemyHarm : 1;
   return { harm: Math.round(def.harm * times * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
@@ -89,7 +89,7 @@ export function takeHarm({ state, emit }: World, blow: Pick<Blow, 'by' | 'whom' 
   push(blow);
   whom.burn = null;
   begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls?.steps ?? LENGTHS.dead });
-  emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by?.id ?? null, kind: def.kind, forGood: def.kind === 'crush' || !!def.forGood, at: at(whom), dir });
+  emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by?.id ?? null, kind: def.kind, forGood: def.kind === 'crush' || !!def.forGood, ...(def.forGood ? { stays: true } : {}), at: at(whom), dir });
   const slot = state.players[playerOf(state, by?.id ?? null)];
   if (slot && def.feeds) slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + def.feeds);
   return true;

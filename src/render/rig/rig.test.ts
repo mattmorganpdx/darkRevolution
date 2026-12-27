@@ -251,6 +251,35 @@ describe('Grusk’s axe', () => {
   });
 });
 
+describe('the Marrow King', () => {
+  const def = fighters.get('marrow-king');
+  const { build, pose: poseOf } = rigs.get('marrow-king');
+  const onFoot = (action: Fighter['action']) => {
+    const look = lookAt('marrow-king', action);
+    return { ...look, fighter: { ...look.fighter, warded: false } };
+  };
+  it.each(def.attacks.filter((a) => a.spans.length).map((a) => [a.id, a] as const))('%s has his sword in its box when it hits', (_, a) => {
+    for (const { from } of blowsOf(a)) {
+      const { box } = a.spans.find((s) => s.from === from)!;
+      const b = solve(build, poseOf(onFoot(inAttack(a, from))));
+      const [x, y] = onWeapon(b.weapon, weaponArt.kingSword.tip, 0);
+      expect(x * build.scale).toBeGreaterThan(box.x1 - 6);
+      expect(x * build.scale).toBeLessThan(box.x1 + 20);
+      expect(y * build.scale).toBeGreaterThan(box.y0 - 3);
+      expect(y * build.scale).toBeLessThan(box.y1 + 6);
+    }
+  });
+
+  it('winds up on the floor in four ways that cannot be taken for each other', () => {
+    const points = ['chain', 'thrust', 'ring', 'knit'].map((id) => {
+      const a = def.attacks.find((each) => each.id === `king.${id}`)!;
+      const b = solve(build, poseOf(onFoot(inAttack(a, Math.floor(a.windup * 0.8)))));
+      return { tip: onWeapon(b.weapon, weaponArt.kingSword.tip, 0), head: b.head, hand: b.farArm.end };
+    });
+    points.forEach((a, i) => points.slice(i + 1).forEach((b) => expect(distance(a.tip, b.tip) + distance(a.head, b.head) + distance(a.hand, b.hand)).toBeGreaterThan(18)));
+  });
+});
+
 describe('what the picture remembers', () => {
   const nowhere = { fillStyle: '', fillRect() {} } as unknown as CanvasRenderingContext2D;
   const frameOf = (w: TestWorld): RoadFrame => ({ ctx: nowhere, state: w.state, events: [], marks: new Map(), camera: { x: 0, shakeX: 0, shakeY: 0 }, time: 0, options: defaultOptions(), label: () => '' });

@@ -17,7 +17,7 @@ export const piles: System = (world, events) => {
     if (event.type !== 'died' || !fighters.get(event.def).leavesPile) continue;
     const f = state.fighters.find((other) => other.id === event.who)!;
     const rises = !f.hasRisen && !event.forGood && (difficulty.pilesRise || knitsHere(world));
-    begin(f, { kind: 'pile', step: 0, rises, length: rises ? PILES.knits : PILES.lies });
+    begin(f, { kind: 'pile', step: 0, rises, ...(event.stays ? { stays: true } : {}), length: rises ? PILES.knits : PILES.lies });
     emit({ type: 'becamePile', who: f.id, rises, at: at(f) });
   }
 
@@ -55,9 +55,23 @@ export function dustPiles({ state, emit }: World, from: { x: number; z: number }
   return reached.length;
 }
 
-/** For a boss: every pile on the road stands up now, however it fell, and on any difficulty. Gives back how many. */
+/** Whether a boss can call it up: its bones have fallen, and no gift keeps them down. */
+export const canBeCalled = (f: Fighter): boolean => isPile(f) && !f.action.stays && f.action.step >= PILES.settles;
+
+/** For a boss: as many piles as this, the nearest to him, come together, and one of them stands up. False if there were none. */
+export function knitPiles(world: World, by: Fighter, most: number): boolean {
+  const { state, emit } = world;
+  const [first, ...rest] = state.fighters.filter(canBeCalled).sort((a, b) => Math.abs(a.x - by.x) - Math.abs(b.x - by.x)).slice(0, most);
+  if (!first) return false;
+  state.fighters = state.fighters.filter((f) => !rest.includes(f));
+  for (const f of rest) emit({ type: 'pileDestroyed', who: f.id, dust: true, at: at(f) });
+  raise(world, first as Pile);
+  return true;
+}
+
+/** For a boss: every pile on the road stands up now, however it fell, and on any difficulty. Only what a gift keeps down stays there. Gives back how many. */
 export function raiseAllPiles(world: World): number {
-  const lying = world.state.fighters.filter(isPile);
+  const lying = world.state.fighters.filter(isPile).filter((f) => !f.action.stays);
   for (const f of lying) raise(world, f);
   return lying.length;
 }

@@ -47,13 +47,15 @@ export const NOTHING_PRESSED: Readonly<MenuInput> = Object.freeze({
   up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0,
 });
 
-export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'gift', 'results'] as const;
+export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'gift', 'ending', 'results'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** Things that happen in the menus, for the audio. They travel on the same bus as the sim's events. */
 export type UiEvent = { type: 'phaseChanged'; from: Phase; to: Phase } | { type: 'menuMoved' } | { type: 'menuChosen' } | { type: 'menuBack' }
   /** A player has given a boss's gift to a weapon. */
   | { type: 'giftGiven'; player: number; weapon: string; gift: string }
+  /** At the very end, on the shore. */
+  | { type: 'lastBeaconLit' }
   /** The road begins again, harder. */
   | { type: 'wheelTurned'; revolution: number };
 

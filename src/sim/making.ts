@@ -1,11 +1,13 @@
 import type { MakeDef } from '../data/types';
 import { attackOf } from './attack-clock';
+import { arrive } from './arrive';
 import { fighterOf, isAlive } from './fighter';
 import { throwMissile } from './missiles';
 import { layPatch } from './patches';
-import type { Fighter, World } from './types';
+import { knitPiles } from './systems/piles';
+import type { Fighter, Side, World } from './types';
 
-/** Throws and lays whatever a fighter's attack `makes` at the step it has come to. */
+/** Throws, lays and calls whatever a fighter's attack `makes` at the step it has come to. */
 export function make(world: World, f: Fighter): void {
   const { action } = f;
   if (action.kind !== 'attack') return;
@@ -18,6 +20,14 @@ export function make(world: World, f: Fighter): void {
 }
 
 function makeOne(world: World, f: Fighter, what: MakeDef): void {
+  if ('knits' in what) return void knitPiles(world, f, what.knits);
+  if ('calls' in what) {
+    const { scroll, encounter } = world.state.stage;
+    const come = arrive(world, { fighter: what.calls, from: what.from, x: f.x + f.facing * what.x - scroll, z: what.z ?? f.z });
+    // However many he calls, their Sparks are paid once: or he would be the richest man on the road.
+    come.spawn = `${encounter?.id ?? ''}:${f.def}:${what.calls}`;
+    return;
+  }
   const { x, z = 0, aims } = what;
   const target = aims ? (fighterOf(world.state, f.target) ?? nearestFoe(world, f)) : undefined;
   if ('missile' in what) {
@@ -25,7 +35,7 @@ function makeOne(world: World, f: Fighter, what: MakeDef): void {
     return void throwMissile(world, what.missile, { from, dir: f.facing, to: target, by: f });
   }
   const from = target ?? f;
-  layPatch(world, what.patch, { x: from.x + f.facing * x, z: from.z + z, dir: f.facing, by: f });
+  layPatch(world, what.patch, { x: from.x + f.facing * x, z: from.z + z, dir: (what.back ? -f.facing : f.facing) as Side, by: f });
 }
 
 const nearestFoe = ({ state }: World, f: Fighter): Fighter | undefined =>

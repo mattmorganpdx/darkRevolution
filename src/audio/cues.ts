@@ -1,6 +1,7 @@
 // What each thing that happens sounds like.
 import { fighters } from '../data/fighters';
 import { attacks } from '../data/attacks';
+import { KING, THRONE } from '../data/fighters/marrow-king';
 import { patches } from '../data/patches';
 import { matterOf, sizeOf } from '../data/blows';
 import { COMBO } from '../data/tuning';
@@ -47,20 +48,34 @@ const crash = (luck: () => number, large: number): Note[] => [
     return [{ voice: 'triangle', at, length: 0.07, level: 0.26, hz, to: hz * 0.7 }, { voice: 'noise', at, length: 0.04, level: 0.24, filter: { type: 'bandpass', hz: hz * 3, q: 3 } }];
   }).flat(),
 ];
+/** A chain run out, or shaken: short links of iron, one after another. */
+const rattle = (luck: () => number, count: number, over: number, level: number, at = 0): Note[] =>
+  Array.from({ length: count }, (_, i) => ring(520 * about(luck, 0.22), 0.1, level * (0.7 + luck() * 0.3), at + (over * i) / count, 0.3)).flat();
+/** One that gives: a crack, the note of it, and the links coming down. */
+const snap = (luck: () => number): Note[] => [
+  { voice: 'noise', at: 0, length: 0.05, level: 0.75, filter: { type: 'highpass', hz: 2600 } },
+  { voice: 'triangle', at: 0, length: 0.5, level: 0.42, hz: 196, to: 82, wet: 0.4 },
+  ...ring(392 * about(luck), 1.1, 0.24, 0.01, 0.5),
+  ...rattle(luck, 7, 0.5, 0.09, 0.16),
+];
+const isIron = (def: string | undefined, part: string | null): boolean => !!def && matterOf(fighters.get(def), part) === 'iron';
+const isPull = (attack: string): boolean => KING.pulls.some((p) => p.attacks.includes(attack));
 /** The pitch each weapon rings at. */
 const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880 };
 
 /** Everything that happens has a line, so that a new event cannot be forgotten. Null is for what is meant to be silent. */
 export const CUES: Cues<GameEvent> = {
   // ---- The fight
-  attackStarted({ who, def, attack, windup }) {
+  attackStarted({ who, def, attack, windup }, { luck }) {
     // Only what can be rolled away from is worth a warning.
     if (fighters.get(def).weapons.length) return null;
-    return warning(sizeOf(attacks.get(attack)), windup / 60, who);
+    const horn = warning(sizeOf(attacks.get(attack)), windup / 60, who);
+    // A rein is heard to run before what it does is seen.
+    return isPull(attack) ? { ...horn, notes: [...horn.notes, ...rattle(luck, 9, windup / 60, 0.1)] } : horn;
   },
-  hit({ whom, kind, fit, hold }, { luck, state }) {
+  hit({ whom, part, kind, fit, hold }, { luck, state }) {
     const target = state?.fighters.find((f) => f.id === whom);
-    const sound = impact({ kind, on: target ? matterOf(fighters.get(target.def)) : 'bone', fit, hold, luck });
+    const sound = impact({ kind, on: target ? matterOf(fighters.get(target.def), part) : 'bone', fit, hold, luck });
     if (target?.team !== 'elves') return sound;
     // The player's own hurt is never taken for a hit of theirs.
     sound.notes.push({ voice: 'square', at: 0.01, length: 0.2, level: 0.2, hz: 310, to: 120, filter: { type: 'lowpass', hz: 1500, to: 500 } });
@@ -69,7 +84,7 @@ export const CUES: Cues<GameEvent> = {
   guarded: (_, { luck }) => clang(luck),
   // Drier than a guard, and nothing gives: this is no use.
   turned: (_, { luck }) => one([...ring(1050 * about(luck), 0.3, 0.26, 0, 0.3), { voice: 'triangle', at: 0, length: 0.07, level: 0.3, hz: 420, to: 300 }], { family: 'clang' }),
-  partBroken: (_, { luck }) => one([...slam(0.8, luck).notes, ...roar(72, 0.9, 0.3)], { family: 'stagger', hush: 0.6 }),
+  partBroken: ({ who, part }, { luck, state }) => isIron(state?.fighters.find((f) => f.id === who)?.def, part) ? one(snap(luck), { family: 'stagger', hush: 0.8 }) : one([...slam(0.8, luck).notes, ...roar(72, 0.9, 0.3)], { family: 'stagger', hush: 0.6 }),
   partCame: () => one([breath(180, 520, 0.7, 0.4), { voice: 'sine', at: 0.1, length: 0.7, level: 0.5, hz: 70, to: 38, attack: 0.2 }, { voice: 'triangle', at: 0.1, length: 0.6, level: 0.2, hz: 150, to: 80, attack: 0.2 }], { family: 'roar' }),
   burned: (_, { luck }) => one([{ voice: 'noise', at: 0, length: 0.12, level: 0.2, filter: { type: 'bandpass', hz: 2600 * about(luck, 0.2), to: 900, q: 1.4 } }], { family: 'burn' }),
   // ---- In the air and on the ground
@@ -98,7 +113,9 @@ export const CUES: Cues<GameEvent> = {
   knockedDown: () => one([breath(700, 260, 0.3, 0.24)], { family: 'swish' }),
   died({ who, def, team, kind }, { luck }) {
     if (team === 'elves') return null;
-    const { boss, leavesPile } = fighters.get(def);
+    const { boss, leavesPile, ends } = fighters.get(def);
+    // The crown comes off, strikes the floor, and rolls.
+    if (ends) return one([...clatter(luck, 12, 0.6, 0.4, { at: 0.66, low: 0.7 }), ...[0.56, 0.82, 1, 1.12].flatMap((at, i) => ring(700 + i * 60, 0.7 - i * 0.1, 0.2 - i * 0.035, at, 0.5)), ...PHRASES.crown.notes], { phrase: true, hush: 8, of: who });
     if (boss) return one([...roar(58, 1.6, 0.42), ...PHRASES.tyrant.notes], { phrase: true, hush: 7, of: who });
     if (!leavesPile) return one([...roar(110, 0.6, 0.25)], { of: who });
     const broken = kind === 'crush';
@@ -149,6 +166,12 @@ export const CUES: Cues<GameEvent> = {
         { voice: 'triangle', at: 0.95, length: 0.2, level: 0.4, hz: 130, to: 52, wet: 0.4 },
       ], { family: 'enter' });
     }
+    // A great heart, and the chains stirring.
+    if (from === 'seat') return one([
+      { voice: 'sine', at: 0, length: 0.3, level: 0.5, hz: 62, to: 40, wet: 0.4 }, { voice: 'sine', at: 0.26, length: 0.34, level: 0.4, hz: 58, to: 36, wet: 0.4 },
+      { voice: 'choir', at: 0.2, length: 1.6, level: 0.14, hz: pitch('D3'), to: pitch('Eb3'), attack: 0.8, held: 0.4, wet: 0.8 },
+      ...rattle(luck, 8, 0.7, 0.08, THRONE.wakes / 60),
+    ], { family: 'enter' });
     // From a wall it is heard on its way down, and from a side by its feet.
     return from === 'wall' ? one([breath(500, 1400, 0.45, 0.2)], { family: 'enter' }) : null;
   },
@@ -186,6 +209,7 @@ export const CUES: Cues<GameEvent> = {
   // The music changes with it.
   phaseChanged: null,
   giftGiven: ({ weapon }) => one([...ring((STEEL[weapon] ?? 700) / 2, 1.4, 0.16, 0, 0.5), ...bell(pitch('D4'), 2, 0.2, 0.08), ...choir(['D4', 'F#4', 'A4'], 0.15, 1.5, 0.1)], { hush: 1.5 }),
+  lastBeaconLit: () => PHRASES.dawn,
   wheelTurned: () => one([...bell(pitch('D3'), 3, 0.28), ...bell(pitch('A3'), 2.6, 0.18, 0.7), ...choir(['D3', 'A3', 'E4'], 0.5, 2.4, 0.1)], { hush: 2.5 }),
 };
 

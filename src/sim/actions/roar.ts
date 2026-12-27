@@ -15,7 +15,7 @@ export const roar: ActionRule<'roar'> = {
     if (step === fighters.get(f.def).roar!.at) {
       f.phase++;
       shout(world, f);
-      raiseAllPiles(world);
+      if (fighters.get(f.def).roar!.raises !== false) raiseAllPiles(world);
       world.emit({ type: 'bossPhase', who: f.id, phase: f.phase, at: at(f) });
     }
     if (step >= length) idle(f);

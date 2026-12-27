@@ -57,5 +57,4 @@ export const standIns: readonly FighterDef[] = [
     rig: 'stand-in-giant',
     epitaph: null,
   }),
-  boss('marrow-king', 'The Marrow King', { epitaph: 'THE CROWN IS BROKEN' }),
 ];

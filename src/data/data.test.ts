@@ -20,7 +20,7 @@ describe('every attack', () => {
     expect(a.spans.length + makes.length).toBeGreaterThan(0);
     expect(a.windup).toBe(Math.min(...a.spans.map((s) => s.from), ...makes.map((m) => m.at)));
     expect(makes.map((m) => m.at)).toEqual(makes.map((m) => m.at).toSorted((x, y) => x - y));
-    for (const m of makes) expect(m.at < a.steps && ('missile' in m ? missiles.has(m.missile) : patches.has(m.patch))).toBe(true);
+    for (const m of makes) expect(m.at < a.steps && ('missile' in m ? missiles.has(m.missile) : 'patch' in m ? patches.has(m.patch) : 'calls' in m ? fighters.has(m.calls) : m.knits > 0)).toBe(true);
     for (const { from, to, box } of a.spans) {
       expect(from).toBeLessThan(to);
       expect(to).toBeLessThanOrEqual(a.steps);

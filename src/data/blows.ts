@@ -1,10 +1,11 @@
 // How large an attack is and what it lands on, for the picture and the sound of it. No rule of the fight reads this.
-import type { AttackDef, FighterDef } from './types';
+import type { AttackDef, FighterDef, Matter } from './types';
 
-/** What a thing is made of. */
-export type Matter = 'bone' | 'flesh' | 'wood';
+export type { Matter };
 
-export const matterOf = (def: Pick<FighterDef, 'id' | 'leavesPile'>): Matter => (def.leavesPile ? 'bone' : def.id === 'dummy' ? 'wood' : 'flesh');
+/** What a fighter is made of, or one of its parts. */
+export const matterOf = (def: Pick<FighterDef, 'id' | 'leavesPile' | 'bones' | 'parts'>, part: string | null = null): Matter =>
+  def.parts?.find((p) => p.id === part)?.matter ?? (def.leavesPile || def.bones ? 'bone' : def.id === 'dummy' ? 'wood' : 'flesh');
 
 /** An attack with this much harm, and one this long in coming, are each as large as they get. */
 const LARGEST = { harm: 34, windup: 62 };

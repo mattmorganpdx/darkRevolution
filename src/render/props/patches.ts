@@ -7,6 +7,7 @@ import { livesNow, sizeNow } from '../../sim';
 import type { Patch } from '../../sim/types';
 import { ring } from '../fx/shapes';
 import { drawFlame, glow } from '../light';
+import { fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
 import { NEAR_Y, project } from '../view';
 import type { Standing } from '.';
@@ -129,7 +130,104 @@ const wall: PatchLook = {
   },
 };
 
-const looks: Record<string, PatchLook> = { flames, pillar, shock, wall };
+/** The wall behind breathes, and the floor in front of it burns blue as far as the near edge. Before that it is marked, and the wall glows. */
+const hall: PatchLook = {
+  ground: wall.ground,
+  flames({ frame, p, size, live, t }) {
+    if (size.is !== 'strip') return [];
+    const { ctx, camera } = frame;
+    const back = ROAD.depth + 0.8;
+    const mouths = Math.max(2, Math.round(size.width / 60));
+    const high = live ? 74 * Math.min(1, t * 9 + 0.35, (1 - t) * 6) : 4 + 14 * t;
+    const jets = Array.from({ length: mouths }, (_, i): Standing => {
+      const at = p.x + size.width * ((i + 0.5) / mouths - 0.5);
+      return { z: back, draw() {
+        const { x, y } = project(camera, at, 0, ROAD.depth);
+        glow(ctx, x, y - high * 0.5, live ? 54 : 20 + 26 * t, '#4fa0ff', live ? 0.6 : 0.2 + 0.5 * t);
+        flameAt(frame, at, ROAD.depth, high, i * 23, 'blue');
+      } };
+    });
+    if (!live) return jets;
+    const left = Math.min(1, (1 - t) * 6, t * 10 + 0.3);
+    const across = Math.round(size.width / 26);
+    // Every other one stands back a little, so that they are no fence.
+    const fires = Array.from({ length: across * 3 }, (_, i): Standing => {
+      const [col, row] = [i % across, Math.floor(i / across)];
+      const z = 8 + row * 20 + (col % 2) * 9;
+      return { z, draw: () => flameAt(frame, p.x + size.width * ((col + 0.5) / across - 0.5), z, (17 + ((i * 7) % 11)) * left, i * 13, 'blue') };
+    });
+    return [...jets, ...fires];
+  },
+};
+
+/** Bars in the floor with fire under them. */
+const grate: PatchLook = {
+  ground({ frame: { ctx, time }, size, live, t, x, y }) {
+    if (size.is !== 'strip') return;
+    const [left, wide] = [Math.round(x - size.width / 2), Math.round(size.width)];
+    const [top, high] = [Math.round(y - ROAD.depth / 2), ROAD.depth];
+    const heat = live ? 1 : t;
+    ctx.fillStyle = `rgba(232, 96, 44, ${(0.15 + 0.45 * heat).toFixed(2)})`;
+    ctx.fillRect(left, top, wide, high);
+    if (heat > 0.5) glow(ctx, x, y, size.width * 0.75, '#ff8a3c', (0.4 + 0.1 * Math.sin(time / 9)) * heat, 0.7);
+    ctx.fillStyle = '#120a0c';
+    for (let at = left; at < left + wide; at += 9) ctx.fillRect(at, top, 4, high);
+    for (let row = top; row < top + high; row += 16) ctx.fillRect(left, row, wide, 2);
+  },
+  flames({ frame, p, size, live, t }) {
+    if (!live || size.is !== 'strip') return [];
+    const left = Math.min(1, (1 - t) * 400, t * 400 + 0.3);
+    const across = Math.round(size.width / 18);
+    return Array.from({ length: across * 3 }, (_, i): Standing => {
+      const [col, row] = [i % across, Math.floor(i / across)];
+      const z = 6 + row * 20 + (col % 2) * 10;
+      return { z, draw: () => flameAt(frame, p.x + size.width * ((col + 0.5) / across - 0.5), z, (11 + ((i * 7) % 9)) * left, i * 17, 'ember') };
+    });
+  },
+};
+
+/** The floor is going to drop, and which way: arrows on it that run where everybody will slide. The picture leans with it (`../fx/tilt.ts`). */
+const tilt: PatchLook = {
+  ground({ frame: { ctx, camera, time }, p, live, t }) {
+    const strength = live ? Math.min(1, (1 - t) * 6) * 0.8 : 0.25 + 0.6 * t;
+    ctx.globalAlpha = strength;
+    ctx.fillStyle = '#ffb040';
+    const runs = ((live ? time * 1.6 : time * 0.7) % 60) * p.dir;
+    for (const [row, z] of [14, 32, 50].entries()) {
+      const { y } = project(camera, 0, 0, z);
+      for (let at = -60 + ((row * 30) % 60); at < VIEW.width + 60; at += 60) {
+        const tip = Math.round(at + runs);
+        for (let i = 0; i < 7; i++) for (const side of [-1, 1]) ctx.fillRect(tip - p.dir * i * 2, y + side * i, 5, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
+/** Bones that shoot up out of the floor and go down again, in a ring that runs outwards. */
+const bones: PatchLook = {
+  ground: (seen) => shock.ground(seen),
+  flames({ frame, p, size, live, t }) {
+    if (!live) return [];
+    const { ctx, camera } = frame;
+    const r = radiusOf(size) - 4;
+    const many = Math.min(40, 14 + Math.round(r / 5));
+    return Array.from({ length: many }, (_, i) => (i / many) * Math.PI * 2 + 0.1).flatMap((a, i): Standing[] => {
+      const [at, z] = [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
+      if (z < 0 || z > ROAD.depth) return [];
+      return [{ z, draw() {
+        const { x, y } = project(camera, at, 0, z);
+        const up = Math.round((16 + ((i * 7) % 12)) * Math.min(1, (1 - t) * 5));
+        const leans = Math.round(Math.cos(a) * 5);
+        fillPolygon(ctx, [[x - 5, y + 1], [x + leans, y - up - 2], [x + 5, y + 1]], '#0d0b11');
+        fillPolygon(ctx, [[x - 3, y], [x + leans, y - up], [x + 3, y]], '#b9ad9c');
+        fillPolygon(ctx, [[x, y], [x + leans, y - up], [x + 3, y]], '#6f665f');
+      } }];
+    });
+  },
+};
+
+const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

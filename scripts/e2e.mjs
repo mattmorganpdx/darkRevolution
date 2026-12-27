@@ -223,11 +223,50 @@ const runs = {
       const before = JSON.stringify(await saved());
       await visit(`seed=5&start&stage=${id}&difficulty=squire`);
       const last = await drive(game, { many: 1, seed: 5 });
-      assert.ok(['gift', 'results'].includes(last.phase));
+      assert.ok(['gift', 'ending', 'results'].includes(last.phase));
       assert.equal(last.state.stage.id, id);
       assert.deepEqual(JSON.parse(before).data.journey, (await saved()).data.journey);
       pass(`${id}, by its address, from its start to its end`);
     }
+    await finish(game);
+  },
+
+  /** The last boss from his Beacon, by keyboard: his reins, the floor, his fall; then the ending, and the results. */
+  async king(open) {
+    const seed = 3;
+    const game = await open(`seed=${seed}&start&stage=throne&difficulty=squire`, undefined, { fast: true });
+    const { page } = game;
+    const { clock, keyboard } = page;
+    const press = async (key) => {
+      await keyboard.press(key, { delay: 0 });
+      await clock.runFor(120);
+    };
+    const seen = { cut: new Set(), phase: 1, seated: false };
+    const last = await drive(game, {
+      many: 1, seed,
+      async each(state) {
+        const king = state.fighters.find((f) => f.def === 'marrow-king');
+        if (!king) return;
+        seen.seated ||= king.y > 60 && king.warded;
+        seen.phase = Math.max(seen.phase, king.phase);
+        if (king.action.kind !== 'enter') for (const p of king.parts) if (!p.there && p.id !== 'old-rein') seen.cut.add(p.id);
+      },
+    });
+    assert.ok(seen.seated);
+    assert.equal(seen.cut.size, 3);
+    assert.equal(seen.phase, 3);
+    pass('three reins are cut, the King comes down, the heart burns, and he falls');
+    assert.equal(last.phase, 'ending');
+    await clock.runFor(4000);
+    await keyboard.down('KeyF');
+    await clock.runFor(200);
+    await keyboard.up('KeyF');
+    await clock.runFor(7000);
+    assert.equal((await game.look()).phase, 'ending');
+    await page.screenshot({ path: 'shots/whole/ending.png' });
+    await press('Enter');
+    assert.equal((await game.look()).phase, 'results');
+    pass('the last Beacon is lit, and the ending gives way to the results');
     await finish(game);
   },
 
@@ -448,7 +487,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || name === 'journey');
+  const long = wanted.filter(([name]) => name.startsWith('whole') || name === 'journey' || name === 'king');
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

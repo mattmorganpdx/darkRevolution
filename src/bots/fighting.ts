@@ -2,11 +2,12 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
+import { patches } from '../data/patches';
 import { weapons } from '../data/weapons';
 import { attackOf, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { Fighter, SimState } from '../sim/types';
-import { reachesIn, wayOut } from './dangers';
+import { reachesIn, staysOut, wayOut } from './dangers';
 import { aimAt, canHurt, errand, foesOf } from './errands';
 import type { Bot } from './types';
 
@@ -42,6 +43,21 @@ export function blowIn(foe: Fighter, me: Fighter): number | null {
     if (!overlap(placeBox(foe, { ...box, x1: box.x1 + Math.max(0, ahead) + 6, z: box.z + 3 }), hurtBox(me))) continue;
     const { step, windup } = foe.action as Extract<Fighter['action'], { kind: 'attack' }>;
     return Math.max(0, windup + (from - now.def.windup) - step);
+  }
+  return ringIn(foe, me);
+}
+
+/** The same for a ring that is about to go out from somebody: until it is as large as he is far. Once it is on the road, `reachesIn` sees it. */
+function ringIn(foe: Fighter, me: Fighter): number | null {
+  const now = attackOf(foe)!;
+  const { step, windup } = foe.action as Extract<Fighter['action'], { kind: 'attack' }>;
+  for (const make of now.def.makes ?? []) {
+    if (!('patch' in make) || make.aims || now.at >= make.at) continue;
+    const { shape, grows = 0, lives, warns } = patches.get(make.patch);
+    if (shape.is !== 'ring') continue;
+    const far = Math.hypot(foe.x + foe.facing * make.x - me.x, foe.z + (make.z ?? 0) - me.z) - fighters.get(me.def).size.width / 2;
+    if (far > shape.radius + grows * lives) continue;
+    return Math.max(0, windup + (make.at - now.def.windup) - step + warns + (grows ? Math.max(0, (far - shape.radius) / grows) : 0));
   }
   return null;
 }
@@ -81,7 +97,7 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
     const coming = reachesIn(state, me, LATE);
     if (coming && soonest > LATE) return { ...press('roll'), moveX: coming.from };
     const out = wayOut(state, me);
-    if (out) return { ...NO_INPUT, ...out };
+    if (out) return { ...NO_INPUT, ...out, roll: !!out.roll && !slot.last.roll };
   }
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
   if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
@@ -101,7 +117,10 @@ export const fighting = ({ rolls, heavies, swaps, juggles, only, misses = 0 }: H
   // Nothing to be done but to stay out of its way.
   if (!hurtable.length) return out;
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
-  if (Math.abs(dx) > reach || Math.abs(dz) > 6) return { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : 0, moveZ };
+  if (Math.abs(dx) > reach || Math.abs(dz) > 6) {
+    const walk = { ...out, moveX: Math.abs(dx) > reach - 6 ? towards : (0 as Axis), moveZ };
+    return rolls ? staysOut(state, me, walk) : walk;
+  }
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none for a slow weapon.
   const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
   if (rolls && !impatient && !hasTime(soonest, me)) return out;

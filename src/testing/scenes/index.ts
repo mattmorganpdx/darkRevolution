@@ -4,10 +4,11 @@ import { cinder } from './cinder';
 import { gallery } from './gallery';
 import { ground } from './ground';
 import { grusk } from './grusk';
+import { king } from './king';
 import { menus } from './menus';
 import { overlays } from './overlays';
 import { road } from './road';
 import { strips } from './strips';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...ground]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...king, ...ground]);

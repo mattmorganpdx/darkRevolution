@@ -4,6 +4,7 @@ import { stages } from '../data/stages';
 import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 import { aimAt, errand, foesOf } from './errands';
+import { burnsUnder, wayOut } from './dangers';
 import { blowIn } from './fighting';
 import type { BotEntry } from './types';
 
@@ -25,6 +26,8 @@ const CHILD = {
   beat: { from: 9, to: 20 },
   /** The share of attacks seen coming at all, and how long before the blow the roll comes: often too soon or too late. */
   sees: 0.35, rolls: { from: -4, to: 18 },
+  /** The share of burning ground, or ground about to burn, that a child walks out of, and how long it takes to see it. */
+  flees: 0.7, slow: { from: 10, to: 50 },
   /** Looks at the meter, and at the flasks, every so often, and then sometimes does something about it. */
   looks: 120, power: 0.5, flask: 0.3,
   /** Things to break that are this near are broken first. */
@@ -55,6 +58,11 @@ export const child: BotEntry = {
       const soon = blowIn(foe, me);
       const at = CHILD.rolls.from + luck(3 + foe.id, began) * (CHILD.rolls.to - CHILD.rolls.from);
       if (soon !== null && soon <= at) return { ...NO_INPUT, roll: press, moveX: luck(4, began) < 0.5 ? -1 : 1 };
+    }
+    const ground = burnsUnder(state, me);
+    if (ground && luck(8, ground.id) < CHILD.flees && ground.step > CHILD.slow.from + luck(9, ground.id) * (CHILD.slow.to - CHILD.slow.from)) {
+      const out = wayOut(state, me);
+      if (out) return { ...NO_INPUT, moveX: out.moveX, moveZ: out.moveZ };
     }
     const look = Math.floor(now / CHILD.looks);
     const slot = state.players[player];

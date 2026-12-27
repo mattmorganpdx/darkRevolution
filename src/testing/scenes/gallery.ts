@@ -17,7 +17,7 @@ import { outline } from '../../render/pixels';
 import { rigs } from '../../render/rig';
 import { drawFigure } from '../../render/rig/figure';
 import { createPlate } from '../../render/rig/plate';
-import { knife, longsword, spear, sword, tollAxe, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
+import { kingSword, knife, longsword, spear, sword, tollAxe, twinhead, paintWeapon, type WeaponArt } from '../../render/rig/weapons';
 import type { Ctx } from '../../render/types';
 import { hurtBox, strikeBoxes, type WorldBox } from '../../sim';
 import { makeWorld } from '../../sim/test-kit';
@@ -45,7 +45,7 @@ interface Shown {
 
 function fighterOf({ def, weapon, action, facing = 1, vx = 0, risen = false, up = 0 }: Shown): Fighter {
   const f = makeWorld().put(def, { mind: null });
-  return Object.assign(f, { x: 0, y: up, z: 0, id: 3, facing, vx, action, hasRisen: risen, weapon: weapon ?? fighters.get(def).weapons[0] ?? null });
+  return Object.assign(f, { x: 0, y: up, z: 0, id: 3, warded: false, facing, vx, action, hasRisen: risen, weapon: weapon ?? fighters.get(def).weapons[0] ?? null });
 }
 
 function draw(ctx: Ctx, shown: Shown, x: number, y: number, { zoom = 1, time = 0, flat, boxes = false }: { zoom?: number; time?: number; flat?: string; boxes?: boolean } = {}): void {
@@ -223,6 +223,33 @@ const gruskClose = page('grusk-close', (ctx) => {
   draw(ctx, { ...GRUSK, action: { kind: 'stagger', step: 70, length: 190 } }, 320, 250, { zoom: 2 });
 });
 
+const KINGS = ['king.chain', 'king.thrust', 'king.ring', 'king.knit'];
+const KING: Shown = { def: 'marrow-king', action: idle, facing: -1 };
+const kingPage = page('king', (ctx) => {
+  ground(ctx, [246]);
+  draw(ctx, { def: 'elf', weapon: 'sword', action: idle }, 40, 246);
+  draw(ctx, { def: 'blade', action: idle }, 86, 246);
+  draw(ctx, KING, 160, 246);
+  draw(ctx, KING, 350, 246, { zoom: 2 });
+  plate.begin(1, 4);
+  paintWeapon(plate, kingSword, { at: [0, 0], turn: 0, long: 1, wide: 1 });
+  plate.print(ctx, 60, 50);
+});
+/** Each wind-up at its fullest as a black shape beside the others he could be taken for, and his other poses. */
+const kingOutlines = page('king-outlines', (ctx) => {
+  ground(ctx, [], '#b98a74');
+  const flat = { flat: '#000000' };
+  KINGS.forEach((id, i) => {
+    draw(ctx, { ...KING, action: attackAt(id, Math.floor(attacks.get(id).windup * 0.85)) }, 62 + i * 122, 126, flat);
+    label(ctx, id.slice(5), 62 + i * 122, 130, PALETTE.soot);
+  });
+  draw(ctx, { def: 'blade', action: idle, facing: -1 }, 24, 256, flat);
+  draw(ctx, KING, 90, 256, flat);
+  draw(ctx, { ...KING, action: { kind: 'stagger', step: 70, length: 170 } }, 200, 256, flat);
+  draw(ctx, { ...KING, action: { kind: 'roar', step: 54, length: 96 } }, 310, 256, flat);
+  draw(ctx, { ...GRUSK, action: idle }, 420, 256, flat);
+});
+
 const plate = createPlate();
 const WEAPONS: Array<[WeaponArt, string, number, number]> = [
   [sword, 'Sword', 44, 40],
@@ -260,17 +287,17 @@ const impact = (weapon: string) =>
     });
   });
 
-/** Moments of one of Grusk's attacks. */
-const filmGrusk = (id: string) =>
+/** Moments of one of a boss's attacks. */
+const filmBoss = (def: string, id: string) =>
   page(`film-${id}`, (ctx) => {
     const a = attacks.get(id);
-    const { from } = a.spans[0];
-    const end = a.spans.at(-1)!.to;
-    const steps = [0.3, 0.62, 0.95].map((t) => a.windup * t).concat(a.spans.at(-1)!.from !== from ? [from, a.spans[1].from - 6, a.spans[1].from] : [from, from + (end - from) * 0.4, end], [end + (a.steps - end) * 0.3, end + (a.steps - end) * 0.7]);
+    const from = a.spans[0]?.from ?? a.windup;
+    const end = a.spans.at(-1)?.to ?? a.windup + 6;
+    const steps = [0.3, 0.62, 0.95].map((t) => a.windup * t).concat(a.spans.length > 1 && a.spans.at(-1)!.from !== from ? [from, a.spans[1].from - 6, a.spans[1].from] : [from, from + (end - from) * 0.4, end], [end + (a.steps - end) * 0.3, end + (a.steps - end) * 0.7]);
     ground(ctx, [120, 246]);
     steps.map(Math.floor).forEach((step, i) => {
       const [x, y] = [56 + (i % 4) * 118, i < 4 ? 120 : 246];
-      draw(ctx, { ...GRUSK, facing: 1, action: attackAt(id, step) }, x, y, { boxes: true });
+      draw(ctx, { def, facing: 1, action: attackAt(id, step) }, x, y, { boxes: true });
       label(ctx, `${step}`, x, y + 4);
     });
     drawText(ctx, id.toUpperCase(), 4, 4, { colour: PALETTE.mist });
@@ -379,4 +406,4 @@ const crowd: Scene = {
   },
 };
 
-export const gallery: Scene[] = [playable(), figures, outlines, large, giant, gruskOutlines, gruskClose, ...fighters.get('grusk').attacks.map((a) => filmGrusk(a.id)), ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];
+export const gallery: Scene[] = [playable(), figures, outlines, large, giant, gruskOutlines, gruskClose, ...fighters.get('grusk').attacks.map((a) => filmBoss('grusk', a.id)), kingPage, kingOutlines, ...KINGS.map((id) => filmBoss('marrow-king', id)), ...weapons.all.map((w) => impact(w.id)), ...films, bones, ...moves, landing, crowd];

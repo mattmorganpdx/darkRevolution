@@ -93,6 +93,67 @@ const boss: Track = {
   },
 };
 
+// ---- The Marrow King. A heart, chains, and a march for somebody who has been dead for a long time. On his seat it is slow;
+// on the floor it walks; when the heart burns, the heart is what drives it.
+
+const KING_TUNE = bars('D3:2 Bb2:1 A2:1 | Eb3:3 D3:1 | F3:1.5 Eb3:0.5 Bb2:2 | A2:4 | D3:1 F3:1 Ab3:2 | G3:1.5 F3:0.5 Eb3:2 | F3:1 Eb3:1 C3:1 Bb2:1 | A2:4');
+const KING_ROOTS = ['D2', 'Eb2', 'Bb1', 'A1', 'D2', 'Eb2', 'C2', 'A1'];
+
+const marrowKing: Track = {
+  id: 'marrow-king',
+  write(bar, step, luck) {
+    const beat = 60 / ([84, 126, 156][Math.min(3, step) - 1]);
+    const half = beat / 2;
+    const notes: Note[] = [];
+    // The heart: two beats close together, and a gap.
+    const beats = step === 1 ? [0, 2] : step === 2 ? [0, 1, 2, 3] : [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+    for (const at of beats) {
+      notes.push(...skin(at * beat, 0.5, 58));
+      if (step < 3) notes.push(...skin(at * beat + Math.min(0.24, half), 0.3, 52));
+    }
+    // Chains, drawn over a wheel.
+    for (const at of step === 1 ? [1, 3] : [0.5, 1.5, 2.5, 3.5]) {
+      const hz = 1500 + luck() * 500;
+      notes.push({ voice: 'triangle', at: at * beat, length: 0.09, level: 0.09, hz, to: hz * 0.8, wet: 0.4 }, { voice: 'noise', at: at * beat, length: 0.05, level: 0.09, filter: { type: 'bandpass', hz: 4200, q: 3 }, wet: 0.3 });
+    }
+    const root = pitch(KING_ROOTS[bar % 8]);
+    if (step === 1) notes.push({ voice: 'horn', at: 0, length: beat * 4.2, level: 0.22, hz: root * 2, attack: beat, held: beat, filter: { type: 'lowpass', hz: 500 }, wet: 0.4 });
+    else [1, 1, 1.5, 1, 1.0595, 1, 1.5, 1.4142].forEach((times, i) =>
+      notes.push({ voice: 'sawtooth', at: i * half, length: half * 0.85, level: i % 4 ? 0.14 : 0.2, hz: root * times, filter: { type: 'lowpass', hz: step > 2 ? 1300 : 850, to: 280 }, wet: 0.12 }));
+    // Voices that hold two notes a half step apart: what the dead have instead of a chord.
+    if (bar % 2 === 0) for (const times of step > 2 ? [4, 4.238, 6] : [4, 4.238]) notes.push({ voice: 'choir', at: 0, length: beat * 7.4, level: 0.07, hz: root * times, attack: beat, held: beat * 3, wet: 0.7 });
+    if (step > 1 || bar % 16 >= 4) for (const n of barOf(KING_TUNE, bar)) {
+      const horn = { voice: 'horn' as const, at: n.at * beat, length: n.beats * beat + 0.08, attack: 0.05, held: 0.14, wet: 0.4 };
+      notes.push({ ...horn, level: step === 1 ? 0.18 : 0.26, hz: n.hz });
+      if (step > 1) notes.push({ ...horn, level: 0.15, hz: n.hz * (step > 2 ? 2 : 0.5) });
+    }
+    if (step > 1 && bar % 8 === 7) for (let i = 0; i < 6; i++) notes.push(...skin(beat * 2 + i * (beat / 3), 0.22 + i * 0.05, 140 - i * 14));
+    return { notes: notes.map((n) => ({ ...n, level: n.level * 0.8 })), seconds: beat * 4 };
+  },
+};
+
+// ---- The shore, afterwards. The tune of the Cinder Road with every note of it turned to the light.
+
+const SHORE_TUNE = bars('D3:2 F#3:1 E3:1 | A3:3 F#3:1 | E3:1.5 D3:0.5 A3:2 | -:4 | B3:2 A3:1 F#3:1 | D4:3 A3:1 | G3:1.5 F#3:0.5 E3:2 | D3:4');
+const SHORE_CHORDS = ['D3 A3 F#3', 'D3 A3 E4', 'G2 D3 B3', 'A2 E3 A3', 'G2 D3 B3', 'D3 A3 F#4', 'A2 E3 C#4', 'D3 A3 D4'];
+const shore: Track = {
+  id: 'shore',
+  write(bar) {
+    const beat = 0.86;
+    const long = beat * 4;
+    const chord = SHORE_CHORDS[bar % 8].split(' ').map(pitch);
+    const notes: Note[] = [
+      // The sea.
+      { voice: 'noise', at: 0, length: long * 1.1, level: 0.06, attack: long * 0.45, filter: { type: 'bandpass', hz: 380, to: 900, q: 0.8 }, wet: 0.5 },
+      ...chord.flatMap((hz, i) => pluck(hz, i * beat, 0.15)),
+      ...pluck(chord[1] * 2, 3 * beat, 0.08),
+      ...(bar % 2 === 0 ? chord.map((hz): Note => ({ voice: 'choir', at: 0, length: long * 1.9, level: 0.06, hz, attack: 1.4, held: 2, wet: 0.8 })) : []),
+      ...barOf(SHORE_TUNE, bar).map((n): Note => ({ voice: 'horn', at: n.at * beat, length: n.beats * beat + 0.3, level: 0.16, hz: n.hz, attack: 0.14, held: 0.4, wet: 0.7 })),
+    ];
+    return { notes, seconds: long };
+  },
+};
+
 // ---- The menus. Embers after a fire.
 
 const MENU_CHORDS = ['D3 A3 E4', 'C3 G3 D4', 'Bb2 F3 C4', 'A2 E3 A3'];
@@ -126,7 +187,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, boss, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));
@@ -139,12 +200,13 @@ export interface Wanted {
 
 /** What ought to be playing. `bossFell` is whether the boss of this encounter has fallen. */
 export function wantedMusic(phase: Phase, state: SimState | null, bossFell: boolean): Wanted {
+  if (phase === 'ending') return { track: TRACKS.shore, level: 1 };
   if (!state || phase === 'results' || phase === 'gift') return { track: TRACKS.menu, level: 1 };
   if (phase === 'fallen') return { track: null, level: 1 };
   const stage = stages.get(state.stage.id);
   const level = phase === 'stage' ? 1 : 0.35;
   const here = stage.encounters.find((e) => e.id === state.stage.encounter?.id);
-  if (here?.boss && !bossFell) return { track: trackOf(here.music ?? 'boss', boss), level };
+  if (here?.boss && !bossFell) return { track: trackOf(here.music ?? (TRACKS[here.boss] ? here.boss : 'boss'), boss), level };
   // Quiet once the boss has fallen: the last word has been said.
   const over = stage.encounters.some((e) => e.boss && state.stage.cleared.includes(e.id));
   if (bossFell || over) return { track: null, level };
