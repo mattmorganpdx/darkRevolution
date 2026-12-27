@@ -38,6 +38,19 @@ describe('an Emberling', () => {
     expect(Math.min(from['emberling.bite'].length, from['emberling.spit'].length)).toBeGreaterThan(6);
   });
 
+  it('does not back away for ever from somebody who keeps at its heels', () => {
+    const w = standing();
+    const foe = w.put('emberling', { ahead: 60, beside: 16, memory: { wish: 1 } });
+    // As close as before, whatever it does.
+    for (let i = 0; i < 1200 && !w.count('attackStarted'); i++) {
+      w.run(1);
+      if (!foe.turn.mine) foe.memory.wish = 1;
+      // Now on one side of it and now on the other, so that it never comes to the edge of the screen.
+      w.elf().x = foe.x + (i % 80 < 40 ? -1 : 1) * 32;
+    }
+    expect(w.all('attackStarted')[0]?.attack).toBe('emberling.bite');
+  });
+
   it('spits where the elf stood: whoever walks on is not hit, and the road burns there for a while', () => {
     const w = standing();
     const { x } = w.elf();

@@ -19,7 +19,7 @@ export const SKARN = {
 const his = { stamina: 0, through: true, hold: 0 } as const;
 /** An attack that only calls something down. The harm is what its warning is as large as. */
 const calls = (id: string, steps: number, makes: MakeDef[], pose = 'skarn.calls'): AttackDef => ({
-  ...his, id, steps, windup: makes[0].at, spans: [], moves: [], makes, harm: 35, kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: true, cancelFrom: steps, pose,
+  ...his, id, steps, windup: makes[0].at, spans: [], moves: [], makes, harm: 38, kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: true, cancelFrom: steps, pose,
 });
 
 const stampOf = (foot: string, id: string): AttackDef => ({

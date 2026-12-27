@@ -160,7 +160,7 @@ export const varn: FighterDef = {
   id: 'varn',
   name: 'Varn the Barrow Rider',
   health: 1550,
-  mild: { health: 0.9 },
+  mild: { health: 0.85 },
   speed: { along: 1.3, across: 0.8 },
   poise: 120,
   poiseReturns: 900,
@@ -202,6 +202,7 @@ const run = (id: string, windup: number, x1: number, harm: number): AttackDef =>
   cancelFrom: windup + RUNS + 58,
   pose: `varn-horse.${id}`,
   hold: 8,
+  mild: 0.85,
 });
 
 /** His horse. Nothing ever hurts it. It has no wish of its own until he falls. */

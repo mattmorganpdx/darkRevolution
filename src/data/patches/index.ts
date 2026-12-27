@@ -38,7 +38,7 @@ export const patches = registry<PatchDef>('patch', [
   { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 8, kind: 'fire', poiseHarm: 6, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
   { id: 'blaze-low', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 30, moves: 4.4, harm: 5, kind: 'fire', poiseHarm: 3, knockback: 10, knocksDown: false, hold: 1, harms: 'enemies' },
   // Skarn's. His pillar is the road's own, called down by somebody. The line is two of three thirds, side by side.
-  { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 35, mild: 0.57, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
+  { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 38, mild: 0.53, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   { ...line, id: 'skarn.line', moves: 3 },
   { ...line, id: 'skarn.line-back', moves: -3 },
   { id: 'skarn.shock', look: 'shock', shape: { is: 'ring', radius: 44, thick: 9 }, warns: 0, lives: 28, grows: 3.4, harm: 32, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players', passes: true },

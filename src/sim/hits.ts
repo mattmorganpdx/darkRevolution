@@ -116,7 +116,8 @@ const hitOf = ({ by, whom, part, def, weapon, dir }: Blow, more: { fit: Fit; har
 /** A part wears down by itself. It has no poise, and what it is part of takes no harm. */
 function hitPart(world: World, blow: Blow, part: PartState): void {
   const { state, emit } = world;
-  const { harm, fit } = harmOf(world, blow);
+  const { harm: plain, fit } = harmOf(world, blow);
+  const harm = Math.round(plain * (blow.def.wrecks ?? 1));
   const hold = holdOf(blow.def, fit, false);
   state.hold = Math.max(state.hold, hold);
   part.health = Math.max(0, part.health! - harm);

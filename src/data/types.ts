@@ -68,6 +68,8 @@ export interface StrikeDef {
   /** Faith for the player who fells somebody with it, and for each hit, on top of what the combo gives. */
   feeds?: number;
   blesses?: number;
+  /** Multiplies its harm to a part that has health of its own: a foot, a rein. */
+  wrecks?: number;
   /** Where the difficulty is `mild`, multiplies its harm to players once more. */
   mild?: number;
 }
@@ -353,6 +355,8 @@ export interface DifficultyDef {
   /** Multiplies enemies' health, and a boss's. */
   enemyHealth: number;
   bossHealth: number;
+  /** Multiplies the health of a boss's parts once more. 1 if left out. */
+  bossParts?: number;
   /** Multiplies enemies' wind-ups. */
   enemyWindup: number;
   /** Multiplies the harm done to players, whatever does it. */
@@ -517,7 +521,7 @@ export interface GiftChange {
   /** Multiplies these. */
   times?: Partial<Record<'harm' | 'poiseHarm' | 'knockback' | 'hold', number>>;
   /** Puts these in as they are. */
-  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses'>>;
+  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses' | 'wrecks'>>;
   /** Carries the elf so many pixels further forward, into the blow. */
   carries?: number;
   /** Besides what the attack makes already. Here `at` is from the step at which its blow lands, whichever attack it is. */

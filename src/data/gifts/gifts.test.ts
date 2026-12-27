@@ -86,6 +86,21 @@ describe('Crown', () => {
   });
 });
 
+describe('Toll', () => {
+  it('brings down a foot or a rein sooner, with every weapon', () => {
+    for (const weapon of weapons.all) for (const { id } of weapon.attacks) expect(gifted(attacks.get(id), ['toll']).wrecks, id).toBeGreaterThan(1);
+    const harm = (held: Record<string, string[]>) => {
+      const w = holding(held);
+      const f = w.put('skarn', { ahead: 0, mind: null });
+      const foot = f.parts.find((p) => p.id === 'near-foot')!;
+      Object.assign(w.elf(), { x: f.x + f.facing * foot.x, z: f.z + foot.z });
+      w.strike(MOVES.chain[0]).until('hit');
+      return foot.maxHealth - foot.health!;
+    };
+    expect(harm({ sword: ['toll'] })).toBeGreaterThan(harm({}));
+  });
+});
+
 describe('Charge', () => {
   /** How far one blow carries him with nobody near, and what becomes of a Knifer in front of him. */
   const blow = (attack: string, gifts: string[]) => {

@@ -4,7 +4,7 @@ import { VIEW } from '../../data/tuning';
 import { holdPlace, quarryOf, walkTo } from './kit';
 import type { MindEntry } from './types';
 
-const { bite, aim, spit, spits, mildSpits, room } = EMBERLING;
+const { bite, aim, spit, spits, mildSpits, room, tries } = EMBERLING;
 /** For `memory.wish`: what it means to do with its next turn. */
 const SPIT = 1;
 
@@ -22,7 +22,7 @@ export const emberling: MindEntry = {
     const wish = me.memory.wish ?? me.id % 2;
     const { scroll } = state.stage;
     const behind = (side > 0 ? me.x - scroll : scroll + VIEW.width - me.x) - TURNS.inside;
-    if (wish === SPIT && far <= spit.to && (far >= spit.from || behind >= room)) {
+    if (wish === SPIT && far <= spit.to && (far >= spit.from || (behind >= room && me.turn.left > TURNS.patience - tries))) {
       if (far >= spit.from) return { target: target.id, attack: 'emberling.spit', face: side, remember: next() };
       return { target: target.id, ...walkTo(me, { x: target.x - side * spit.back }, side) };
     }
