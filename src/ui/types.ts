@@ -85,6 +85,10 @@ export interface Game {
   keepSave(): void;
   /** The name of the key for an action, for whoever is reading. */
   label(action: PromptAction, player?: number): string;
+  /** Whether whoever is reading plays by touch: then there are no keys to name, and what is drawn is to be touched. */
+  readonly touching: boolean;
+  /** Who plays with the controls on the screen, if anybody does. */
+  readonly toucher: number | null;
   /** Tells the audio. */
   emit(event: UiEvent): void;
 }

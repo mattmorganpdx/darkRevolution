@@ -6,6 +6,7 @@ import { drawForged, measureForged, METALS } from '../../render/forge';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import { drawBand } from '../banner';
 import { drawFace, drawWeapon } from '../icons';
+import { isTouched } from '../spots';
 import { choices, clock, dim, footer, line, MIDDLE, moved, plate } from '../kit';
 import type { Game, Screen } from '../types';
 
@@ -75,10 +76,10 @@ export const results = (): Screen => {
       line(ctx, onward(game), 194, PALETTE.gold);
       const all = items(game);
       const widths = all.map((item) => measureForged(item, { height: 12 }));
-      const gap = 42;
+      const gap = isTouched(ctx) ? 50 : 42;
       let at = MIDDLE - (widths.reduce((a, b) => a + b, 0) + gap * (all.length - 1)) / 2;
       all.forEach((item, i) => {
-        choices(ctx, [item], i === picked ? 0 : 1, 216, { x: Math.round(at + widths[i] / 2), height: 12 });
+        choices(ctx, [item], i === picked ? 0 : 1, 216, { x: Math.round(at + widths[i] / 2), height: 12, from: i });
         at += widths[i] + gap;
       });
       footer(game, ctx, { choose: 'left and right' });

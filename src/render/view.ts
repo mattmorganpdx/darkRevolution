@@ -3,6 +3,7 @@ import { VIEW } from '../data/tuning';
 import { ENTRANCE } from '../data/crowd';
 import type { WorldBox } from '../sim';
 import type { Fighter } from '../sim/types';
+import type { Edges, ScreenShape } from '../core/touch';
 import type { Camera } from './types';
 
 /** Where the near edge of the road (z 0) is on the picture. */
@@ -33,5 +34,29 @@ export function fitScreen(width: number, height: number, density: number): { lef
     top: css(Math.floor((h - VIEW.height * scale) / 2)),
     width: css(VIEW.width * scale),
     height: css(VIEW.height * scale),
+  };
+}
+
+/** What whole steps have to fill of what there is room for on a phone. */
+const ENOUGH = 7 / 8;
+/** The most that is left over the picture. The rest goes under it, where thumbs are. */
+const ABOVE = 12;
+
+/**
+ * The same on a phone or a tablet, inside what the notch and the home bar leave. Whole steps if they nearly fill it. Else it
+ * fills it all: on a screen so fine, some pixels one dot wider than others look better than a picture with wide borders.
+ */
+export function fitHeld(width: number, height: number, density: number, safe: Edges): ScreenShape['picture'] {
+  const [w, h] = [(width - safe.left - safe.right) * density, (height - safe.top - safe.bottom) * density];
+  const fit = Math.min(w / VIEW.width, h / VIEW.height);
+  const whole = Math.floor(fit);
+  const scale = whole >= 1 && whole / fit >= ENOUGH ? whole : fit;
+  const [wide, high] = [Math.floor(VIEW.width * scale), Math.floor(VIEW.height * scale)];
+  const css = (n: number) => n / density;
+  return {
+    left: css(Math.round(safe.left * density + (w - wide) / 2)),
+    top: css(Math.round(safe.top * density + Math.min((h - high) / 2, ABOVE * density))),
+    width: css(wide),
+    height: css(high),
   };
 }

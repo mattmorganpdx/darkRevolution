@@ -74,7 +74,7 @@ describe('who plays with what', () => {
   }
 
   it('gives the whole keyboard to whoever has it alone', () => {
-    expect(seatsOf(['left', null])).toEqual([{ keys: 'alone', pad: null }, { keys: null, pad: null }]);
+    expect(seatsOf(['left', null])).toEqual([{ keys: 'alone', pad: null, touch: true }, { keys: null, pad: null }]);
     expect(seatsOf(['left', 'right'])).toEqual([{ keys: 'left', pad: null }, { keys: 'right', pad: null }]);
     expect(seatsOf([{ pad: 0 }, 'right'])).toEqual([{ keys: null, pad: 0 }, { keys: 'alone', pad: null }]);
     expect(seatsOf(['left', { pad: 0 }])).toEqual([{ keys: 'alone', pad: null }, { keys: null, pad: 0 }]);

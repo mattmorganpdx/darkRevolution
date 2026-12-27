@@ -4,6 +4,7 @@ import { classes } from '../../data/classes';
 import { drawText } from '../../render/font';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
+import { isTouched } from '../spots';
 import { choices, dim, drawKey, footer, heading, keyWidth, MIDDLE, moved, plate } from '../kit';
 import type { Game, Screen } from '../types';
 
@@ -56,15 +57,17 @@ export const paused = (): Screen => {
       dim(ctx, 0.72);
       heading(ctx, 'PAUSED', 66, { height: 22 });
       const all = items(game);
-      choices(ctx, all.map((item) => (item === GIVE_UP && sure ? 'REALLY GIVE UP?' : item)), picked, 98, { x: 104, step: 21, height: 12 });
-      if (sure) drawText(ctx, game.savedRun ? 'Your last Beacon is kept.' : 'No Beacon is lit yet.', 104, 98 + all.length * 21, { align: 'center', colour: PALETTE.mist });
+      const step = isTouched(ctx) ? 28 : 21;
+      choices(ctx, all.map((item) => (item === GIVE_UP && sure ? 'REALLY GIVE UP?' : item)), picked, 98, { x: 104, step, height: 12 });
+      if (sure) drawText(ctx, game.savedRun ? 'Your last Beacon is kept.' : 'No Beacon is lit yet.', 104, 98 + all.length * step, { align: 'center', colour: PALETTE.mist });
       else if (!game.hasPlayer(1) && !isPad(game.seated[0])) {
         // Whatever chooses GO ON is what he plays with from then on.
         drawText(ctx, 'Got a gamepad?', 104, 198, { align: 'center', colour: PALETTE.mist });
         drawText(ctx, 'Choose GO ON with it.', 104, 210, { align: 'center', colour: PALETTE.mist });
       }
       drawControls(game, ctx);
-      footer(game, ctx, { choose: 'up and down', back: 'go on' });
+      // By touch there is a button for that already.
+      footer(game, ctx, { choose: 'up and down', back: isTouched(ctx) ? undefined : 'go on' });
     },
   };
 };
@@ -79,6 +82,8 @@ function drawControls(game: Game, ctx: Ctx): void {
   const two = game.hasPlayer(1) && second !== null;
   const columns: Array<{ title: string; device: Device; colour: string }> = two
     ? [first, second].map((device, player) => ({ title: game.state?.players[player].name ?? '', device, colour: PLAYER_COLOURS[player] }))
+    : first === 'touch'
+      ? [{ title: 'On the screen', device: first, colour: PLAYER_COLOURS[0] }]
     : isPad(first)
       ? [{ title: 'Gamepad', device: first, colour: PLAYER_COLOURS[0] }]
       : [{ title: 'Left keys', device: 'left', colour: PLAYER_COLOURS[0] }, { title: 'Right keys', device: 'right', colour: PLAYER_COLOURS[0] }];
@@ -86,13 +91,14 @@ function drawControls(game: Game, ctx: Ctx): void {
   const [width, column] = [262, 78];
   plate(ctx, x, 96, width, 148);
   columns.forEach(({ title, colour }, i) => drawText(ctx, title, x + 96 + i * column + column / 2, 103, { align: 'center', colour }));
-  ROWS.forEach(([action, words], row) => {
+  // The screen has one button for changing weapons.
+  ROWS.filter(([action]) => action !== 'swapBack' || columns.some((c) => c.device !== 'touch')).forEach(([action, words], row) => {
     const y = 118 + row * 15;
     const power = classes.get(game.state?.players[0].cls ?? classes.all[0].id).power.name;
     drawText(ctx, words || power, x + 12, y + 2, { colour: action === 'power' ? PALETTE.gold : PALETTE.bone });
     columns.forEach(({ device }, i) => {
       // Alone on the keyboard, Space rolls too.
-      const labels = [labelOn(device, action), ...(!two && action === ('roll' satisfies Button) && device === 'left' ? ['SPACE'] : [])].filter(Boolean);
+      const labels = [device === 'touch' && action === 'swapBack' ? '' : labelOn(device, action), ...(!two && action === ('roll' satisfies Button) && device === 'left' ? ['SPACE'] : [])].filter(Boolean);
       const wide = labels.reduce((sum, l) => sum + keyWidth(l) + 3, -3);
       labels.reduce((at, label) => at + drawKey(ctx, label, at, y) + 3, Math.round(x + 96 + i * column + (column - wide) / 2));
     });

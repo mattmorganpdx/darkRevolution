@@ -1,6 +1,6 @@
 # Dark Revolution
 
-A dark-fantasy beat 'em up for the keyboard, for one or two players. Designed with a young player.
+A dark-fantasy beat 'em up for one or two players, by keyboard, gamepad, or touch on a phone or tablet. Designed with a young player.
 
 **Play it: https://mattmorganpdx.github.io/darkRevolution/**
 
@@ -23,6 +23,10 @@ You are an elf with a sword, a spear and a Twinhead (an axe on one side, a hamme
 | Dawnburst | T | O | B |
 | Drink | Y | P | LT or RT |
 | Pause | Esc | Esc | Start |
+
+**On a phone or a tablet:** hold it on its side. The left thumb walks: the stick comes to wherever the thumb lands. On the right are HIT, BIG, SWAP, ROLL, POWER and DRINK. For a swap strike, slide from HIT to SWAP. In the menus, touch what you want. On an iPhone, use Share, then *Add to Home Screen*, to play without the browser's bars. A second player needs a gamepad or a keyboard.
+
+![On a phone](docs/screens/phone-notch-hud.png)
 
 Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter and Esc.
 

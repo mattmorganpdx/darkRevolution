@@ -144,6 +144,26 @@ every: { gives: { forGood: true, feeds: 12 } }
 
 `src/data/gifts/gifts.test.ts` plays all three. A heavy that `makes` something needs its `at` by weapon (`on`): their wind-ups are 18, 36 and 24 steps. `line` has six words at most, and room for 216 px.
 
+## Touch
+
+Touch is a `Device` like the others (`src/core/touch.ts`, `input.ts`); its table is `TOUCH` in `src/core/bindings.ts`. The controls have a canvas of their own over the whole window (`src/ui/controls.ts`).
+
+**A prompt or a sign** needs nothing: `{light}` in a sign, and `game.label('light')` in `drawKey` or `drawPrompt`, come out as the touch button for whoever plays by touch. For your own drawing, call `drawTouchKey` first; it says whether the label was one.
+
+**A screen** made of `choices`, `footer` and `moved` works by touch as it is: `choices` draws plates to touch, and `footer` draws a button for `back`, and one for `confirm` if you name it something other than `choose`. Anything else to touch says so where it is drawn:
+
+```ts
+spot(ctx, { x, y, width, height }, { pick: i, confirm: on });   // as if this were pressed; `pick` is an index for `moved`
+spot(ctx, box, { hold: 'light' });                              // held for as long as the finger stays: `game.held()`
+drawButton(ctx, 'GO ON', x, y, width, height, { confirm: true });
+```
+
+`isTouched(ctx)` says whether to draw larger or name no keys. A screen with two `moved` gives `pick: null` to the one that is not meant. Make things 26 px high or more, and keep clear of `FOOT`.
+
+**On the road**, the lower right corner is under a thumb: from about x 340 and y 105 down. Nothing that has to be read belongs there. `src/ui/touch.test.ts` has the HUD's boxes: change them with the HUD.
+
+`pnpm shot fight --phone notch,tablet` takes pictures as on a phone (`PHONES` in `scripts/lib/game.mjs`, or `all`), `pnpm e2e touch` plays by touch, `pnpm speed --slow 4 --phone notch` measures. `pnpm icons` draws the home screen's icons again.
+
 ## Difficulty
 
 Rules read `world.difficulty`, which has the Revolution in it already: never `difficulties.get`, or a later Revolution is no harder there.

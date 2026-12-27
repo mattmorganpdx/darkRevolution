@@ -11,7 +11,8 @@ import type { Ctx } from '../../render/types';
 import type { Action } from '../../sim/types';
 import { drawElf } from '../elf';
 import { drawWeapon, WEAPON_SIZE } from '../icons';
-import { backing, clamp01, drawKey, footer, heading, keyWidth, MIDDLE, plate } from '../kit';
+import { backing, clamp01, drawButton, drawKey, footer, heading, keyWidth, MIDDLE, plate } from '../kit';
+import { isTouched, spot } from '../spots';
 import type { Game, Screen } from '../types';
 
 /** Steps before anything is heard: somebody is still hitting. */
@@ -64,6 +65,14 @@ export const gift = (): Screen => {
     }
   };
 
+  /** The one that was touched, if it can take it. */
+  const pickAt = (game: Game, player: number, at: number) => {
+    const me = choosing[player];
+    if (at === me.picked || !game.owed(player)?.weapons.includes(all()[at])) return;
+    game.emit({ type: 'menuMoved' });
+    Object.assign(me, { picked: at, held: 0 });
+  };
+
   return {
     phase: 'gift',
     enter(game) {
@@ -84,6 +93,7 @@ export const gift = (): Screen => {
         if (!now || time < LISTENS || !game.owed(player)) return;
         // One after another, if there are two to give.
         if (me.given && rested < RESTS) return;
+        if (menu.pick !== null && player === game.toucher) pickAt(game, player, menu.pick);
         if (now.moveX && now.moveX !== was?.moveX) move(game, player, now.moveX);
         if (!now.light) Object.assign(me, { ready: true, held: 0 });
         else if (me.ready && ++me.held >= HOLDS) give(game, player);
@@ -105,7 +115,8 @@ export const gift = (): Screen => {
         const x = there.length > 1 ? MIDDLE + (i ? 6 : -6 - wide) : MIDDLE - wide / 2;
         drawPanel(game, ctx, player, choosing[player], { x, wide, time, rested });
       });
-      footer(game, ctx, { choose: 'left and right', confirm: there.length > 1 ? null : 'give it' });
+      // By touch, the panel has all there is to touch.
+      if (!isTouched(ctx)) footer(game, ctx, { choose: 'left and right', confirm: there.length > 1 ? null : 'give it' });
     },
   };
 };
@@ -114,7 +125,9 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   const owed = game.owed(player);
   // What was just given stays a while, before anything else that is owed.
   const shows = me.given && (!owed || rested < RESTS) ? me.given : owed ? { gift: owed.gift, weapon: all()[me.picked] } : null;
-  const { y, height } = PANEL;
+  const touch = isTouched(ctx) && player === game.toucher;
+  const y = PANEL.y - (touch ? 8 : 0);
+  const height = PANEL.height + (touch ? 26 : 0);
   const middle = x + wide / 2;
   const name = (game.state?.players ?? game.draft.players)[player]?.name ?? '';
   plate(ctx, x, y, wide, height, PLAYER_COLOURS[player]);
@@ -141,19 +154,27 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
     const left = Math.round(middle + (i - 1) * slot - slot / 2);
     const can = done || !!owed?.weapons.includes(weapon);
     const on = weapon === shows.weapon;
+    if (touch) spot(ctx, { x: left + 2, y: y + 140, width: slot - 4, height: 34 }, { pick: i });
     plate(ctx, left + 4, y + 143, slot - 8, 28, on ? shows.gift.colour : '#3a3541', on ? '#2b2330' : '#100d14');
     drawWeapon(ctx, weapon, Math.round(left + (slot - WEAPON_SIZE.large.width) / 2), y + 147, 'large', { dull: !can || (done && !on), gifts: on ? held[weapon] : game.giftsOf(player)[weapon] });
   });
   const said = weapons.get(shows.weapon).name;
   if (done) return drawText(ctx, `The ${said} holds it now.`, middle, y + 178, { align: 'center', colour: shows.gift.colour });
   // Held down, the words fill up.
+  if (touch) {
+    const text = `HOLD: ${said.toUpperCase()}`;
+    const width = Math.min(wide - 24, 190);
+    drawButton(ctx, text, Math.round(middle - width / 2), y + 178, width, 30, { hold: 'light' }, { picked: true });
+  }
   const key = game.label('light', player);
   const words = `for the ${said}`;
   const long = 26 + keyWidth(key) + 4 + words.length * 6;
   const from = Math.round(middle - long / 2);
-  drawText(ctx, 'Hold', from, y + 178, { colour: PALETTE.bone });
-  drawKey(ctx, key, from + 26, y + 176, me.held > 0);
-  drawText(ctx, words, from + 30 + keyWidth(key), y + 178, { colour: PALETTE.bone });
+  if (!touch) {
+    drawText(ctx, 'Hold', from, y + 178, { colour: PALETTE.bone });
+    drawKey(ctx, key, from + 26, y + 176, me.held > 0);
+    drawText(ctx, words, from + 30 + keyWidth(key), y + 178, { colour: PALETTE.bone });
+  }
   ctx.fillStyle = shows.gift.colour;
   ctx.fillRect(x + 6, y + height - 5, Math.round((wide - 12) * clamp01(me.held / HOLDS)), 3);
 }

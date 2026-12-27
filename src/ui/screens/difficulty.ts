@@ -6,6 +6,7 @@ import { PALETTE } from '../../render/palette';
 import { drawGetUp, drawSpark } from '../icons';
 import { backing, clock, footer, heading, MIDDLE, moved, plate } from '../kit';
 import { bestKey } from '../readout';
+import { spot } from '../spots';
 import type { Screen } from '../types';
 
 const CARD = { width: 196, height: 150, y: 62 };
@@ -43,6 +44,8 @@ export const difficulty = (): Screen => {
         const on = i === picked;
         const x = MIDDLE + (i ? 8 : -8 - CARD.width);
         const y = CARD.y - (on ? 4 : 0);
+        // The first touch picks it, to be read. The next begins.
+        spot(ctx, { x, y, width: CARD.width, height: CARD.height }, { pick: i, confirm: on });
         plate(ctx, x, y, CARD.width, CARD.height, on ? PALETTE.gold : '#3a3541', on ? '#211b26' : '#100d14');
         drawForged(ctx, d.name, x + CARD.width / 2, y + 12, { align: 'center', height: 24, metal: on ? METALS.ember : METALS.dull });
         const colour = on ? PALETTE.bone : PALETTE.ash;

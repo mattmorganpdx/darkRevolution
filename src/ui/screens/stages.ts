@@ -5,6 +5,7 @@ import { drawForged, METALS } from '../../render/forge';
 import { PALETTE } from '../../render/palette';
 import { backing, clock, drawPointers, footer, heading, line, MIDDLE, moved, plate } from '../kit';
 import { bestKey } from '../readout';
+import { isTouched, spot } from '../spots';
 import type { Screen } from '../types';
 
 const ROW = { y: 76, step: 33, width: 400 };
@@ -24,7 +25,7 @@ export const stageList = (): Screen => {
     input(game, menu) {
       const { reached } = game;
       picked = moved(game, picked, menu, reached.length);
-      hard = moved(game, hard, menu, difficulties.all.length, 'across');
+      hard = moved(game, hard, { ...menu, pick: null }, difficulties.all.length, 'across');
       if (menu.back) {
         game.emit({ type: 'menuBack' });
         return game.go('title');
@@ -49,6 +50,7 @@ export const stageList = (): Screen => {
         const y = ROW.y + i * ROW.step;
         const at = reached.indexOf(stage.id);
         const on = at >= 0 && at === picked;
+        if (at >= 0) spot(ctx, { x, y: y - 8, width: ROW.width, height: 28 }, { pick: at, confirm: on });
         plate(ctx, x, y - 8, ROW.width, 28, on ? PALETTE.gold : '#3a3541', on ? '#211b26' : '#100d14');
         drawForged(ctx, String(i + 1), x + 18, y - 1, { align: 'center', height: 14, metal: on ? METALS.ember : METALS.dull });
         if (at < 0) return drawText(ctx, 'Not reached yet', x + 40, y + 3, { colour: PALETTE.ash });
@@ -58,8 +60,11 @@ export const stageList = (): Screen => {
         drawText(ctx, best ? `Best ${clock(best.time)}` : done ? 'Free' : 'New!', x + ROW.width - 14, y + 3, { align: 'right', colour: on ? PALETTE.bone : PALETTE.mist });
       });
       const name = `AS A ${difficulties.all[hard].name.toUpperCase()}`;
-      drawForged(ctx, name, MIDDLE, 218, { align: 'center', height: 13, metal: METALS.ember });
-      drawPointers(ctx, name, MIDDLE, 218, 13);
+      // By touch the foot is higher.
+      const low = isTouched(ctx) ? 211 : 218;
+      for (const way of ['left', 'right'] as const) spot(ctx, { x: way === 'left' ? 130 : MIDDLE, y: low - 7, width: 110, height: 27 }, { [way]: true });
+      drawForged(ctx, name, MIDDLE, low, { align: 'center', height: 13, metal: METALS.ember });
+      drawPointers(ctx, name, MIDDLE, low, 13);
       footer(game, ctx, { choose: 'up and down', change: true, confirm: 'walk it', back: 'back' });
     },
   };

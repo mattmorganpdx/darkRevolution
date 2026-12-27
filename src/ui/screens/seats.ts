@@ -5,13 +5,16 @@ import { drawForged, METALS } from '../../render/forge';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import { drawFace } from '../icons';
-import { backing, drawKey, drawPrompt, footer, heading, KEY_HEIGHT, keyWidth, line, MIDDLE, plate } from '../kit';
+import { backing, drawButton, drawKey, FOOT, drawPrompt, footer, heading, KEY_HEIGHT, keyWidth, line, MIDDLE, plate } from '../kit';
+import { isTouched } from '../spots';
 import type { Game, Screen } from '../types';
 
 const CARD = { width: 140, height: 112, y: 78 };
-const CARDS = ['left', 'pad', 'right'] as const;
-type Card = (typeof CARDS)[number];
-const NAMES: Record<Card, string> = { left: 'LEFT KEYS', pad: 'GAMEPAD', right: 'RIGHT KEYS' };
+type Card = 'left' | 'touch' | 'pad' | 'right';
+/** The keys are one card beside the screen: whoever has them has them all. */
+const CARDS: readonly Card[] = ['left', 'pad', 'right'];
+const BY_TOUCH: readonly Card[] = ['touch', 'pad', 'left'];
+const NAMES: Record<Card, string> = { left: 'LEFT KEYS', touch: 'THIS SCREEN', pad: 'GAMEPAD', right: 'RIGHT KEYS' };
 const cardOf = (device: Device): Card => (isPad(device) ? 'pad' : device);
 
 /** With two players: each presses something on what they will play with. */
@@ -37,7 +40,8 @@ export const seats = (): Screen => {
         return;
       }
       const { device } = menu;
-      if (device && taken.length < 2 && !taken.some((t) => sameDevice(t, device))) {
+      // A finger on the button to go on means that, and not that it wants a seat.
+      if (device && !(device === 'touch' && menu.confirm) && taken.length < 2 && !taken.some((t) => sameDevice(t, device))) {
         taken.push(device);
         game.emit({ type: 'menuMoved' });
         return;
@@ -58,17 +62,20 @@ export const seats = (): Screen => {
       backing(game, ctx, time);
       heading(ctx, 'WHO PLAYS WITH WHAT?', 18);
       const next = taken.length;
+      const touch = isTouched(ctx) || taken.includes('touch');
+      const cards = touch ? BY_TOUCH : CARDS;
       if (next < 2) {
         const who = (game.state?.players ?? game.draft.players)[next]?.name;
-        drawForged(ctx, `PLAYER ${next + 1}: PRESS A BUTTON`, MIDDLE, 52, { align: 'center', height: 14, metal: next ? METALS.ember : METALS.gold });
+        drawForged(ctx, `PLAYER ${next + 1}: ${touch && !taken.includes('touch') ? 'TOUCH THE SCREEN' : 'PRESS A BUTTON'}`, MIDDLE, 52, { align: 'center', height: 14, metal: next ? METALS.ember : METALS.gold });
         if (who && !game.draft.fresh) line(ctx, who, 68, PLAYER_COLOURS[next]);
       } else drawForged(ctx, 'READY!', MIDDLE, 52, { align: 'center', height: 16, metal: METALS.gold });
-      CARDS.forEach((card, i) => {
+      cards.forEach((card, i) => {
         const x = MIDDLE + (i - 1) * (CARD.width + 10) - CARD.width / 2;
-        const owners = taken.flatMap((device, player) => (cardOf(device) === card ? [player] : []));
+        const owners = taken.flatMap((device, player) => (cardOf(device) === card || (touch && card === 'left' && device === 'right') ? [player] : []));
         plate(ctx, x, CARD.y, CARD.width, CARD.height, owners.length ? PLAYER_COLOURS[owners[0]] : '#4a4450', owners.length ? '#211b26' : '#15111a');
-        drawText(ctx, NAMES[card], x + CARD.width / 2, CARD.y + 8, { align: 'center', colour: owners.length ? PALETTE.gold : PALETTE.mist });
+        drawText(ctx, touch && card === 'left' ? 'KEYBOARD' : NAMES[card], x + CARD.width / 2, CARD.y + 8, { align: 'center', colour: owners.length ? PALETTE.gold : PALETTE.mist });
         if (card === 'pad') drawPad(ctx, x + CARD.width / 2, CARD.y + 46);
+        else if (card === 'touch') drawPhone(ctx, x + CARD.width / 2, CARD.y + 48);
         else drawHalf(ctx, card, x + CARD.width / 2, CARD.y + 26);
         owners.forEach((player, at) => {
           const left = x + CARD.width / 2 - 38 * owners.length + at * 76 + 4;
@@ -76,7 +83,11 @@ export const seats = (): Screen => {
           drawText(ctx, `Player ${player + 1}`, left + 24, CARD.y + 94, { colour: PALETTE.bone });
         });
       });
-      if (next === 2) drawPrompt(ctx, ['Press', { key: game.label('confirm') }, 'to go on'], MIDDLE, 212, { align: 'center', colour: PALETTE.gold, lit: true });
+      if (isTouched(ctx)) {
+        const ready = next === 2 || mayGoAlone(game);
+        if (ready) drawButton(ctx, next === 2 ? 'GO ON' : 'ONLY ONE TODAY', MIDDLE - 80, 202, 160, FOOT.height, { confirm: true }, { picked: true });
+        else line(ctx, 'A second player needs a gamepad or a keyboard.', 212, PALETTE.mist);
+      } else if (next === 2) drawPrompt(ctx, ['Press', { key: game.label('confirm') }, 'to go on'], MIDDLE, 212, { align: 'center', colour: PALETTE.gold, lit: true });
       else if (mayGoAlone(game)) drawPrompt(ctx, ['Only one today? Press', { key: game.label('confirm') }], MIDDLE, 212, { align: 'center' });
       else line(ctx, 'Any key on your side will do.', 212, PALETTE.mist);
       footer(game, ctx, { confirm: null, back: next ? 'choose again' : 'back' });
@@ -98,6 +109,23 @@ function drawHalf(ctx: Ctx, half: 'left' | 'right', x: number, y: number): void 
   row(below, actsAt + 4, y + step, true);
   drawText(ctx, 'move', movesAt + 19, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
   drawText(ctx, 'fight', actsAt + 6 + keyWidth('W') * 1.5, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
+}
+
+/** A phone on its side, with a thumb's stick and buttons on it. */
+function drawPhone(ctx: Ctx, x: number, y: number): void {
+  const rect = (left: number, top: number, width: number, height: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x + left, y + top, width, height);
+  };
+  rect(-40, -19, 80, 40, PALETTE.mist);
+  rect(-40, -18, 80, 40, '#6d6673');
+  rect(-36, -15, 72, 33, '#262129');
+  rect(-26, 3, 11, 5, PALETTE.ash);
+  rect(-23, 0, 5, 11, PALETTE.ash);
+  for (const [left, top, colour] of [[20, 6, PALETTE.steel], [27, -3, PALETTE.ember], [12, -2, '#c3a6e0']] as const) {
+    rect(left - 3, top - 2, 7, 5, colour);
+    rect(left - 2, top - 3, 5, 7, colour);
+  }
 }
 
 function drawPad(ctx: Ctx, x: number, y: number): void {

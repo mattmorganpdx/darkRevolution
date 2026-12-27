@@ -61,14 +61,21 @@ export function drawWeapon(ctx: Ctx, id: string, x: number, y: number, size: 'la
   });
 }
 
+type Run = readonly [letter: string, x: number, y: number, length: number];
+/** The runs of one letter in each picture, found once: they are drawn in every frame. */
+const runs = new Map<readonly string[], readonly Run[]>();
+function runsOf(rows: readonly string[]): readonly Run[] {
+  let found = runs.get(rows);
+  if (!found) runs.set(rows, (found = rows.flatMap((row, y) => [...row.matchAll(/([a-z])\1*/g)].map(({ 0: run, index }): Run => [run[0], index, y, run.length]))));
+  return found;
+}
+
 /** Draws rows of letters as pixels: each letter is a colour, and a dot is nothing. */
 function drawRows(ctx: Ctx, rows: readonly string[], colours: Record<string, string>, x: number, y: number, flip = false): void {
-  rows.forEach((row, dy) => {
-    for (const { 0: run, index } of row.matchAll(/([a-z])\1*/g)) {
-      ctx.fillStyle = colours[run[0]];
-      ctx.fillRect(x + (flip ? row.length - index - run.length : index), y + dy, run.length, 1);
-    }
-  });
+  for (const [letter, from, dy, length] of runsOf(rows)) {
+    ctx.fillStyle = colours[letter];
+    ctx.fillRect(x + (flip ? rows[dy].length - from - length : from), y + dy, length, 1);
+  }
 }
 
 const FLASK = ['..gg..', '..gg..', '.oooo.', 'owlllo', 'owlllo', 'ollllo', '.oooo.'];
