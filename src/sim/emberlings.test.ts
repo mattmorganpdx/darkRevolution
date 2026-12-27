@@ -53,15 +53,13 @@ describe('an Emberling', () => {
   });
 
   it('falls soonest to the spear, and last to the hammer', () => {
-    const harm = (weapon: string, button: 'light' | 'heavy') => {
+    const harm = (attack: string) => {
       const w = standing();
-      w.elf().weapon = weapon;
       w.put('emberling', { ahead: 30, mind: null });
-      w.hold({ [button]: true }, 1);
-      return w.until('hit').fit;
+      return w.strike(attack).until('hit').fit;
     };
-    expect(harm('spear', 'light')).toBe('right');
-    expect(harm('twinhead', 'heavy')).toBe('wrong');
+    expect(harm('spear.lunge')).toBe('right');
+    expect(harm('twinhead.slam')).toBe('wrong');
   });
 
   it('leaves no bones', () => {
@@ -180,7 +178,7 @@ describe('on Squire', () => {
   }
 
   it('shows the first pillar on an Emberling, in plain view, on either difficulty', () => {
-    for (const difficulty of ['squire', 'knight']) for (const bot of ['swapper', 'child']) {
+    for (const difficulty of ['squire', 'knight']) for (const bot of ['finisher', 'child']) {
       const { laid, first, state } = pillars(difficulty, bot);
       expect(laid[0].far).toBeGreaterThan(110);
       expect(first).toMatchObject({ fells: true });
