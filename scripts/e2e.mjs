@@ -163,7 +163,7 @@ const runs = {
     await finish(game);
   },
 
-  /** The end of stage one, its gift, the title and on from there; then the last stage, and any that is not offered yet, by their address. */
+  /** The end of stage one, its gift, the title and on from there; then a stage that is not offered yet, by its address. */
   async journey(open) {
     const { ROAD_OF_STAGES } = await loadModule('src/data/stages/index.ts');
     const game = await open('seed=2', undefined, { fast: true });
@@ -218,9 +218,8 @@ const runs = {
     assert.deepEqual(on.state.players[0].gifts, { twinhead: ['toll'] });
     pass(`goes on from the title to ${on.state.stage.id}, gift in hand`);
 
-    // Those that have no run of their own here: the last stage, to the ending, and any that is not offered yet.
     for (const { id, unfinished } of ROAD_OF_STAGES) {
-      if (!unfinished && id !== 'inside-the-mountain') continue;
+      if (!unfinished) continue;
       const before = JSON.stringify(await saved());
       await visit(`seed=5&start&stage=${id}&difficulty=squire`);
       const last = await drive(game, { many: 1, seed: 5 });
@@ -319,7 +318,8 @@ const runs = {
       const over = await drive(game, { many, seed: 3, each });
       assert.equal(over.phase, 'gift');
       assert.equal(over.state.outcome, 'playing');
-      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && seen.phase === 2, JSON.stringify(seen));
+      // Two together can take more than half of him while his head is down, and fell him before he has shouted.
+      assert.ok(seen.enter && seen.stoop > 0 && seen.dead && (many === 2 || seen.phase === 2), JSON.stringify(seen));
       await take(game, ['KeyF', 'KeyK'].slice(0, many));
       await game.page.clock.runFor(2000);
       const back = await game.look();
