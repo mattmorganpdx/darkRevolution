@@ -1,8 +1,10 @@
-# Play check: ten minutes at one keyboard, and ten with a phone
+# Play check: the whole game, on a desk and on a phone
 
-For a parent and a child. As far as we know only bots have played this build from end to end, so whatever you notice is news. Sound on, please: whoever made it could only measure it, not hear it.
+For a parent and a child. Bots have played this build many thousands of times, and nobody has told us yet how it feels in a hand, so whatever you notice is news. Sound on, please: whoever made it could only measure it, not hear it.
 
-https://mattmorganpdx.github.io/darkRevolution/
+https://mattmorganpdx.github.io/darkRevolution/ (what is being tried next is at https://mattmorganpdx.github.io/darkRevolution/next/ and shares its save)
+
+Four stages, about six to nine minutes each. Nobody has to do it in one go: CONTINUE on the title goes on from the last Beacon. If you only have ten minutes, do 1, 2 and the first stage.
 
 ## 1. Your keyboard (one minute)
 
@@ -13,18 +15,41 @@ Many keyboards cannot report a lot of keys at once. Choose 2 PLAYERS and get ont
 
 If a press is lost, tell us which keys were down and what keyboard it is. A gamepad for one of you gets round it.
 
-## 2. The child alone, on Squire (five minutes)
+## 2. The child alone, on Squire (the first stage)
 
 Say nothing about the keys. Watch, and note:
 
 - Did they read the signs? Which did they skip?
-- Which weapon do they use most? Did they find the swap strike by themselves?
+- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did the spear ever come out when they did not want it?
 - When they are hit, do they know what hit them? Do they roll?
 - Did they drink a Dewflask? Did they use Dawnburst when it was full?
 - Did they ever stand still, not knowing where to go or what to press?
 - Where did they first fall, and what did they say?
 
-## 3. Together (three minutes)
+## 3. The new fight (two minutes, by the straw dummy or on the first road)
+
+Two numbers in it can only be judged by a hand:
+
+- **Hold Hit and let go.** The spear is drawn back once Hit has been held for a third of a second. Does it come when you want it? Does it ever come when a child only presses slowly?
+- **Hit, Hit, Big, Hit, Hit.** After the big blow lands, Hit brings the sword back about a sixth of a second later. Does it flow, does it drag, or is the blow over too soon to enjoy?
+- After a slam, do your next cuts find the enemy as he gets up?
+
+## 4. Stage by stage
+
+Say nothing about the trick of each boss until somebody asks. Write down how long it took them to see it.
+
+| Stage | Watch for | The boss's trick |
+|---|---|---|
+| **The Cinder Road** | Do they read the signs? Do they learn that a Blade's guard is broken by Big? | Grusk: roll at the axe, not away from it. Hit him while he kneels |
+| **The Barrow Moor** | Do they roll through an arrow, or hide behind a stone? Do they walk round the pike, or into it? | Varn: nothing hurts him in the saddle. Stand close before a stone, and step away when the line turns hot |
+| **The Scorched Shore** | Do they walk out of the blue circles? Did anybody say what is behind the smoke, and when? | Skarn: hit the foot that burns, then the head |
+| **Inside the Mountain** | Do they cut the black chain at the sign? Do they see that it shut the mouth? | The Marrow King: cut his three reins, then fight him on the floor |
+
+After each: was it too easy, too hard, or right? Was it harder than the one before? Which gift did you give to which weapon, and could you tell that you had it?
+
+At the end: what did they say when the wheel turned? Did they want to go round again?
+
+## 5. Together (one stage)
 
 Press **Enter** on the road, or go on from a Beacon.
 
@@ -32,10 +57,11 @@ Press **Enter** on the road, or go on from a Beacon.
 - One of you fall on purpose. Can the other raise them?
 - Is it better together, or do you get in each other's way?
 
-## 4. The grown-up alone, on Knight (when you have time)
+## 6. The grown-up alone, on Knight (when you have time)
 
 - Does falling feel like your own fault?
-- How many tries did Grusk take? Which of his four attacks could you not read?
+- How many tries did each boss take? About two is what we meant for the first three, and two or three for the last. Which attack could you not read?
+- Did you ever win without knowing why?
 - Do big hits feel good, or do they stop the game for too long?
 
 ## On a phone (ten minutes)
@@ -47,13 +73,15 @@ A desktop browser that pretends to be a phone has played this by touch. It has n
 3. **Spell a name.** Do the letters you touch come?
 4. **Walk in a circle, then straight to the right.** Does the elf go where the thumb goes? Does he drift up or down when you mean straight on?
 5. **Fight without looking at your right thumb.** Which button did you miss, and what did you press instead?
-6. **Touch HIT and slide up and left to SWAP as the blow lands.** Five times. How many were swap strikes? With the Twinhead, wait a little longer: it is slow.
+6. **Touch HIT and slide up and left to BIG.** Five times. Did the Twinhead come out each time, straight from the cut?
 7. **Is your thumb over anything you needed to see?** Most likely an enemy at the right side of the road.
 8. **Drag from the very left edge of the screen.** Does the phone go back a page, or leave the game?
 9. **Tap twice quickly, pinch, and hold still for two seconds.** Nothing should zoom, select or open.
 10. **Go to another app in the middle of a fight, and come back.** It should be paused, silent while away, and sound again when you touch GO ON.
 11. **Put it on the home screen** (iPhone: Share, Add to Home Screen; Android: Install app) and open it there. No bars, and nothing cut off? On an iPhone that one has a save of its own.
-12. **Fight at the burned mill, where most of them come at once.** Smooth, a little rough, or slow? Is the phone hot after ten minutes?
+12. **Fight at the burned mill, at the gate, and under the blue fire on the beach.** Smooth, a little rough, or slow? Is the phone hot after ten minutes?
+13. **On the Barrow Moor, a Bowman at the right side of the road.** Can you see him, or is he under your thumb? The line he draws on the road should be enough.
+14. **Hold HIT for the spear.** Does the button show the spear in time?
 
 Tell us the number, the phone, and whether it was in the browser or from the home screen. A screenshot helps.
 
@@ -64,6 +92,7 @@ The child's own words are worth the most, as they were said:
 1. What was the best bit?
 2. What was boring, or not fair?
 3. Which weapon next?
-4. What should be at the end of the next road?
+4. Which boss was best, and which was not fair?
+5. What should be at the end of the next road?
 
 And from anybody: anything that got stuck, looked wrong, was too loud, or was too small to read. A picture of the screen helps.

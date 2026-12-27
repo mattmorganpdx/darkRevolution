@@ -22,7 +22,8 @@ const at = road.encounters[0].at;
 function ring(players = 1, difficulty = 'knight'): TestWorld {
   const w = makeWorld({ stage: road.id, beacon: 'ring', difficulty, players });
   Object.assign(w.state.stage, { scroll: at });
-  w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { x: at + 190 - i * 40, z: 30 - i * 14 }));
+  // Whoever plays it must live to the last of it.
+  w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { x: at + 190 - i * 40, z: 30 - i * 14, health: 1e5, maxHealth: 1e5 }));
   return w;
 }
 const of = (w: TestWorld, def: string): Fighter => w.state.fighters.find((f) => f.def === def)!;

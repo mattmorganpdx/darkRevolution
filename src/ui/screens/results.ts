@@ -18,7 +18,7 @@ const items = (game: Game) => (game.next ? [GO_ON, TITLE] : [...AGAIN, TITLE]);
 
 function onward({ next }: Game): string {
   if (next === 'wheel') return 'The wheel turns. The road begins again, and it is harder.';
-  return next ? `Next: ${stages.get(next).name}.` : 'The road goes on. More of it is on its way.';
+  return next ? `Next: ${stages.get(next).name}.` : 'The road goes on.';
 }
 const LISTENS = 40;
 

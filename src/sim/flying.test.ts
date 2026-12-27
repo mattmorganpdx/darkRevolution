@@ -50,17 +50,16 @@ describe('an arrow', () => {
   });
 
   it('is knocked down by the Twinhead, and not by the sword', () => {
-    const swing = (weapon: string, early: number) => {
+    const swing = (attack: string, early: number) => {
       const w = makeWorld();
-      w.elf().weapon = weapon;
       const m = loose(w, 'arrow', { ahead: 200 });
       while (m.x - w.elf().x > early) w.run(1);
-      w.press({ light: true }).run(60);
+      w.strike(attack).run(60);
       return w.all('missileEnded')[0].how;
     };
-    expect(swing('twinhead', 100)).toBe('hit');
-    expect(swing('twinhead', 150)).toBe('struck');
-    expect(swing('sword', 50)).toBe('hit');
+    expect(swing('twinhead.sweep', 60)).toBe('hit');
+    expect(swing('twinhead.sweep', 110)).toBe('struck');
+    expect(swing('sword.light1', 50)).toBe('hit');
   });
 
   it('leaves its own side alone', () => {

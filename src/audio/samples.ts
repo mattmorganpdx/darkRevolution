@@ -59,7 +59,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     rolled: { type: 'rolled', who: elf, at },
     swapped: { type: 'swapped', who: elf, weapon: 'spear' },
     winded: { type: 'winded', who: elf, at },
-    swapStrike: { type: 'swapStrike', who: elf, weapon: 'twinhead', at },
+    finisher: { type: 'finisher', who: elf, attack: 'twinhead.sweep', weapon: 'twinhead', at },
     comboChanged: { type: 'comboChanged', count: 8, player: 0 },
     comboEnded: { type: 'comboEnded', count: 12, player: 0 },
     powerCast: { type: 'powerCast', player: 0, power: 'dawnburst', radius: 90, at },
@@ -120,7 +120,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('thingBroken, cart', { ...all.thingBroken, thing: 'cart' });
   add('pickedUp, flask', { ...all.pickedUp, kind: 'flask' });
   add('pickedUp, health', { ...all.pickedUp, kind: 'health' });
-  for (const weapon of ['sword', 'spear']) add(`swapStrike, ${weapon}`, { ...all.swapStrike, weapon });
+  for (const weapon of ['sword', 'twinhead']) add(`swapped, ${weapon}`, { ...all.swapped, weapon });
 
   add('missileThrown, gob', { ...all.missileThrown, missile: 'gob' });
   for (const patch of ['embers', 'shock', 'crawl']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
@@ -215,7 +215,7 @@ export function* mayhem(seconds: number): Generator<{ t: number; state: SimState
       if (i % 400 === player * 200 + 100) slot.faith = 100;
     });
     boss.health = boss.maxHealth;
-    const events = step(state, state.players.map((slot, player) => ({ ...NO_INPUT, ...bots.get(player ? 'hammerer' : 'swapper').play(state, player), power: slot.faith >= 100 })));
+    const events = step(state, state.players.map((slot, player) => ({ ...NO_INPUT, ...bots.get(player ? 'hammerer' : 'finisher').play(state, player), power: slot.faith >= 100 })));
     if (i === seconds * 30) events.push({ type: 'bossPhase', who: boss.id, phase: 2, at: { x: boss.x, y: boss.y, z: boss.z } });
     yield { t: 0.1 + i / 60, state, events };
   }

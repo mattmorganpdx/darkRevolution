@@ -11,7 +11,7 @@ import type { Pose } from './pose';
 
 /** What the picture remembers of a fighter, which the sim does not say. */
 export interface Memory {
-  /** Steps since the weapon in hand was swapped to, or null if it was long ago. */
+  /** Steps since the weapon in hand came to it, or null if it was long ago. */
   drawn: number | null;
 }
 

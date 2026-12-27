@@ -27,7 +27,6 @@ it('sees a weapon come round just before it can hit, once', () => {
 
 it('sees the hammer strike the road, hit or miss, and nothing of the kind from a sword', () => {
   const w = makeWorld();
-  w.elf().weapon = 'twinhead';
   const { of } = seen(w, 80, { heavy: true });
   expect(of('slam')).toHaveLength(1);
   expect(of('slam')[0].at.x).toBeGreaterThan(w.elf().x);
@@ -46,7 +45,6 @@ it('sees two footfalls for each stride, and none from one who stands', () => {
 
 it('sees somebody knocked off their feet come down', () => {
   const w = makeWorld();
-  w.elf().weapon = 'twinhead';
   w.put('blade', { ahead: 30, mind: null, health: 500 });
   const { of } = seen(w, 140, { heavy: true });
   expect(of('landed')).toHaveLength(1);

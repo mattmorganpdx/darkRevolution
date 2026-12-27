@@ -100,12 +100,12 @@ function drawHalf(ctx: Ctx, half: 'left' | 'right', x: number, y: number): void 
   const row = (labels: readonly string[], left: number, top: number, lit = false) => labels.reduce((at, label) => at + drawKey(ctx, label, at, top, lit) + 2, left);
   const step = KEY_HEIGHT + 3;
   const moves = half === 'left' ? ['W', 'A', 'S', 'D'] : ['↑', '←', '↓', '→'];
-  const above = (['swap', 'power', 'flask'] as const).map((b) => labelOn(half, b));
+  const above = (['power', 'flask'] as const).map((b) => labelOn(half, b));
   const below = (['light', 'heavy', 'roll'] as const).map((b) => labelOn(half, b));
   const [movesAt, actsAt] = half === 'left' ? [x - 50, x + 8] : [x + 14, x - 50];
   row([moves[0]], movesAt + 13, y);
   row(moves.slice(1), movesAt, y + step);
-  row(above, actsAt, y, true);
+  row(above, actsAt + 12, y, true);
   row(below, actsAt + 4, y + step, true);
   drawText(ctx, 'move', movesAt + 19, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
   drawText(ctx, 'fight', actsAt + 6 + keyWidth('W') * 1.5, y + step * 2 + 1, { align: 'center', colour: PALETTE.mist });
@@ -122,7 +122,7 @@ function drawPhone(ctx: Ctx, x: number, y: number): void {
   rect(-36, -15, 72, 33, '#262129');
   rect(-26, 3, 11, 5, PALETTE.ash);
   rect(-23, 0, 5, 11, PALETTE.ash);
-  for (const [left, top, colour] of [[20, 6, PALETTE.steel], [27, -3, PALETTE.ember], [12, -2, '#c3a6e0']] as const) {
+  for (const [left, top, colour] of [[20, 6, PALETTE.steel], [27, -3, PALETTE.ember], [13, 0, PALETTE.green]] as const) {
     rect(left - 3, top - 2, 7, 5, colour);
     rect(left - 2, top - 3, 5, 7, colour);
   }

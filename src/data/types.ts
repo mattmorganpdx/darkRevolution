@@ -27,7 +27,7 @@ export interface StrikeSpan {
   /** Spans with the same number are one blow, and hit a target once between them: the first listed counts. Give a second cut its own number. 0 if left out. */
   blow?: number;
   /** Where this span differs from the rest of the attack: the shaken ground around a hammer blow. */
-  gives?: Partial<Pick<AttackDef, 'harm' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
+  gives?: Partial<Pick<AttackDef, 'harm' | 'mild' | 'poiseHarm' | 'knockback' | 'knocksDown'>>;
   /** For a fighter with `parts`: the box is measured from this one, and not from the feet. Hits only while it is there. */
   part?: string;
 }
@@ -65,8 +65,13 @@ export interface StrikeDef {
   burns?: BurnDef;
   /** One it fells leaves a pile that never rises by itself. A crushing blow does that anyway. */
   forGood?: boolean;
-  /** Faith for the player who fells somebody with it. */
+  /** Faith for the player who fells somebody with it, and for each hit, on top of what the combo gives. */
   feeds?: number;
+  blesses?: number;
+  /** Multiplies its harm to a part that has health of its own: a foot, a rein. */
+  wrecks?: number;
+  /** Where the difficulty is `mild`, multiplies its harm to players once more. */
+  mild?: number;
 }
 
 /**
@@ -113,6 +118,8 @@ export interface AttackDef extends StrikeDef {
   clears?: boolean;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
+  /** From this step a Hit may cut it short, sooner than anything else, if it has struck somebody: for the Twinhead's blows. */
+  returns?: number;
   /** The pose to draw: an id for `src/render/rig`. */
   pose: string;
 }
@@ -207,10 +214,10 @@ export interface WeaponDef {
   id: string;
   /** As shown to the player. */
   name: string;
-  /** The chain of light attacks, in order. */
-  light: AttackDef[];
-  heavy: AttackDef;
-  swapStrike: AttackDef;
+  /** All that is done with it. Which of them is which move is in `MOVES` (`src/data/weapons`). */
+  attacks: AttackDef[];
+  /** Its great blows, by id: what a gift does to the `heavy` it does to these. */
+  great: string[];
 }
 
 /**
@@ -270,7 +277,7 @@ export interface FighterDef {
   takes: Partial<Record<HarmKind, number>>;
   /** Its own attacks. A fighter with weapons has none. */
   attacks: AttackDef[];
-  /** Weapons it carries, in the order they are swapped. Empty for enemies. */
+  /** Weapons it carries, the one it stands with first. Empty for enemies. */
   weapons: string[];
   /** Id in `src/sim/ai`. Null for players and for things that only stand there. */
   mind: string | null;
@@ -309,7 +316,7 @@ export interface FighterDef {
   roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
-  /** Where the difficulty is `mild`, multiplies its health and its wind-ups once more. */
+  /** Where the difficulty is `mild`, multiplies its health (a boss's too, and that of his parts) and its wind-ups once more. How hard it hits there is `StrikeDef.mild`. */
   mild?: { health?: number; windup?: number };
   /**
    * For one that takes its time to fall: how long it lies there, and the steps at which its weight comes down on the road.
@@ -348,6 +355,8 @@ export interface DifficultyDef {
   /** Multiplies enemies' health, and a boss's. */
   enemyHealth: number;
   bossHealth: number;
+  /** Multiplies the health of a boss's parts once more. 1 if left out. */
+  bossParts?: number;
   /** Multiplies enemies' wind-ups. */
   enemyWindup: number;
   /** Multiplies the harm done to players, whatever does it. */
@@ -360,6 +369,8 @@ export interface DifficultyDef {
   attackers: number;
   /** How large its crowds are: see `Spawn.more`. */
   crowd: number;
+  /** Steps after a cut or a finisher is over in which the next press still goes on with the chain. */
+  grace: number;
 }
 
 /**
@@ -440,11 +451,14 @@ export interface BeaconPlace {
   small?: boolean;
 }
 
+/** What a sign can teach: a button, or a move made of several. It has done its work once somebody does it. */
+export type Lesson = Button | 'move' | 'slam' | 'lunge' | 'thrust';
+
 export interface SignPlace {
   x: number;
   /** Its words, with the reader's key put in place of each `{light}`, `{move}` and so on. */
   text: string;
-  action?: Button | 'move';
+  action?: Lesson;
 }
 
 /** For a stage's road and its light. The backdrop `flat` is painted in these; a backdrop of its own may use them or not. */
@@ -507,19 +521,18 @@ export interface GiftChange {
   /** Multiplies these. */
   times?: Partial<Record<'harm' | 'poiseHarm' | 'knockback' | 'hold', number>>;
   /** Puts these in as they are. */
-  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds'>>;
+  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses' | 'wrecks'>>;
   /** Carries the elf so many pixels further forward, into the blow. */
   carries?: number;
-  /** Besides what the attack makes already. */
+  /** Besides what the attack makes already. Here `at` is from the step at which its blow lands, whichever attack it is. */
   makes?: MakeDef[];
 }
 
 /** Which of a weapon's attacks it changes. An attack may be more than one of these; the changes add up in this order. */
 export interface GiftChanges {
   every?: GiftChange;
+  /** The weapon's great blows (`WeaponDef.great`): the sword's last cut, every blow of the Twinhead, the spear's long thrust. */
   heavy?: GiftChange;
-  /** The first attack within `AFTER_ROLL` steps of a roll. */
-  afterRoll?: GiftChange;
 }
 
 /** What a fallen boss leaves (GDD §7.2): a change for good to one weapon. */

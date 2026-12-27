@@ -9,11 +9,11 @@ export type Half = 'alone' | 'left' | 'right';
 
 const LEFT: KeyTable = {
   left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-  light: ['KeyF'], heavy: ['KeyG'], roll: ['KeyH'], swap: ['KeyR'], swapBack: ['KeyQ'], power: ['KeyT'], flask: ['KeyY'],
+  light: ['KeyF'], heavy: ['KeyG'], roll: ['KeyH'], power: ['KeyT'], flask: ['KeyY'],
 };
 const RIGHT: KeyTable = {
   left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-  light: ['KeyK'], heavy: ['KeyL'], roll: ['Semicolon'], swap: ['KeyI'], swapBack: ['KeyU'], power: ['KeyO'], flask: ['KeyP'],
+  light: ['KeyK'], heavy: ['KeyL'], roll: ['Semicolon'], power: ['KeyO'], flask: ['KeyP'],
 };
 /** Both sets, so that no key changes its meaning when a second player takes the right one. */
 const alone = Object.fromEntries((Object.keys(LEFT) as Array<keyof KeyTable>).map((what) => [what, [...LEFT[what], ...RIGHT[what]]])) as unknown as KeyTable;
@@ -32,12 +32,13 @@ export const MENU_KEYS = {
 /** Buttons of the standard gamepad, by number. */
 export const PAD: Record<Direction | Button | 'pause' | 'confirm' | 'back', readonly number[]> = {
   left: [14], right: [15], up: [12], down: [13],
-  light: [2], heavy: [3], roll: [0], swap: [5], swapBack: [4], power: [1], flask: [6, 7],
+  light: [2], heavy: [3], roll: [0], power: [1], flask: [6, 7],
   pause: [9], confirm: [0], back: [1],
 };
 /**
  * What can be touched on the road (GDD §6.1). Places are from the lower right corner, clear of the notch and the home bar,
- * in the page's own pixels on a small phone. Swap is up and left of Light, where a thumb that straightens goes by itself.
+ * in the page's own pixels on a small phone. Big is up and left of Hit, where a thumb that straightens goes by itself: cuts
+ * and the blow that ends them are one movement.
  */
 export const TOUCH = {
   /** A window so high has everything at its own size; others by their height, between `least` and `most`. */
@@ -46,12 +47,11 @@ export const TOUCH = {
   tall: 500, lift: 0.12,
   edge: 8,
   buttons: {
-    light: { x: 78, y: 78, r: 34 },
-    heavy: { x: 32, y: 138, r: 28 },
-    swap: { x: 128, y: 128, r: 26 },
-    roll: { x: 34, y: 30, r: 26 },
-    power: { x: 86, y: 160, r: 24 },
-    flask: { x: 36, y: 198, r: 24 },
+    light: { x: 80, y: 80, r: 35 },
+    heavy: { x: 133, y: 129, r: 32 },
+    roll: { x: 34, y: 30, r: 27 },
+    power: { x: 32, y: 142, r: 26 },
+    flask: { x: 36, y: 197, r: 24 },
   },
   /** Where it goes when the second player's combo has its place, which ends at this share of the picture's height. */
   comboEnds: 0.48,
@@ -66,7 +66,7 @@ export const TOUCH = {
 export type TouchButton = keyof typeof TOUCH.buttons | 'pause';
 /** What is written on each button, and in every prompt that asks for it. No key or gamepad has a name like these. */
 export const TOUCH_NAMES: Record<PromptAction, string> = {
-  move: 'THUMB STICK', light: 'HIT', heavy: 'BIG', roll: 'ROLL', swap: 'SWAP', swapBack: 'SWAP', power: 'POWER', flask: 'DRINK',
+  move: 'THUMB STICK', light: 'HIT', heavy: 'BIG', roll: 'ROLL', power: 'POWER', flask: 'DRINK',
   pause: 'PAUSE', confirm: 'TAP', back: 'BACK', join: 'ANY KEY',
 };
 

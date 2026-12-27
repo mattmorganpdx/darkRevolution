@@ -1,5 +1,6 @@
-import type { Button } from '../../core/types';
 import { SIGNS, VIEW } from '../../data/tuning';
+import type { Lesson } from '../../data/types';
+import { MOVES } from '../../data/weapons';
 import { elfOf, playerOf } from '../fighter';
 import type { SimEvent, SimState } from '../types';
 import type { System } from '.';
@@ -19,15 +20,16 @@ export const signs: System = ({ state, stage }, events) => {
   });
 };
 
-function doneBy(state: SimState, event: SimEvent): Button[] | undefined {
+function doneBy(state: SimState, event: SimEvent): Lesson[] | undefined {
   switch (event.type) {
     case 'attackStarted': {
       const player = playerOf(state, event.who);
       const action = elfOf(state, player)?.action;
-      return action?.kind === 'attack' && (action.by === 'light' || action.by === 'heavy') ? [action.by] : undefined;
+      if (action?.kind !== 'attack' || action.by === 'own') return undefined;
+      const move = ({ [MOVES.slam]: 'slam', [MOVES.lunge]: 'lunge', [MOVES.thrust]: 'thrust' } as Record<string, Lesson>)[event.attack];
+      return [action.by === 'light' ? 'light' : 'heavy', ...(move ? [move] : [])];
     }
     case 'rolled': return ['roll'];
-    case 'swapped': case 'swapStrike': return ['swap', 'swapBack'];
     case 'powerCast': return ['power'];
     case 'flaskDrunk': return ['flask'];
   }

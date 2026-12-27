@@ -75,7 +75,7 @@ export const label = (ctx: Ctx, text: string, x: number, y: number, colour: stri
 
 export const attackAt = (id: string, step: number): Action => {
   const { windup } = attacks.get(id);
-  const by = id.endsWith('.heavy') ? 'heavy' : id.endsWith('.swap') ? 'swap' : weapons.has(id.split('.')[0]) ? 'light' : 'own';
+  const by = weapons.has(id.split('.')[0]) ? 'light' : 'own';
   return { kind: 'attack', attack: id, by, link: 0, windup, struck: [], step };
 };
 
@@ -89,12 +89,13 @@ interface Animation {
 
 function animationsOf(def: string, weapon: string | undefined): Animation[] {
   const held = weapon ? weapons.get(weapon) : null;
-  const own = held ? [...held.light, held.heavy, held.swapStrike] : fighters.get(def).attacks;
+  const own = held ? held.attacks : fighters.get(def).attacks;
   const lasting = (kind: 'hurt' | 'stagger' | 'down' | 'rise' | 'dead' | 'drink', length: number): Animation => ({ name: kind, length, at: (step) => ({ action: { kind, step, length } }) });
   const speed = fighters.get(def).speed.along;
   return [
     { name: 'idle', length: 120, at: (step) => ({ action: { kind: 'idle', step } }) },
     ...(held ? [{ name: 'draw', length: 24, at: (step: number) => ({ action: { kind: 'idle' as const, step }, drawn: step }) }] : []),
+    ...(held?.id === 'spear' ? [{ name: 'aim', length: 60, at: (step: number) => ({ action: { kind: 'aim' as const, step, loose: false } }) }] : []),
     { name: 'move', length: 120, at: (step) => ({ action: { kind: 'move', step }, vx: speed }) },
     ...own.map((a): Animation => ({ name: a.id, length: a.steps, at: (step) => ({ action: attackAt(a.id, step) }) })),
     ...(held ? [{ name: 'roll', length: ROLL.steps, at: (step: number) => ({ action: { kind: 'roll' as const, step, length: ROLL.steps, dirX: 1 as const, dirZ: 0 as const }, vx: 2 }) }] : []),
@@ -193,7 +194,7 @@ const outlines = page('outlines', (ctx) => {
   ground(ctx, [], '#b98a74');
   everybody.forEach((s, i) => draw(ctx, s, 38 + i * 74, 110, { flat: '#000000' }));
   draw(ctx, { def: 'grusk', action: idle, facing: -1 }, 410, 246, { flat: '#000000' });
-  ['sword.light1', 'twinhead.heavy', 'spear.light1'].forEach((id, i) => draw(ctx, { def: 'elf', weapon: id.split('.')[0], action: attackAt(id, attacks.get(id).windup - 2) }, 60 + i * 110, 236, { flat: '#000000' }));
+  ['sword.light1', 'twinhead.heavy', 'spear.lunge'].forEach((id, i) => draw(ctx, { def: 'elf', weapon: id.split('.')[0], action: attackAt(id, attacks.get(id).windup - 2) }, 60 + i * 110, 236, { flat: '#000000' }));
 });
 
 const GRUSK: Shown = { def: 'grusk', action: idle, facing: -1 };
@@ -276,7 +277,7 @@ const large = page('weapons', (ctx) => {
   });
 });
 
-const ofElf = weapons.all.flatMap((w) => [...w.light, w.heavy, w.swapStrike].map((a) => [w.id, a.id] as const));
+const ofElf = weapons.all.flatMap((w) => w.attacks.map((a) => [w.id, a.id] as const));
 /** Each attack of a weapon at the moment it can first hit, over the box it hits. */
 const impact = (weapon: string) =>
   page(`impact-${weapon}`, (ctx) => {

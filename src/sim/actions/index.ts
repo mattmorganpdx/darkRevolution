@@ -1,9 +1,10 @@
 // What a fighter does in each action, a file for each. The commands that begin them are in `../commands.ts`.
 import type { Action, ActionKind, Fighter } from '../types';
+import { aim } from './aim';
 import { attack } from './attack';
 import { cast } from './cast';
 import { dead } from './dead';
-import { down } from './down';
+import { down, rise } from './down';
 import { drop } from './drop';
 import { drink } from './drink';
 import { enter } from './enter';
@@ -25,7 +26,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   attack,
   hurt: lasting('hurt'),
   down,
-  rise: lasting('rise', { open: false }),
+  rise,
   dead,
   enter,
   roll,
@@ -41,6 +42,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   cast,
   stagger: lasting('stagger'),
   guard,
+  aim,
   pile,
 };
 

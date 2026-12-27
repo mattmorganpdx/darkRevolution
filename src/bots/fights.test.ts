@@ -1,5 +1,6 @@
 // What the enemies are meant to be worth, played out (issue #3). Wide enough to let numbers be tuned, not to let them drift.
 import { describe, expect, it } from 'vitest';
+import { ROAD_OF_STAGES } from '../data/stages';
 import { runFights } from './fights';
 import { runStage } from './run';
 
@@ -41,19 +42,23 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
 
   it('on Squire somebody who only mashes wins sometimes, and somebody who has learned the game always', () => {
     const { won } = tries('masher', 'squire');
-    expect(won).toBeGreaterThan(0.1);
-    expect(won).toBeLessThan(0.7);
+    expect(won).toBeGreaterThan(0.25);
+    expect(won).toBeLessThan(0.9);
     const learner = tries('learner', 'squire');
     expect(learner.won).toBeGreaterThan(0.9);
     expect(learner.seconds).toBeGreaterThan(52);
     expect(learner.seconds).toBeLessThan(120);
   });
 
-  it('on Knight mashing never does it, and rolling and swapping does about half the time', () => {
+  it('on Knight mashing never does it, and rolling and ending his cuts with Big does about half the time', { timeout: 60_000 }, () => {
     expect(tries('masher', 'knight').won).toBe(0);
     const { won, seconds } = tries('learner', 'knight');
-    expect(won).toBeGreaterThan(0.25);
-    expect(won).toBeLessThan(0.75);
+    expect(won).toBeGreaterThan(0.35);
+    expect(won).toBeLessThan(0.8);
+    // Who never uses the spear can do it, but seldom at the first try.
+    const { won: without } = tries('no-spear', 'knight');
+    expect(without).toBeGreaterThan(0.08);
+    expect(without).toBeLessThan(0.5);
     expect(seconds).toBeGreaterThan(80);
     expect(seconds).toBeLessThan(180);
   });
@@ -72,13 +77,13 @@ describe('Varn, from the Beacon before the ring of stones, on a first try', () =
     expect(tries('child', 'squire').won).toBeGreaterThan(0.8);
     const { won } = tries('masher', 'squire');
     expect(won).toBeGreaterThan(0.15);
-    expect(won).toBeLessThan(0.7);
+    expect(won).toBeLessThan(0.9);
   });
 
   it('on Knight mashing does not do it, and leading him into the stones does about half the time', { timeout: 120_000 }, () => {
     expect(tries('masher', 'knight', { games: 20 }).won).toBeLessThan(0.1);
     const { won, seconds } = tries('learner', 'knight');
-    expect(won).toBeGreaterThan(0.25);
+    expect(won).toBeGreaterThan(0.3);
     expect(won).toBeLessThan(0.75);
     expect(seconds).toBeGreaterThan(60);
     expect(seconds).toBeLessThan(120);
@@ -102,7 +107,7 @@ describe('the whole road, for whom it was made (GDD §10)', () => {
     expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(22);
     expect(mean(runs.map((r) => r.falls))).toBeLessThan(1);
     expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.5);
-    expect(mean(runs.map((r) => r.steps / 60))).toBeGreaterThan(270);
+    expect(mean(runs.map((r) => r.steps / 60))).toBeGreaterThan(240);
   });
 
   it('a child who picks Knight gets to the first Beacon, and not to the end', { timeout: 60_000 }, () => {
@@ -111,9 +116,31 @@ describe('the whole road, for whom it was made (GDD §10)', () => {
     expect(runs.filter((r) => r.end === 'cleared').length).toBeLessThan(4);
   });
 
-  it('with all three weapons one falls less than with any one of them', { timeout: 60_000 }, () => {
-    const falls = (bot: string) => mean(road(bot, 'knight', 24).map((r) => r.falls));
-    const all = falls('learner');
-    for (const one of ['only-sword', 'only-twinhead', 'only-spear']) expect(falls(one), one).toBeGreaterThan(all * 1.3);
+  it('whoever ends their cuts with Big falls less than whoever does not, and with the spear too, less again', { timeout: 120_000 }, () => {
+    const falls = (bot: string) => mean(road(bot, 'knight', 40).map((r) => r.falls));
+    const [sword, big, all] = [falls('only-sword'), falls('no-spear'), falls('learner')];
+    expect(sword).toBeGreaterThan(big * 1.15);
+    expect(big).toBeGreaterThan(all);
+  });
+});
+
+describe('the Marrow King, from the Beacon before his heart, on a first try', () => {
+  const won = (bot: string, difficulty: string, games = 40) =>
+    Array.from({ length: games }, (_, i) => runStage({ stage: 'inside-the-mountain', beacon: 'heart', difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot)).filter((r) => r.end === 'cleared').length / games;
+
+  it('is hard for somebody who has learned the game, and harder without the spear', { timeout: 240_000 }, () => {
+    const learner = won('learner', 'knight');
+    expect(learner).toBeGreaterThan(0.3);
+    expect(learner).toBeLessThan(0.75);
+    expect(won('no-spear', 'knight')).toBeLessThan(learner);
+    expect(won('masher', 'knight', 20)).toBe(0);
+  });
+});
+
+describe('a child who only presses Hit', () => {
+  it.each(ROAD_OF_STAGES.map((s) => s.id))('finishes %s on Squire, going back to a Beacon now and then', { timeout: 240_000 }, (stage) => {
+    const runs = Array.from({ length: 16 }, (_, i) => runStage({ stage, difficulty: 'squire', seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, 'masher', { tries: 5 }));
+    expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(13);
+    expect(runs.reduce((sum, r) => sum + r.falls, 0) / runs.length).toBeLessThan(3);
   });
 });

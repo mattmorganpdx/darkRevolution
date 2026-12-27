@@ -7,7 +7,7 @@ import { weapons } from './weapons';
 
 /** Every attack of every weapon and every fighter, by id. Nothing is added here by hand. */
 export const attacks = registry<AttackDef>('attack', [
-  ...weapons.all.flatMap((w) => [...w.light, w.heavy, w.swapStrike]),
+  ...weapons.all.flatMap((w) => w.attacks),
   ...fighters.all.flatMap((f) => f.attacks),
 ]);
 

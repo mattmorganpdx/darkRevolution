@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { difficulties } from '../data/difficulties';
 import { stages } from '../data/stages';
 import { bots } from '.';
-import { PLAYERS } from '../data/tuning';
 import { makeWorld } from '../sim/test-kit';
-import { attackTimes, chainTimes, harmTable } from './harm';
+import { attackTimes, flowTimes, harmTable } from './harm';
 import { runStage } from './run';
 
 const players = [{ name: 'BOT', cls: 'cleric' }];
@@ -23,32 +22,37 @@ it('every bot gets somewhere on the road, on either difficulty', () => {
   }
 });
 
-describe('the claims of the weapons, measured', () => {
+describe('the claims of the fight, measured', () => {
   const rows = Object.fromEntries(harmTable().map((r) => [r.name, r]));
-  const { sword, spear, twinhead, swapper } = rows;
+  const hit = rows['Hit'];
 
-  it('against one: the sword, then the spear, then the Twinhead', () => {
-    expect(sword.one).toBeGreaterThan(spear.one);
-    expect(spear.one).toBeGreaterThan(twinhead.one);
+  it('mashing Hit fights well, and cuts that end in Big fight better by a fifth', () => {
+    expect(rows['Hit Hit Hit, Big'].one).toBeGreaterThan(1.2 * hit.one);
+    expect(rows['Hit Hit Hit, Big'].one).toBeLessThan(1.6 * hit.one);
   });
 
-  it('against three side by side: the Twinhead, by far', () => {
-    expect(twinhead.three).toBeGreaterThan(1.5 * Math.max(sword.three, spear.three));
+  it('against three side by side the sweep is worth far more than cuts', () => {
+    expect(rows['Hit, Big'].three).toBeGreaterThan(1.4 * hit.three);
   });
 
-  it('a swap strike at the end of every chain is worth a quarter more than the best weapon alone, and costs no stamina', () => {
-    expect(swapper.one).toBeGreaterThanOrEqual(1.25 * Math.max(sword.one, spear.one, twinhead.one));
-    expect(swapper.stamina).toBe(PLAYERS.stamina);
+  it('three cuts and the slam can go on for ever, and a sweep after every cut cannot', () => {
+    expect(rows['Hit Hit Hit, Big'].stamina).toBeGreaterThan(40);
+    expect(rows['Hit, Big'].stamina).toBe(0);
   });
 
-  it('the attacks take the time they are meant to', () => {
+  it('holding Hit is no way to fight somebody who stands beside him', () => {
+    expect(rows['hold Hit'].one).toBeLessThan(rows['Hit Hit Hit, Big'].one);
+  });
+
+  it('the moves take the time they are meant to', () => {
     const times = Object.fromEntries(attackTimes().map((a) => [a.id, a]));
-    for (const [weapon, light, heavy, reach] of [['sword', 0.1, 0.3, 26], ['twinhead', 0.35, 0.6, 34], ['spear', 0.2, 0.4, 52]] as const) {
-      expect(times[`${weapon}.light1`].impact).toBeCloseTo(light, 1);
-      expect(times[`${weapon}.heavy`].impact).toBeCloseTo(heavy, 1);
-      expect(times[`${weapon}.light1`].reach).toBe(reach);
+    for (const [id, impact, reach] of [['sword.light1', 0.1, 26], ['twinhead.sweep', 0.2, 34], ['twinhead.slam', 0.2, 70], ['twinhead.heavy', 0.6, 70], ['spear.lunge', 0.1, 60], ['spear.thrust', 0.1, 68]] as const) {
+      expect(times[id].impact, id).toBeCloseTo(impact, 1);
+      expect(times[id].reach, id).toBe(reach);
     }
-    for (const [i, seconds] of [1, 1.3, 1.1].entries()) expect(chainTimes()[i].seconds).toBeCloseTo(seconds, 1);
+    // Cuts, a blow, and cuts again: under a second, and no longer than the four cuts.
+    const [cuts, ...ended] = flowTimes();
+    for (const { flow, seconds } of ended) expect(seconds, flow).toBeLessThan(cuts.seconds);
   });
 });
 

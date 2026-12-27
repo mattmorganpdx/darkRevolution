@@ -6,7 +6,7 @@
 //   expect(w.count('hit')).toBe(1);
 import { NO_INPUT, type InputFrame } from '../core/types';
 import { createSim, worldOf } from './create';
-import { addFighter, elfOf } from './fighter';
+import { addFighter, beginAttack, elfOf } from './fighter';
 import { step } from './step';
 import type { Fighter, PlayerSetup, SimEvent, SimEventOf, SimSetup, SimState } from './types';
 
@@ -22,6 +22,8 @@ export interface TestWorld {
    * be given too.
    */
   put(def: string, options?: Partial<Omit<Fighter, 'id' | 'def'>> & { ahead?: number; beside?: number }): Fighter;
+  /** An elf begins an attack of any weapon, by its id, whatever it takes to come to it in a game. */
+  strike(attack: string, player?: number): TestWorld;
   /** One step with these held, then one with nothing. For a press that is let go at once. */
   press(held: Partial<InputFrame>, player?: number): TestWorld;
   /** This many steps with these held. `both` gives what each player holds. */
@@ -62,6 +64,10 @@ export function makeWorld({ players = 1, ...setup }: Partial<Omit<SimSetup, 'pla
       const { x, z } = elf();
       const f = addFighter(worldOf(state, events), def, 'crown', { x: x + ahead, z: z + beside, facing: ahead < 0 ? 1 : -1 });
       return Object.assign(f, rest);
+    },
+    strike(attack, player) {
+      beginAttack(worldOf(state, events), elf(player), attack, 'light');
+      return world;
     },
     press: (held, player) => hold(held, 1, player).run(1),
     hold,

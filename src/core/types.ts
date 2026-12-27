@@ -1,7 +1,7 @@
 // What the whole game shares: what a player holds, where the game is, what is kept. Pure: the sim imports from here.
 
-/** What one player can do besides move. Held, not pressed: the sim finds presses by comparing with the frame before. */
-export const BUTTONS = ['light', 'heavy', 'roll', 'swap', 'swapBack', 'power', 'flask'] as const;
+/** What one player can do besides move: `light` is Hit, and `heavy` is Big. Held, not pressed: the sim finds presses by comparing with the frame before. */
+export const BUTTONS = ['light', 'heavy', 'roll', 'power', 'flask'] as const;
 export type Button = (typeof BUTTONS)[number];
 
 export type Axis = -1 | 0 | 1;
@@ -15,7 +15,7 @@ export interface InputFrame extends Record<Button, boolean> {
 }
 
 export const NO_INPUT: Readonly<InputFrame> = Object.freeze({
-  moveX: 0, moveZ: 0, light: false, heavy: false, roll: false, swap: false, swapBack: false, power: false, flask: false,
+  moveX: 0, moveZ: 0, light: false, heavy: false, roll: false, power: false, flask: false,
 });
 
 /** Anything a prompt can name the key for. */

@@ -1,6 +1,6 @@
 // What each thing that happens sounds like.
 import { fighters } from '../data/fighters';
-import { isLunge } from '../data/gifts';
+import { isCharge } from '../data/gifts';
 import { attacks } from '../data/attacks';
 import { KING, THRONE } from '../data/fighters/marrow-king';
 import { patches } from '../data/patches';
@@ -150,7 +150,7 @@ export const CUES: Cues<GameEvent> = {
   // ---- The fight
   attackStarted({ who, def, attack, windup }, { luck, state }) {
     // Hooves under him, for a moment.
-    if (isLunge(state?.fighters.find((f) => f.id === who)?.action)) return one([breath(380, 2400, 0.3, 0.34), ...[0, 0.07, 0.17].map((at): Note => ({ voice: 'triangle', at, length: 0.08, level: 0.34, hz: 170, to: 80 }))], { family: 'swap' });
+    if (isCharge(state?.fighters.find((f) => f.id === who)?.action)) return one([breath(380, 2400, 0.3, 0.34), ...[0, 0.07, 0.17].map((at): Note => ({ voice: 'triangle', at, length: 0.08, level: 0.34, hz: 170, to: 80 }))], { family: 'swap' });
     // Only what can be rolled away from is worth a warning.
     if (fighters.get(def).weapons.length) return null;
     if (fighters.get(def).mount) return huntingHorn(windup / 60, who);
@@ -244,7 +244,7 @@ export const CUES: Cues<GameEvent> = {
   rolled: (_, { luck }) => one([breath(420 * about(luck), 900, 0.24, 0.24), { voice: 'noise', at: 0.13, length: 0.1, level: 0.14, filter: { type: 'lowpass', hz: 380 } }], { family: 'roll' }),
   swapped: ({ weapon }) => one(ring((STEEL[weapon] ?? 700) * 1.5, 0.16, 0.16, 0, 0.15), { family: 'swap' }),
   winded: () => one([breath(520, 300, 0.16, 0.3), breath(480, 260, 0.2, 0.3, 0.19)], { family: 'winded' }),
-  swapStrike({ weapon }) {
+  finisher({ weapon }) {
     const hz = STEEL[weapon] ?? 700;
     return one([
       ...ring(hz, 0.4, 0.17, 0, 0.45), ...ring(hz * 1.5, 0.36, 0.14, 0.055, 0.45),

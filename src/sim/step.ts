@@ -66,7 +66,10 @@ function askMind(world: World, f: Fighter): Intent {
   if (target !== undefined) f.target = target;
   if (remember) Object.assign(f.memory, remember);
   const wants = { ...NOTHING, ...intent };
-  return world.state.things.length ? { ...wants, ...goRound(world, f, wants, world.state.fighters.find((each) => each.id === f.target)) } : wants;
+  if (!world.state.things.length) return wants;
+  // One who has lost a turn on the way tries the other way round a rock, by turns.
+  const goal = (f.turn.lost ?? 0) % 2 ? null : world.state.fighters.find((each) => each.id === f.target);
+  return { ...wants, ...goRound(world, f, wants, goal) };
 }
 
 function act(world: World, f: Fighter, intent: Intent): void {

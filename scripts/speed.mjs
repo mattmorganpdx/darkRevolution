@@ -1,12 +1,12 @@
 // How long a frame takes in the largest fights, in headless Chrome with software rendering: the worst case for a laptop.
-//   pnpm speed [--seconds 20] [--slow 4] [--phone notch]
+//   pnpm speed [--seconds 20] [--slow 4] [--phone notch] [--scene speed-mill,speed-king]
 // `--slow` makes the processor so many times slower. A frame has 16.7 ms at sixty a second. The first two seconds, when
 // everything is painted for the first time, are counted by themselves. `cpu ms` is what the page's own thread worked for each
 // frame, without what it waited for: compare it without `--slow`, on a machine that is busy with other things.
 import { parseArgs } from 'node:util';
 import { withGame } from './lib/game.mjs';
 
-const { values } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, slow: { type: 'string', default: '1' }, phone: { type: 'string' } } });
+const { values } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, slow: { type: 'string', default: '1' }, scene: { type: 'string' }, phone: { type: 'string' } } });
 const [seconds, slow] = [values.seconds, values.slow].map(Number);
 const KEYS = ['KeyF', 'KeyK', 'KeyG', 'KeyL', 'KeyR', 'KeyI', 'KeyT', 'KeyO'];
 
@@ -14,7 +14,7 @@ const at = (list, share) => list.toSorted((a, b) => a - b)[Math.min(list.length 
 
 await withGame(async (open) => {
   console.log(`processor ${slow} times slower\n${'scene'.padEnd(14)}${['frames/s', 'median ms', '95th', '99th', 'longest', 'in the first 2 s', 'cpu ms', 'fighters'].map((h) => h.padStart(18)).join('')}`);
-  for (const scene of ['speed-mill', 'speed-gate', 'speed-shore', 'skarn-speed']) {
+  for (const scene of values.scene?.split(',') ?? ['speed-mill', 'speed-gate', 'speed-moor', 'speed-shore', 'skarn-speed', 'speed-mountain', 'speed-king']) {
     const { page } = await open(`scene=${scene}&live`, undefined, { phone: values.phone });
     await page.evaluate(() => {
       window.took = [];

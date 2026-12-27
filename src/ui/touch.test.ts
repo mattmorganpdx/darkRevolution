@@ -94,12 +94,12 @@ describe('fingers', () => {
     expect(touch.held.size).toBe(0);
   });
 
-  it('slide from Light to Swap', () => {
+  it('slide from Hit to Big', () => {
     const { touch, layout: { buttons }, said } = hands();
     touch.start(1, buttons.light, true);
-    touch.move(1, buttons.swap);
+    touch.move(1, buttons.heavy);
     touch.end(1);
-    expect(said).toEqual(['+light', '-light', '+swap', '-swap']);
+    expect(said).toEqual(['+light', '-light', '+heavy', '-heavy']);
   });
 
   it('press what they land beside, and pause only by landing on it', () => {

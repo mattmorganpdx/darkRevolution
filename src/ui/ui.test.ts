@@ -10,7 +10,7 @@ import { canForge } from '../render/forge';
 import { makeWorld } from '../sim/test-kit';
 import { drawWeapon } from './icons';
 import { enterName } from './name-entry';
-import { bossOf, resultsOf, weaponsOf } from './readout';
+import { bossOf, resultsOf, weaponsOf, strikingOf } from './readout';
 import type { Ctx } from '../render/types';
 
 describe('a name', () => {
@@ -55,10 +55,12 @@ it('has a picture of every weapon the elf carries', () => {
   }
 });
 
-it('reads the weapons from the one in hand, and a boss', () => {
+it('reads the weapons, always in their places, and a boss', () => {
   const w = makeWorld();
-  w.elf().weapon = 'twinhead';
-  expect(weaponsOf(w.elf())).toEqual(['twinhead', 'spear', 'sword']);
+  expect(strikingOf(w.elf())).toBeNull();
+  w.strike('twinhead.sweep');
+  expect(strikingOf(w.elf())).toBe('twinhead');
+  expect(weaponsOf(w.elf())).toEqual(['sword', 'twinhead', 'spear']);
   expect(bossOf(w.state)).toBeNull();
   const boss = w.put('grusk', { mind: null });
   boss.health = boss.maxHealth / 2;

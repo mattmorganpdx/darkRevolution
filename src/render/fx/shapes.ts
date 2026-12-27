@@ -2,8 +2,9 @@
 import { matterOf, sizeOf } from '../../data/blows';
 import { attacks, strikeOf } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
-import { isLunge } from '../../data/gifts';
+import { isCharge } from '../../data/gifts';
 import type { HarmKind } from '../../data/types';
+import { MOVES } from '../../data/weapons';
 import type { Fit, Point, Side, SimEvent, SimState } from '../../sim/types';
 import { fillPolygon } from '../pixels';
 import type { Ctx, Layer, RoadFrame } from '../types';
@@ -182,7 +183,8 @@ export function createShapes(pulse: Pulse): Layer {
     switch (e.type) {
       case 'attackStarted':
         if (fighters.get(e.def).weapons.length === 0) glint(e.who, e.attack, e.windup);
-        else if (isLunge(state.fighters.find((f) => f.id === e.who)?.action)) streak(e.who, STREAKS.sword);
+        else if (e.attack === MOVES.lunge || e.attack === MOVES.thrust) streak(e.who, STREAKS.spear);
+        else if (isCharge(state.fighters.find((f) => f.id === e.who)?.action)) streak(e.who, STREAKS.sword);
         break;
       case 'hit': {
         const whom = state.fighters.find((f) => f.id === e.whom);
@@ -220,7 +222,7 @@ export function createShapes(pulse: Pulse): Layer {
       case 'died':
         burst({ ...e.at, y: e.at.y + 22 }, 34, 16, e.team === 'elves' ? COLOURS.elf : COLOURS.right, { from: 8 });
         break;
-      case 'swapStrike':
+      case 'finisher':
         streak(e.who, STREAKS[e.weapon] ?? OTHER);
         break;
       case 'thingHit':

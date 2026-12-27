@@ -38,6 +38,19 @@ describe('an Emberling', () => {
     expect(Math.min(from['emberling.bite'].length, from['emberling.spit'].length)).toBeGreaterThan(6);
   });
 
+  it('does not back away for ever from somebody who keeps at its heels', () => {
+    const w = standing();
+    const foe = w.put('emberling', { ahead: 60, beside: 16, memory: { wish: 1 } });
+    // As close as before, whatever it does.
+    for (let i = 0; i < 1200 && !w.count('attackStarted'); i++) {
+      w.run(1);
+      if (!foe.turn.mine) foe.memory.wish = 1;
+      // Now on one side of it and now on the other, so that it never comes to the edge of the screen.
+      w.elf().x = foe.x + (i % 80 < 40 ? -1 : 1) * 32;
+    }
+    expect(w.all('attackStarted')[0]?.attack).toBe('emberling.bite');
+  });
+
   it('spits where the elf stood: whoever walks on is not hit, and the road burns there for a while', () => {
     const w = standing();
     const { x } = w.elf();
@@ -53,15 +66,13 @@ describe('an Emberling', () => {
   });
 
   it('falls soonest to the spear, and last to the hammer', () => {
-    const harm = (weapon: string, button: 'light' | 'heavy') => {
+    const harm = (attack: string) => {
       const w = standing();
-      w.elf().weapon = weapon;
       w.put('emberling', { ahead: 30, mind: null });
-      w.hold({ [button]: true }, 1);
-      return w.until('hit').fit;
+      return w.strike(attack).until('hit').fit;
     };
-    expect(harm('spear', 'light')).toBe('right');
-    expect(harm('twinhead', 'heavy')).toBe('wrong');
+    expect(harm('spear.lunge')).toBe('right');
+    expect(harm('twinhead.slam')).toBe('wrong');
   });
 
   it('leaves no bones', () => {
@@ -180,7 +191,7 @@ describe('on Squire', () => {
   }
 
   it('shows the first pillar on an Emberling, in plain view, on either difficulty', () => {
-    for (const difficulty of ['squire', 'knight']) for (const bot of ['swapper', 'child']) {
+    for (const difficulty of ['squire', 'knight']) for (const bot of ['finisher', 'child']) {
       const { laid, first, state } = pillars(difficulty, bot);
       expect(laid[0].far).toBeGreaterThan(110);
       expect(first).toMatchObject({ fells: true });

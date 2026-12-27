@@ -10,6 +10,7 @@ import { createPlate } from '../../render/rig/plate';
 import { step } from '../../sim';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Fighter, SimEvent } from '../../sim/types';
+import { crush } from './cinder';
 import { attackAt, draw, film, ground, label, page, rows } from './gallery';
 import type { Scene } from './types';
 
@@ -131,6 +132,8 @@ export const moor: Scene[] = [
     },
   },
   ...both('moor-5-barrows', 4260, [['pikeman', 330, 44], ['bowman', 430, 20, doing('bowman.loose', 0.5)], ['blade', 90, 40], ['knifer', 250, 10]]),
+  // For `pnpm speed`.
+  { id: 'speed-moor', make: () => ({ phase: 'stage', state: crush(4260, ['pikeman', 'bowman', 'blade', 'knifer', 'pikeman'], road).state }) },
   ...both('moor-6-high', 5420, [['pikeman', 262, 32, doing('pikeman.shove', 0.9)], ['bowman', 60, 50]]),
   scene('moor-7-ring-road', 6140, [], { change: (w) => void Object.assign(w.elf(), { x: 6350 }) }),
   ...both('moor-8-ring', road.length - 480),

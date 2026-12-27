@@ -96,6 +96,14 @@ export const king: Scene[] = [
     beginAttack(rules(w), f, 'king.knit', 'own');
   })),
   after('king-burns', def.roar!.at + 120, () => floored(90, (f) => Object.assign(f, { health: f.maxHealth * 0.3, phase: 2 }))),
+  // For `pnpm speed`: the heart burns, and there are two of them.
+  after('speed-king', 1, () => {
+    const w = floored(120, () => {}, 3);
+    w.put('blade', { ahead: -60, health: 9000 });
+    w.put('knifer', { ahead: 90, health: 9000 });
+    for (const f of w.state.fighters) Object.assign(f, { health: f.def === 'marrow-king' ? 3e5 : 1e6, maxHealth: 1e6, mind: f.def === 'marrow-king' ? 'marrow-king' : f.mind });
+    return w;
+  }),
   ...[12, 40, 80, 112, 190].map((steps, i) => after(`king-falls-${i + 1}`, steps, () => floored(120, (f, w) => {
     Object.assign(f, { health: 0, action: { kind: 'dead', step: 0, length: 600 } });
     w.state.patches = [];

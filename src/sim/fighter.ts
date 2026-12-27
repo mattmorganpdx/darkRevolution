@@ -4,13 +4,14 @@ import { fighters } from '../data/fighters';
 import { windupOf } from '../data/revolutions';
 import { LENGTHS, PLAYERS } from '../data/tuning';
 import type { AttackDef, PartDef } from '../data/types';
+import { weaponFor } from '../data/weapons';
 import type { Action, Fighter, PartState, Point, Side, SimState, Team, World } from './types';
 
 /** Puts a new fighter on the road. It is in `state.fighters` when this returns. */
 export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: string, team: Team, place: Partial<Point> & { facing?: Side }): Fighter {
   const { state, difficulty } = world;
   const from = fighters.get(def);
-  const tough = from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth * ((difficulty.mild && from.mild?.health) || 1);
+  const tough = (from.boss ? difficulty.bossHealth * bossShare(state) : difficulty.enemyHealth) * ((difficulty.mild && from.mild?.health) || 1);
   const health = team === 'crown' ? Math.round(from.health * tough) : from.health;
   const fighter: Fighter = {
     id: state.nextId++,
@@ -30,9 +31,10 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     chain: null,
     glow: 0,
     rolled: 0,
+    holding: 0,
     warded: from.warded ?? false,
     rides: null,
-    parts: (from.parts ?? []).map((p) => partOf(p, team === 'crown' ? tough : 1)),
+    parts: (from.parts ?? []).map((p) => partOf(p, team === 'crown' ? tough * (difficulty.bossParts ?? 1) : 1)),
     burn: null,
     waiting: null,
     mind: from.mind,
@@ -80,6 +82,15 @@ const EVEN = { speed: 1, windup: 1, rest: 1 };
 /** What a boss's phase makes of its speed, its wind-ups and its rest. 1 for everybody else. */
 export const paceOf = (f: Fighter): typeof EVEN => fighters.get(f.def).phases?.[f.phase - 2] ?? EVEN;
 
+/** What a boss's health cannot fall below while a phase of its own is still to come (`BOSS.holds`). 0 for everybody else. */
+export function leastHealth(f: Fighter): number {
+  const { boss, phases } = fighters.get(f.def);
+  const next = boss ? phases?.[f.phase - 1] : undefined;
+  return next ? Math.max(1, Math.ceil(f.maxHealth * next.below * BOSS.holds)) : 0;
+}
+/** Has been brought down as far as he can be before his next phase. */
+export const isHeld = (f: Fighter): boolean => f.health > 0 && f.health <= leastHealth(f);
+
 /** No Revolution makes it shorter than can be read; a boss's own later phases may. */
 const windupFor = ({ difficulty, state }: World, def: AttackDef, f: Fighter): number => {
   const steps = def.windup * paceOf(f).windup * ((difficulty.mild && fighters.get(f.def).mild?.windup) || 1);
@@ -90,8 +101,13 @@ export function beginAttack(world: World, f: Fighter, id: string, by: Extract<Ac
   const def = attacks.get(id);
   const windup = f.team === 'crown' ? windupFor(world, def, f) : def.windup;
   begin(f, { kind: 'attack', step: 0, attack: id, by, link, windup, struck: [] });
+  const weapon = weaponFor(id)?.id;
+  if (weapon && weapon !== f.weapon) {
+    f.weapon = weapon;
+    world.emit({ type: 'swapped', who: f.id, weapon });
+  }
   const gifts = f.weapon ? world.state.players[playerOf(world.state, f.id)]?.gifts[f.weapon] : undefined;
-  if (gifts?.length) Object.assign(f.action, { gifts: [...gifts], rolled: f.rolled > 0 });
+  if (gifts?.length) Object.assign(f.action, { gifts: [...gifts] });
   f.rolled = 0;
   world.emit({ type: 'attackStarted', who: f.id, def: f.def, attack: id, weapon: f.weapon, windup, at: at(f) });
 }

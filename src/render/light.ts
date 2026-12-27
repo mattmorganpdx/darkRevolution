@@ -13,25 +13,30 @@ function pool(radius: number, high: number, colour: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [radius * 2, high * 2];
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = colour;
+  // All at once: a box for every pixel of a large one takes longer than a frame has.
+  const image = ctx.createImageData(radius * 2, high * 2);
+  const words = new Uint32Array(image.data.buffer);
+  const n = parseInt(colour.slice(1), 16);
+  const word = ((n & 255) << 16) | (n & 0xff00) | (n >> 16);
   for (let y = 0; y < high * 2; y++) {
     for (let x = 0; x < radius * 2; x++) {
       const far = Math.hypot((x + 0.5) / radius - 1, (y + 0.5) / high - 1);
       const light = Math.max(0, 1 - far) ** 1.6 * STEPS;
       const level = Math.floor(light) + (dithered(x, y, light % 1) ? 1 : 0);
       if (!level) continue;
-      ctx.globalAlpha = level / STEPS;
-      ctx.fillRect(x, y, 1, 1);
+      words[y * radius * 2 + x] = ((Math.round((level / STEPS) * 255) << 24) | word) >>> 0;
     }
   }
+  ctx.putImageData(image, 0, 0);
   pools.set(id, canvas);
   return canvas;
 }
 
 /** Light added over what is there. `strength` is how bright its middle is, to 1. `flat` squashes it, for light lying on the ground. */
 export function glow(ctx: Ctx, x: number, y: number, radius: number, colour: string, strength: number, flat = 1): void {
-  // In steps of two, so that a flicker needs only a few of them.
-  const r = Math.max(2, Math.round(radius / 2) * 2);
+  // In steps, so that a flicker needs only a few of them, and light that grows not one for every frame.
+  const grain = radius < 40 ? 2 : 8;
+  const r = Math.max(2, Math.round(radius / grain) * grain);
   const high = Math.max(1, Math.round(r * flat));
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

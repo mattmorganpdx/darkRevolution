@@ -6,7 +6,7 @@ import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
 import { attackOf } from './attack-clock';
 import { hurtBox, hurtBoxes, overlap, partBox, strikeBoxes } from './boxes';
-import { at, begin, bossShare, playerOf, stagger } from './fighter';
+import { at, begin, bossShare, leastHealth, playerOf, stagger } from './fighter';
 import { holdOf } from './hold';
 import type { Fighter, Fit, PartState, Point, Side, World } from './types';
 
@@ -82,21 +82,25 @@ export function harmOf({ difficulty }: World, { by, whom, part, def }: Blow): { 
   const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
   const glow = by && by.glow > 0 && (target.leavesPile || target.bones) ? DAWNBURST.glow.harm : 1;
   const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
-  const hard = whom.team === 'elves' ? difficulty.enemyHarm : 1;
+  const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) : 1;
   return { harm: Math.round(def.harm * times * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
+}
+
+function giveFaith(state: World['state'], by: Fighter | null, faith = 0): void {
+  const slot = state.players[playerOf(state, by?.id ?? null)];
+  if (slot && faith) slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + faith);
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
 export function takeHarm({ state, emit }: World, blow: Pick<Blow, 'by' | 'whom' | 'def' | 'dir'>, harm: number): boolean {
   const { by, whom, def, dir } = blow;
-  whom.health = Math.max(0, whom.health - harm);
+  whom.health = Math.max(Math.min(whom.health, leastHealth(whom)), whom.health - harm);
   if (whom.health > 0) return false;
   push(blow);
   whom.burn = null;
   begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls?.steps ?? LENGTHS.dead });
   emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by?.id ?? null, kind: def.kind, forGood: def.kind === 'crush' || !!def.forGood, ...(def.forGood ? { stays: true } : {}), at: at(whom), dir });
-  const slot = state.players[playerOf(state, by?.id ?? null)];
-  if (slot && def.feeds) slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + def.feeds);
+  giveFaith(state, by, def.feeds);
   return true;
 }
 
@@ -112,7 +116,8 @@ const hitOf = ({ by, whom, part, def, weapon, dir }: Blow, more: { fit: Fit; har
 /** A part wears down by itself. It has no poise, and what it is part of takes no harm. */
 function hitPart(world: World, blow: Blow, part: PartState): void {
   const { state, emit } = world;
-  const { harm, fit } = harmOf(world, blow);
+  const { harm: plain, fit } = harmOf(world, blow);
+  const harm = Math.round(plain * (blow.def.wrecks ?? 1));
   const hold = holdOf(blow.def, fit, false);
   state.hold = Math.max(state.hold, hold);
   part.health = Math.max(0, part.health! - harm);
@@ -135,10 +140,11 @@ function land(world: World, blow: Blow): void {
   if (def.poiseHarm > 0) whom.shaken = POISE.rest;
   const breaks = def.poiseHarm > 0 && (staggers || whom.poise <= 0);
   const falls = def.knocksDown && breaks && !target.steady;
-  const fells = harm >= whom.health;
+  const fells = harm >= whom.health && !leastHealth(whom);
   const hold = holdOf(def, fit, fells);
   state.hold = Math.max(state.hold, hold);
   emit(hitOf(blow, { fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow) }));
+  if (target.sparks > 0) giveFaith(state, by, def.blesses);
 
   if (takeHarm(world, blow, harm)) return;
   if (def.burns) {
@@ -152,7 +158,7 @@ function land(world: World, blow: Blow): void {
   if (falls) {
     whom.vy = PUSH.lift;
     whom.poise = target.poise;
-    begin(whom, { kind: 'down', step: 0, length: LENGTHS.down });
+    begin(whom, { kind: 'down', step: 0, length: whom.team === 'crown' ? LENGTHS.downFoe : LENGTHS.down });
     emit({ type: 'knockedDown', who: whom.id, at: at(whom) });
   } else if (!staggers) stagger(world, whom);
 }

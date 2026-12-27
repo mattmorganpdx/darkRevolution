@@ -18,7 +18,7 @@ export function worldOf(state: SimState, events: SimEvent[]): World {
 
 const emptySlot = (player: number): PlayerSlot => ({
   joined: false, fighter: null, name: PLAYERS.names[player], cls: classes.all[0].id, colour: player, fallen: false, raising: 0,
-  gifts: {}, faith: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0 }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
+  gifts: {}, faith: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0, used: [] }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
 });
 
 /** Begins a game. The same setup and the same inputs give the same game to the last bit. */
@@ -129,10 +129,10 @@ export function returnToBeacon(state: SimState): SimEvent[] {
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     if (!elf) return;
-    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, rolled: 0, burn: null, waiting: null });
+    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, rolled: 0, holding: 0, weapon: fighters.get(elf.def).weapons[0], burn: null, waiting: null });
     idle(elf);
     Object.assign(slot, { fallen: false, raising: 0, flasks: PLAYERS.flasks });
-    slot.combo.count = slot.combo.left = 0;
+    Object.assign(slot.combo, { count: 0, left: 0, used: [] });
   });
   return [{ type: 'returnedToBeacon', beacon: state.stage.beacon }];
 }

@@ -2,7 +2,8 @@ import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
 import { classes } from '../data/classes';
 import { patches } from '../data/patches';
 import { stages } from '../data/stages';
-import { attackOf, coldBeaconBy, elfOf, isAlive } from '../sim';
+import { MOVES } from '../data/weapons';
+import { coldBeaconBy, elfOf, isAlive } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 import { burnsUnder, reachesIn, wayOut } from './dangers';
 import { bait } from './baiting';
@@ -15,8 +16,8 @@ import type { BotEntry } from './types';
 const CHILD = {
   /** The mood lasts so long: which button is being mashed, and how fast. */
   mood: 70,
-  /** Shares of the moods. The rest is Light. */
-  heavy: 0.16, swap: 0.1, stands: 0.07,
+  /** Shares of the moods: mashes Big, does as the sign said (Hit, Hit, Hit, Big), holds Hit down too long, stands and looks. The rest is Hit. */
+  heavy: 0.16, finishes: 0.1, holds: 0.04, stands: 0.07,
   /** Presses come this many steps apart. */
   beat: { from: 9, to: 20 },
   /** The share of attacks seen coming at all, and how long before the blow the roll comes: often too soon or too late. */
@@ -80,10 +81,17 @@ export const child: BotEntry = {
     // Lines up only roughly, and swings from too far off.
     const go = { ...NO_INPUT, moveX: Math.sign(dx) as Axis, moveZ: (Math.abs(dz) > 9 ? Math.sign(dz) : 0) as Axis };
     if (Math.abs(dx) > 62 || Math.abs(dz) > 16) return go;
-    const button = kind < CHILD.stands + CHILD.heavy ? 'heavy' : kind < CHILD.stands + CHILD.heavy + CHILD.swap && attackOf(me) ? 'swap' : 'light';
-    return { ...go, [button]: press };
+    const { stands, heavy, finishes, holds } = CHILD;
+    if (kind < stands + heavy) return { ...go, heavy: press };
+    if (kind < stands + heavy + finishes) return { ...go, [endsNow(me) ? 'heavy' : 'light']: press };
+    // Until the mood is over, and then it goes.
+    if (kind < stands + heavy + finishes + holds) return { ...go, light: true };
+    return { ...go, light: press };
   },
 };
+
+/** Has cut as often as the sign says. */
+const endsNow = (me: Fighter): boolean => (me.chain?.link ?? 0) >= MOVES.slamsFrom;
 
 const far = (f: { x: number; z: number }, me: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.z - me.z);
 /** With nobody to fight: does what a sign says, breaks what is near, and else what any player does. */
@@ -91,9 +99,16 @@ function idling(state: SimState, player: number, me: Fighter, press: boolean): I
   const { signs } = stages.get(state.stage.id);
   const others = state.players.some((p, i) => i !== player && p.fallen);
   if (others || coldBeaconBy(state, player)) return errand(state, player);
-  const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < 30);
-  if (sign?.action === 'swap') return { ...NO_INPUT, light: press && !attackOf(me), swap: press && !!attackOf(me) };
-  if (sign) return { ...NO_INPUT, [sign.action!]: press, moveX: sign.action === 'roll' ? 1 : 0 };
+  const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < (s.action === 'lunge' ? 80 : 30));
+  switch (sign?.action) {
+    case undefined: break;
+    case 'slam': return { ...NO_INPUT, [endsNow(me) ? 'heavy' : 'light']: press };
+    // Up and down before the sign, until a Hit comes in time.
+    case 'lunge': return { ...NO_INPUT, [me.rolled > 0 ? 'light' : 'roll']: press, moveX: me.x > sign!.x ? -1 : 1 };
+    case 'thrust': return { ...NO_INPUT, light: me.holding < 45 };
+    case 'roll': return { ...NO_INPUT, roll: press, moveX: 1 };
+    default: return { ...NO_INPUT, [sign!.action!]: press };
+  }
   const thing = state.things.find((t) => t.health !== null && Math.abs(t.x - me.x) < CHILD.breaks && t.x > state.stage.scroll + 20);
   const pickup = state.pickups.find((p) => p.kind === 'sparks' && Math.abs(p.x - me.x) < CHILD.breaks && p.x > state.stage.scroll + 20);
   const goal = pickup ?? thing;

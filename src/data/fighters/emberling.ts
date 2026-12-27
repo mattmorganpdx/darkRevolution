@@ -12,6 +12,8 @@ export const EMBERLING = {
   spits: 0.45,
   /** The same where the difficulty is `mild`. */
   mildSpits: 0.2,
+  /** Steps of a turn it gives to backing away. After that it comes in and bites: whoever keeps at its heels would never be spat at nor bitten, and the fight never end. */
+  tries: 70,
   /** With less road than this behind it, it bites instead of backing away. */
   room: 24,
 };

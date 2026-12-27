@@ -105,8 +105,7 @@ describe('one whom nothing can hurt now', () => {
     expect(foe).toMatchObject({ health: foe.maxHealth, poise: fighters.get('grusk').poise });
     foe.warded = false;
     w.elf().facing = w.elf().x < foe.x ? 1 : -1;
-    w.elf().weapon = 'spear';
-    cut(w);
+    w.strike('spear.thrust').run(20);
     expect(w.count('hit')).toBe(1);
   });
 
@@ -152,7 +151,7 @@ describe('a stage that ends by walking out', () => {
 
 it('bots finish each stand-in stage', { timeout: 60_000 }, () => {
   for (const stage of ['barrow-moor', 'scorched-shore', 'inside-the-mountain']) for (const difficulty of ['squire', 'knight']) {
-    const run = runStage({ stage, difficulty, seed: 2, players: [{ name: 'BOT', cls: 'cleric' }] }, 'swapper', { tries: 5 });
+    const run = runStage({ stage, difficulty, seed: 2, players: [{ name: 'BOT', cls: 'cleric' }] }, 'finisher', { tries: 5 });
     expect(run.end, `${stage}, ${difficulty}, at ${Math.round(run.reached)}`).toBe('cleared');
   }
 });

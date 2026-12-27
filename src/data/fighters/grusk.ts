@@ -20,7 +20,7 @@ export const GRUSK = {
 const his = { through: true, stamina: 0, knocksDown: true } as const;
 /** Shorter than the spear: from its longest reach nothing of him but the axe's own length comes this far. */
 const wide = { x0: -30, x1: 66, y0: 6, y1: 56, z: 22 };
-const sweep = { ...his, kind: 'cut', harm: 24, poiseHarm: 30, knockback: 44, hold: 7 } as const;
+const sweep = { ...his, kind: 'cut', harm: 32, mild: 0.75, poiseHarm: 30, knockback: 44, hold: 7 } as const;
 
 /** Each hits for fewer steps than a roll is safe for, so that a roll always gets through. */
 const attacks: AttackDef[] = [
@@ -52,7 +52,8 @@ const attacks: AttackDef[] = [
     steps: 156,
     windup: 62,
     spans: [{ from: 62, to: 67, box: { x0: 8, x1: 90, y0: 0, y1: 90, z: 9 } }],
-    harm: 35,
+    harm: 39,
+    mild: 0.9,
     kind: 'cut',
     poiseHarm: 40,
     knockback: 40,
@@ -85,7 +86,7 @@ const attacks: AttackDef[] = [
     steps: 88,
     windup: 42,
     spans: [{ from: 42, to: 47, box: { x0: -46, x1: 46, y0: 0, y1: 10, z: 24 } }],
-    harm: 14,
+    harm: 15,
     kind: 'crush',
     poiseHarm: 30,
     knockback: 50,
@@ -99,7 +100,8 @@ const attacks: AttackDef[] = [
 export const grusk: FighterDef = {
   id: 'grusk',
   name: 'Grusk the Toll-Taker',
-  health: 2300,
+  health: 2150,
+  mild: { health: 0.9 },
   speed: { along: 0.9, across: 0.7 },
   poise: 180,
   poiseReturns: 900,
@@ -107,7 +109,7 @@ export const grusk: FighterDef = {
   staggerTakes: 1.5,
   steady: true,
   size: { width: 44, height: 90, depth: 16 },
-  takes: { cut: 1.25 },
+  takes: { cut: 1.38, crush: 0.9 },
   attacks,
   weapons: [],
   mind: 'grusk',

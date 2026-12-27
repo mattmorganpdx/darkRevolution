@@ -19,7 +19,7 @@ export const SKARN = {
 const his = { stamina: 0, through: true, hold: 0 } as const;
 /** An attack that only calls something down. The harm is what its warning is as large as. */
 const calls = (id: string, steps: number, makes: MakeDef[], pose = 'skarn.calls'): AttackDef => ({
-  ...his, id, steps, windup: makes[0].at, spans: [], moves: [], makes, harm: 20, kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: true, cancelFrom: steps, pose,
+  ...his, id, steps, windup: makes[0].at, spans: [], moves: [], makes, harm: 38, kind: 'fire', poiseHarm: 0, knockback: 0, knocksDown: true, cancelFrom: steps, pose,
 });
 
 const stampOf = (foot: string, id: string): AttackDef => ({
@@ -27,7 +27,7 @@ const stampOf = (foot: string, id: string): AttackDef => ({
   steps: 148, windup: 70, moves: [],
   spans: [{ from: 70, to: 74, part: foot, box: { x0: -42, x1: 42, y0: 0, y1: 30, z: 17 } }],
   makes: [{ at: 70, patch: 'skarn.shock', x: 0, part: foot }],
-  harm: 24, kind: 'crush', poiseHarm: 40, knockback: 44, knocksDown: true, hold: 8,
+  harm: 32, mild: 0.75, kind: 'crush', poiseHarm: 40, knockback: 44, knocksDown: true, hold: 8,
   cancelFrom: 148,
   pose: 'skarn.stamp',
 });
@@ -53,13 +53,13 @@ const attacks: AttackDef[] = [
   ...[0, 1, 2].map((gap) => calls(`skarn.lines-${gap}`, 230, [...line(gap, false), ...line((gap + 1) % 3, true, 96)])),
 ];
 
-const foot = { y: 0, size: { width: 84, height: 44, depth: 24 }, health: 215, takes: { crush: 1.8, pierce: 0.85 } };
+const foot = { y: 0, size: { width: 84, height: 44, depth: 24 }, health: 215, takes: { cut: 1.12, crush: 1.2, pierce: 0.85 } };
 
 /** GDD §7.4. All that is ever seen of him is two legs, a tail and, when a foot gives way, his head. */
 export const skarn: FighterDef = {
   id: 'skarn',
   name: 'Skarn, the Walking Mountain',
-  health: 1840,
+  health: 1690,
   speed: { along: 0, across: 0 },
   // It is his feet that give way.
   poise: 1e6,
@@ -71,7 +71,7 @@ export const skarn: FighterDef = {
   parts: [
     { ...foot, id: 'near-foot', x: 112, z: -14 },
     { ...foot, id: 'far-foot', x: 6, z: 18, warded: true },
-    { id: 'head', x: 90, y: 0, z: 0, size: { width: 130, height: 64, depth: 34 }, takes: { cut: 1.8, crush: 1.8, pierce: 2.2 }, away: true },
+    { id: 'head', x: 90, y: 0, z: 0, size: { width: 130, height: 64, depth: 34 }, takes: { cut: 1.81, crush: 1.54, pierce: 1.53 }, away: true },
   ],
   bars: { poise: ['near-foot', 'far-foot'] },
   attacks,

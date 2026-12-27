@@ -27,7 +27,7 @@ describe('keys', () => {
     for (const half of ['left', 'right'] as const) {
       for (const [what, codes] of Object.entries(KEYS[half])) expect(KEYS.alone[what as keyof typeof KEYS.alone]).toEqual(expect.arrayContaining([...codes]));
     }
-    expect(['Q', 'U']).toEqual([labelFor('swapBack', 'left'), labelFor('swapBack', 'right')]);
+    expect(['G', 'L']).toEqual([labelFor('heavy', 'left'), labelFor('heavy', 'right')]);
   });
 
   it('never gives a key two meanings', () => {

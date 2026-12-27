@@ -92,7 +92,7 @@ describe('his entrance', () => {
 
 describe('on his seat', () => {
   it('nothing reaches him: no weapon is that long, up or along', () => {
-    const top = Math.max(...weapons.all.flatMap((v) => [...v.light, v.heavy, v.swapStrike]).flatMap((a) => a.spans.map((s) => s.box.y1)));
+    const top = Math.max(...weapons.all.flatMap((v) => v.attacks).flatMap((a) => a.spans.map((s) => s.box.y1)));
     const { king } = seated();
     expect(hurtBox(king).y0).toBeGreaterThan(top);
     expect(hurtBoxes(king).filter((b) => b.part).map((b) => b.part)).toEqual([...def.bars!.health!].sort((a, b) => partOf(king, b).x - partOf(king, a).x));

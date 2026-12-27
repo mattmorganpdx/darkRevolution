@@ -1,12 +1,12 @@
 import type { InputFrame } from '../../core/types';
 import type { Gifts } from '../../data/gifts';
 import { fighters } from '../../data/fighters';
-import { attacks } from '../../data/attacks';
 import { gifted } from '../../data/gifts/change';
 import { patches } from '../../data/patches';
 import type { GiftDef } from '../../data/types';
 import { VIEW } from '../../data/tuning';
-import { weapons } from '../../data/weapons';
+import { attacks } from '../../data/attacks';
+import { MOVES, weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
 import { drawFlame } from '../../render/light';
@@ -187,7 +187,7 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
 /** The fire a heavy sends along the ground, if one of the weapon's gifts makes it. */
 function drawThrown(ctx: Ctx, x: number, y: number, held: readonly string[], action: Action, time: number): void {
   if (action.kind !== 'attack') return;
-  for (const made of gifted(attacks.get(action.attack), { gifts: held, by: action.by }).makes ?? []) {
+  for (const made of gifted(attacks.get(action.attack), held).makes ?? []) {
     if (!('patch' in made) || action.step < made.at) continue;
     const { moves = 0, lives, kind } = patches.get(made.patch);
     const since = action.step - made.at;
@@ -207,16 +207,27 @@ function halo(ctx: Ctx, x: number, y: number, r: number, colour: string): void {
   ctx.globalAlpha = 1;
 }
 
-/** A light and a heavy, with a breath between them, round and round. */
+/** What a weapon is seen doing, over and over: the moves it has in a fight. */
+const SHOWS: Record<string, readonly string[]> = {
+  sword: MOVES.chain,
+  twinhead: [MOVES.sweep, MOVES.slam],
+  spear: [MOVES.lunge, MOVES.thrust],
+};
+const REST = 26;
+
 function swinging(weapon: string, time: number): Action {
-  const { light, heavy } = weapons.get(weapon);
-  const REST = 26;
-  let at = time % (light[0].steps + heavy.steps + 2 * REST);
-  for (const [def, by] of [[light[0], 'light'], [heavy, 'heavy']] as const) {
-    if (at < REST) return { kind: 'idle', step: time };
-    at -= REST;
-    if (at < def.steps) return { kind: 'attack', attack: def.id, by, link: 0, windup: def.windup, struck: [], step: at };
-    at -= def.steps;
+  const chained = weapon === 'sword';
+  const moves = (SHOWS[weapon] ?? [weapons.get(weapon).attacks[0].id]).map((id, i, all) => {
+    const def = attacks.get(id);
+    // Cuts follow each other as they do on the road.
+    return { def, steps: chained && i < all.length - 1 ? def.cancelFrom : def.steps, rest: chained && i ? 0 : REST };
+  });
+  let at = time % moves.reduce((sum, m) => sum + m.steps + m.rest, 0);
+  for (const { def, steps, rest } of moves) {
+    if (at < rest) return { kind: 'idle', step: time };
+    at -= rest;
+    if (at < steps) return { kind: 'attack', attack: def.id, by: 'light', link: 0, windup: def.windup, struck: [], step: at };
+    at -= steps;
   }
   return { kind: 'idle', step: time % VIEW.width };
 }

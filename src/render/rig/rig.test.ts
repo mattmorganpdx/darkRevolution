@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fighters } from '../../data/fighters';
 import { missiles } from '../../data/missiles';
 import type { AttackDef } from '../../data/types';
+import { attacks } from '../../data/attacks';
 import { weapons } from '../../data/weapons';
 import { defaultOptions } from '../../core/options';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
@@ -26,7 +27,7 @@ const lookAt = (def: string, action: Action, more: Partial<Fighter> = {}): Look 
   const f = Object.assign(makeWorld().put(def, { mind: null }), { facing: 1, action, weapon: fighters.get(def).weapons[0] ?? null }, more);
   return { fighter: f, def: fighters.get(def), time: 10, colour: null, lessFlashing: false, memory: { drawn: null } };
 };
-const inAttack = (a: AttackDef, step: number, by: 'light' | 'heavy' | 'swap' | 'own' = 'own', windup = a.windup): Action => ({ kind: 'attack', attack: a.id, by, link: 0, windup, struck: [], step });
+const inAttack = (a: AttackDef, step: number, by: 'light' | 'heavy' | 'finisher' | 'own' = 'own', windup = a.windup): Action => ({ kind: 'attack', attack: a.id, by, link: 0, windup, struck: [], step });
 
 describe('blending', () => {
   it('goes through every number of two poses evenly', () => {
@@ -155,7 +156,7 @@ function pointOf(def: string, p: Pose, art: string, off = false) {
   return turned(onWeapon(off ? b.offWeapon : b.weapon, weaponArt[art].tip, 0), b.hips[0], p.yaw);
 }
 
-const elfAttacks = weapons.all.flatMap((w) => [...w.light.map((a) => [a, w.id, 'light'] as const), [w.heavy, w.id, 'heavy'] as const, [w.swapStrike, w.id, 'swap'] as const]);
+const elfAttacks = weapons.all.flatMap((w) => w.attacks.map((a) => [a, w.id, 'light'] as const));
 describe.each(elfAttacks.map((x) => [x[0].id, x] as const))('%s', (_, [a, weapon, by]) => {
   const poseAt = (step: number) => rigs.get('elf').pose(lookAt('elf', inAttack(a, step, by), { weapon }));
   it('has the weapon in the box at the moment it hits', () => {
@@ -206,8 +207,8 @@ describe.each(rigs.all.map((r) => [r.id, r] as const))('the rig %s', (id, rig) =
 });
 
 it('draws an attack it has no poses for as the nearest it has', () => {
-  const a = weapons.get('spear').heavy;
-  const known = rigs.get('elf').pose(lookAt('elf', inAttack(a, 10, 'heavy'), { weapon: 'spear' }));
+  const a = attacks.get('twinhead.sweep');
+  const known = rigs.get('elf').pose(lookAt('elf', inAttack(a, 10, 'finisher'), { weapon: 'twinhead' }));
   expect(known.yaw).not.toBe(0);
   expect(strikeFor({ 'x.light1': { wind: [], blows: [[[0, {}]]] } }, 'x.light9', ['x.light8', 'x.light1'])).toBeDefined();
 });

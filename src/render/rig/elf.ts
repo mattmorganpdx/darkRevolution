@@ -1,11 +1,11 @@
 // The elf: long ears, pale hair, a green half-cloak with its hood down, tarnished silver.
 import { fighters } from '../../data/fighters';
 import { gifts } from '../../data/gifts';
-import type { Fighter } from '../../sim/types';
+import { THRUST } from '../../data/tuning';
 import type { Vec } from '../pixels';
 import { beside, onWeapon, solve, towards, turned, type Body, type Build, type Held } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
-import { CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
+import { AIM, CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
 import { ink, shade, type Ink, type Plate } from './plate';
 import { clamp, pose, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
@@ -48,12 +48,7 @@ const GLASS = ink('#58c8c0', { light: '#a8f0e4', dark: '#2f8a8c', rim: '#e0fff8'
 const order = fighters.get('elf').weapons;
 const stanceOf = (weapon: string | null): Pose => pose(STANCES[weapon ?? 'sword'] ?? STANCES.sword);
 
-function strikeOf(f: Fighter, attack: string): Strike {
-  const by = f.action.kind === 'attack' ? f.action.by : 'light';
-  const weapon = f.weapon ?? 'sword';
-  const link = f.action.kind === 'attack' ? f.action.link + 1 : 1;
-  return strikeFor(STRIKES, attack, [by === 'light' ? `${weapon}.light${link}` : `${weapon}.${by}`, `${weapon}.light1`]);
-}
+const strikeOf = (attack: string): Strike => strikeFor(STRIKES, attack, []);
 
 function poseOf(look: Look): Pose {
   const { fighter: f, time, memory } = look;
@@ -64,13 +59,20 @@ function poseOf(look: Look): Pose {
   switch (action.kind) {
     case 'attack': {
       const now = strikeNow(f)!;
-      return strikePose(strikeOf(f, now.def.id), now.def, stance, now.at);
+      return strikePose(strikeOf(now.def.id), now.def, stance, now.at);
     }
     case 'move':
     case 'enter': {
       const base = drawing(pose(STANCES[weapon], WALKS[weapon]), weapon, memory?.drawn ?? null);
       const speed = Math.max(1, Math.hypot(f.vx, f.vz * 1.4) || fighters.get(f.def).speed.along);
       return stride(base, (action.step * speed) / 44, 10.5, 6);
+    }
+    case 'aim': {
+      const p = keyed(AIM, stance, clamp(action.step / THRUST.draws));
+      const speed = Math.hypot(f.vx, f.vz * 1.4);
+      if (speed > 0.05) return { ...stride(p, (action.step * speed) / 30, 5, 3), y: p.y, turn: p.turn };
+      // Drawn all the way back, it strains to go.
+      return action.step > THRUST.draws ? { ...p, x: p.x + Math.sin(time / 2.2) * 0.45 } : p;
     }
     case 'roll': {
       const p = keyed(ROLL, stance, t);
@@ -97,7 +99,7 @@ function poseOf(look: Look): Pose {
   }
 }
 
-/** Steps it takes to bring out a weapon that was swapped to. */
+/** Steps it takes to bring out another weapon. */
 export const DRAW_STEPS = 14;
 function drawing(base: Pose, weapon: string, drawn: number | null): Pose {
   if (drawn === null || drawn >= DRAW_STEPS || !DRAWS[weapon]) return base;
@@ -119,7 +121,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const now = strikeNow(f);
   const weapon = f.weapon ?? 'sword';
   const art = weaponArt[weapon] ?? weaponArt.sword;
-  if (now) paintTrail(plate, BUILD, f, strikeOf(f, now.def.id), stanceOf(f.weapon), art);
+  if (now) paintTrail(plate, BUILD, f, strikeOf(now.def.id), stanceOf(f.weapon), art);
 
   if (p.yaw) plate.bend((v) => turned(v, b.hips[0], p.yaw));
   const lying = Math.abs(p.spin % 360) > 25;
@@ -129,7 +131,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   if (lying && f.action.kind !== 'roll') plate.floor(-3);
   for (const id of order) if (id !== weapon && id !== 'sword' && weaponArt[id]) paintWeapon(plate, weaponArt[id], tucked(stowed(id, b)), 'dull');
   const casting = f.action.kind === 'cast';
-  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 ? 'flash' : 'bright';
+  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - THRUST.draws - 1) < 2) ? 'flash' : 'bright';
   const behind = p.under > 0.5;
   const held = look.gifts?.[weapon];
   const wield = () => {

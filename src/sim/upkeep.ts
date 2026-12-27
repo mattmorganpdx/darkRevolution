@@ -13,8 +13,13 @@ export function upkeep(f: Fighter): void {
   if (f.glow > 0) f.glow--;
   if (f.rolled > 0) f.rolled--;
 
-  if (!f.chain || f.action.kind === 'attack') return;
-  if ((f.action.kind !== 'idle' && f.action.kind !== 'move') || --f.chain.left <= 0) f.chain = null;
+  const { kind, step } = f.action;
+  const rests = kind === 'idle' || kind === 'move';
+  const [first] = fighters.get(f.def).weapons;
+  if (rests && first && step >= PLAYERS.sheathes) f.weapon = first;
+
+  if (!f.chain || kind === 'attack' || kind === 'aim') return;
+  if (!rests || --f.chain.left <= 0) f.chain = null;
 }
 
 /** Spends stamina, and says whether there was any: the last of it is enough for anything, but takes longer to come back. */

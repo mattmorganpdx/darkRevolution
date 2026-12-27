@@ -7,14 +7,14 @@ export const missiles = registry<MissileDef>('missile', [
     id: 'arrow', look: 'arrow',
     size: { width: 20, height: 4, depth: 5 },
     speed: 5, lasts: 160, clearable: true, shows: true,
-    harm: 12, kind: 'pierce', poiseHarm: 8, knockback: 14, knocksDown: false, hold: 3,
+    harm: 15, mild: 0.48, kind: 'pierce', poiseHarm: 8, knockback: 14, knocksDown: false, hold: 3,
   },
   // Thrown high, and burns where it comes down.
   {
     id: 'gob', look: 'gob',
     size: { width: 12, height: 12, depth: 8 },
     speed: 3.2, rises: 2.6, falls: 0.1, lasts: 240, clearable: true, leaves: 'embers',
-    harm: 10, kind: 'fire', poiseHarm: 6, knockback: 10, knocksDown: false, hold: 3,
+    harm: 10, mild: 0.7, kind: 'fire', poiseHarm: 6, knockback: 10, knocksDown: false, hold: 3,
   },
   // Varn's, from the saddle: over whoever is near, and down where its target stood.
   {

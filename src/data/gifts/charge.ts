@@ -1,17 +1,17 @@
 import type { GiftDef } from '../types';
 
-/** Varn's. The first blow out of a roll is a lunge: it carries the elf in and rides down whoever is small enough. */
+/** Varn's. The weapon's blows carry the elf forward, as if a horse were under him, and ride down whoever is small enough. */
 export const charge: GiftDef = {
   id: 'charge',
   name: 'Charge',
   from: 'varn',
-  line: 'Roll, then hit: a mighty lunge.',
+  line: 'Blows carry you in. Foes fall.',
   colour: '#8fd0ff',
-  afterRoll: { carries: 44, times: { harm: 2.2, poiseHarm: 3, knockback: 2, hold: 2 }, gives: { knocksDown: true, through: true } },
+  every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } },
   on: {
-    // Its first cut is the lightest blow there is, and the shortest.
-    sword: { afterRoll: { carries: 56, times: { harm: 3, poiseHarm: 4, knockback: 3, hold: 2.5 }, gives: { knocksDown: true, through: true } } },
-    // It is heavy enough as it is, and slow: it is the way in that it wants.
-    twinhead: { afterRoll: { carries: 52, times: { harm: 2, poiseHarm: 2.4, knockback: 1.6, hold: 1.4 }, gives: { knocksDown: true, through: true } } },
+    // Each cut goes after whoever the last one pushed away. Only the fourth rides them down: nobody who lies there can be cut again.
+    sword: { every: { carries: 12, times: { poiseHarm: 1.5 } }, heavy: { carries: 28, times: { harm: 1.5, poiseHarm: 3, knockback: 1.6, hold: 1.5 }, gives: { knocksDown: true, through: true } } },
+    // The way in that it wants: a finisher reaches those who were out of reach of the cuts.
+    twinhead: { every: { carries: 44, times: { harm: 1.15, poiseHarm: 1.5, knockback: 1.4 }, gives: { knocksDown: true } } },
   },
 };

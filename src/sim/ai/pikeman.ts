@@ -6,7 +6,7 @@ import type { MindEntry } from './types';
 /**
  * Comes to a pike's length in front of its target, lowers the pike and walks it down the road. Shoves off whoever is past
  * the point, and after each time he has lowered it he comes in to do that, so nobody can wait him out behind a stone
- * (`memory.comes`). Slow to see that somebody has gone round behind: `memory.sees` is the step at which it will turn.
+ * (`memory.closes`). Slow to see that somebody has gone round behind: `memory.sees` is the step at which it will turn.
  */
 export const pikeman: MindEntry = {
   id: 'pikeman',
@@ -27,9 +27,9 @@ export const pikeman: MindEntry = {
     if (behind && (!free || state.step < sees)) return { target: target.id, moveX: 0, moveZ: 0, face: me.facing as Side, remember };
 
     if (!me.turn.mine) return { target: target.id, ...holdPlace(view, quarry), remember };
-    const comes = !!me.memory.comes || far < lowers.from;
-    if (off <= aim && far <= shoves) return { target: target.id, attack: 'pikeman.shove', face: side, remember: { sees, comes: 0 } };
-    if (off <= aim && !comes && far <= lowers.to) return { target: target.id, attack: 'pikeman.level', face: side, remember: { sees, comes: 1 } };
+    const comes = !!me.memory.closes || far < lowers.from;
+    if (off <= aim && far <= shoves) return { target: target.id, attack: 'pikeman.shove', face: side, remember: { sees, closes: 0 } };
+    if (off <= aim && !comes && far <= lowers.to) return { target: target.id, attack: 'pikeman.level', face: side, remember: { sees, closes: 1 } };
     const x = comes ? target.x : target.x - side * stands;
     return { target: target.id, ...walkTo(me, { x, z: target.z }, side), remember };
   },

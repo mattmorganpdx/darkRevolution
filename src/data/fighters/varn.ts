@@ -49,17 +49,19 @@ export const VARN = {
 };
 
 const his = { through: true, stamina: 0, knocksDown: true } as const;
+/** On foot he hits hard, so that a blow not seen coming costs; less so on Squire. */
+const onFoot = { ...his, mild: 0.8 } as const;
 
 /** Each hits for fewer steps than a roll is safe for. */
 const attacks: AttackDef[] = [
   // Drawn right back, and then all the length of the lance.
   {
-    ...his,
+    ...onFoot,
     id: 'varn.thrust',
     steps: 104,
     windup: 46,
     spans: [{ from: 46, to: 53, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 } }],
-    harm: 34,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -70,12 +72,12 @@ const attacks: AttackDef[] = [
   },
   // On Knight, and in his second phase: and once more, a step further on, after whoever has stepped back.
   {
-    ...his,
+    ...onFoot,
     id: 'varn.thrusts',
     steps: 140,
     windup: 46,
     spans: [{ from: 46, to: 53, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 } }, { from: 86, to: 93, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 }, blow: 1 }],
-    harm: 34,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -85,12 +87,12 @@ const attacks: AttackDef[] = [
     hold: 7,
   },
   {
-    ...his,
+    ...onFoot,
     id: 'varn.sweep',
     steps: 112,
     windup: 52,
     spans: [{ from: 52, to: 59, box: { x0: -24, x1: 68, y0: 6, y1: 48, z: 20 } }],
-    harm: 30,
+    harm: 38,
     kind: 'cut',
     poiseHarm: 30,
     knockback: 44,
@@ -101,12 +103,12 @@ const attacks: AttackDef[] = [
   },
   // Low at the ankles, and away.
   {
-    ...his,
+    ...onFoot,
     id: 'varn.hop',
     steps: 84,
     windup: 38,
     spans: [{ from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 } }],
-    harm: 18,
+    harm: 23,
     kind: 'crush',
     poiseHarm: 20,
     knockback: 26,
@@ -117,15 +119,15 @@ const attacks: AttackDef[] = [
   },
   // The same, and as soon as he lands all the length of the lance at whoever came after him.
   {
-    ...his,
+    ...onFoot,
     id: 'varn.hops',
     steps: 146,
     windup: 38,
     spans: [
-      { from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 }, gives: { harm: 18, poiseHarm: 20, knockback: 26 } },
+      { from: 38, to: 43, box: { x0: 0, x1: 52, y0: 0, y1: 18, z: 12 }, gives: { harm: 23, poiseHarm: 20, knockback: 26 } },
       { from: 92, to: 99, box: { x0: 8, x1: 88, y0: 16, y1: 42, z: 7 }, blow: 1 },
     ],
-    harm: 34,
+    harm: 43,
     kind: 'pierce',
     poiseHarm: 30,
     knockback: 40,
@@ -157,7 +159,8 @@ const attacks: AttackDef[] = [
 export const varn: FighterDef = {
   id: 'varn',
   name: 'Varn the Barrow Rider',
-  health: 1500,
+  health: 1550,
+  mild: { health: 0.85 },
   speed: { along: 1.3, across: 0.8 },
   poise: 120,
   poiseReturns: 900,
@@ -165,7 +168,7 @@ export const varn: FighterDef = {
   staggerTakes: 1.5,
   steady: true,
   size: { width: 24, height: 58, depth: 12 },
-  takes: { crush: 1.25 },
+  takes: { crush: 1.16 },
   attacks,
   weapons: [],
   mind: 'varn',
@@ -199,6 +202,7 @@ const run = (id: string, windup: number, x1: number, harm: number): AttackDef =>
   cancelFrom: windup + RUNS + 58,
   pose: `varn-horse.${id}`,
   hold: 8,
+  mild: 0.9,
 });
 
 /** His horse. Nothing ever hurts it. It has no wish of its own until he falls. */
@@ -213,7 +217,7 @@ export const horse: FighterDef = {
   size: { width: 72, height: 62, depth: 12 },
   takes: {},
   // With him on its back, the point of the lance goes before it.
-  attacks: [run('charge', 92, 58, 32), run('alone', 84, 46, 24)],
+  attacks: [run('charge', 92, 58, 24), run('alone', 84, 46, 18)],
   weapons: [],
   mind: 'horse',
   rig: 'varn-horse',
