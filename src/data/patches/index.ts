@@ -35,7 +35,7 @@ export const patches = registry<PatchDef>('patch', [
   { ...burning, id: 'heartfire', look: 'grate', shape: { is: 'strip', width: 80, depth: 128 }, warns: 90, lives: 60 * 60 * 10, every: 28, harm: 10, harms: 'players' },
   { id: 'heart-drop', look: 'pillar', shape: { is: 'spot', radius: 20 }, warns: 58, lives: 14, harm: 14, kind: 'fire', poiseHarm: 10, knockback: 14, knocksDown: false, hold: 3, harms: 'players' },
   // What a weapon with Skyfire throws.
-  { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 14, kind: 'fire', poiseHarm: 12, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
+  { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 8, kind: 'fire', poiseHarm: 6, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
   // Skarn's. His pillar is the road's own, called down by somebody. The line is two of three thirds, side by side.
   { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 20, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   { ...line, id: 'skarn.line', moves: 3 },

@@ -7,10 +7,10 @@ export const charge: GiftDef = {
   from: 'varn',
   line: 'Blows carry you in. Foes fall.',
   colour: '#8fd0ff',
-  every: { carries: 40, times: { poiseHarm: 1.6 }, gives: { knocksDown: true, through: true } },
+  every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } },
   on: {
     // Each cut goes after whoever the last one pushed away. Only the fourth rides them down: nobody who lies there can be cut again.
-    sword: { every: { carries: 12 }, heavy: { carries: 28, times: { harm: 1.5, poiseHarm: 3, knockback: 1.6, hold: 1.5 }, gives: { knocksDown: true, through: true } } },
+    sword: { every: { carries: 12, times: { poiseHarm: 1.5 } }, heavy: { carries: 28, times: { harm: 1.5, poiseHarm: 3, knockback: 1.6, hold: 1.5 }, gives: { knocksDown: true, through: true } } },
     // The way in that it wants: a finisher reaches those who were out of reach of the cuts.
     twinhead: { every: { carries: 44, times: { poiseHarm: 1.3, knockback: 1.4 }, gives: { knocksDown: true } } },
   },

@@ -8,4 +8,8 @@ export const toll: GiftDef = {
   line: 'Breaks guards. Staggers foes much sooner.',
   colour: '#ffc84a',
   every: { times: { poiseHarm: 2 }, gives: { breaksGuard: true } },
+  on: {
+    // It strikes more seldom than the others.
+    spear: { every: { times: { poiseHarm: 3 }, gives: { breaksGuard: true } } },
+  },
 };

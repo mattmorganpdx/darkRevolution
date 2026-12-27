@@ -243,7 +243,7 @@ every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes:
 // Crown
 every: { gives: { forGood: true, feeds: 12 } }
 // Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
-every: { carries: 40, times: { poiseHarm: 1.6 }, gives: { knocksDown: true, through: true } }
+every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } }
 ```
 
 In a gift's `makes`, `at` counts from the step the blow lands (0 is that step), so one line does for every attack. `carries` is stopped by the first enemy's body, as any step forward is. `isCharge` in `src/data/gifts` is for the picture and the sound of a blow that carries far. `forGood` holds against a boss too: no roar and no king raises what such a weapon felled. `line` has six words at most, and room for 216 px. `src/data/gifts/gifts.test.ts` plays them all.
