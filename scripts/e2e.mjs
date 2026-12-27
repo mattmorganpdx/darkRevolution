@@ -163,7 +163,7 @@ const runs = {
     await finish(game);
   },
 
-  /** The end of stage one, its gift, the title and on from there; then a stage that is not offered yet, by its address. */
+  /** The end of stage one, its gift, the title and on from there; then the last stage, and any that is not offered yet, by their address. */
   async journey(open) {
     const { ROAD_OF_STAGES } = await loadModule('src/data/stages/index.ts');
     const game = await open('seed=2', undefined, { fast: true });
@@ -218,8 +218,9 @@ const runs = {
     assert.deepEqual(on.state.players[0].gifts, { twinhead: ['toll'] });
     pass(`goes on from the title to ${on.state.stage.id}, gift in hand`);
 
+    // Those that have no run of their own here: the last stage, to the ending, and any that is not offered yet.
     for (const { id, unfinished } of ROAD_OF_STAGES) {
-      if (!unfinished) continue;
+      if (!unfinished && id !== 'inside-the-mountain') continue;
       const before = JSON.stringify(await saved());
       await visit(`seed=5&start&stage=${id}&difficulty=squire`);
       const last = await drive(game, { many: 1, seed: 5 });
