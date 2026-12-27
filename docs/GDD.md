@@ -128,7 +128,7 @@ Other classes come later (§7). The class screen shows the Cleric and three plac
 ### 4.1 Rules for every enemy
 
 - **A wind-up for every attack**: a pose, a flash on the weapon, and a sound, long enough to roll. Longer on Squire.
-- **They take turns.** At most two enemies may be attacking a player at one time (one on Squire). The rest hold their ground, circle, and wait.
+- **They take turns.** At most two enemies may be attacking a player at one time (one on Squire). The rest hold their ground, circle, and wait. One who cannot get to a player in his turn lets another try.
 - **They come from somewhere**: up out of the ground, down from a wall, in from either side of the screen. Never out of thin air beside a player.
 - They never attack a player who is down, and they leave the screen's edge alone so nobody is hit from off it.
 
@@ -221,7 +221,7 @@ Stage one was played and liked. The first player then asked for four things, and
 
 A stage is five to eight minutes for a careful player on Knight. Each has three Beacons, the last one at the boss. Finishing a stage saves; the title offers **CONTINUE** and a stage list of the stages reached.
 
-After stage four the wheel turns: the **Second Revolution** begins at stage one with every gift kept, enemies with more health and harm and shorter wind-ups never below what a person can read, and more of them. The title shows which Revolution you are on. Revolutions go on without end; each is a little harder than the last, up to the fifth.
+After stage four the wheel turns: the **Second Revolution** begins at stage one with every gift kept, enemies with more health and harm and shorter wind-ups never below what a person can read, and more of them. A boss's feet and reins stay as they were. With the gifts of the first in hand it is still the harder of the two, on every stage. The title shows which Revolution you are on. Revolutions go on without end; each is a little harder than the last, up to the fifth.
 
 Not in this plan: hidden and optional bosses, more classes, something to buy with Sparks. They are wanted and come next.
 
@@ -233,10 +233,10 @@ The choosing screen shows the three weapons, what the gift will do in six words 
 
 | Boss | Gift | What it does |
 |---|---|---|
-| Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, and it breaks any guard |
+| Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, it breaks any guard, and a colossus's foot or a king's rein gives way sooner |
 | Varn | **Charge** | The weapon's blows carry you forward, and knock small enemies down |
 | Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and its great blows send a blue flame along the ground (the fourth cut; anything done with Big; the long thrust) |
-| The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles, and each felling gives Faith |
+| The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles. Every hit gives more Faith, and each felling a lot of it |
 
 Gifts must change how the weapon is used, not just a number. Bots must show each one is worth having on each weapon, and that no weapon with every gift makes the other two pointless.
 
