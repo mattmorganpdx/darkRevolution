@@ -138,8 +138,9 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('attackStarted, a pike', { ...all.attackStarted, def: 'pikeman', attack: 'pikeman.level', windup: 42 });
 
   const holds = { cut: 2, crush: 10, pierce: 3, fire: 3 };
+  // Each with the same luck: a plain one is measured against the right one, and that must not hang on what came before.
   for (const on of ['bone', 'flesh', 'wood', 'iron'] satisfies Matter[]) for (const kind of HARM_KINDS) for (const fit of ['plain', 'right'] as const) {
-    list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck }) });
+    list.push({ name: `impact ${kind} ${on} ${fit}`, sound: impact({ kind, on, fit, hold: Math.round(holds[kind] * (fit === 'right' ? 1.3 : 1)), luck: seeded(5) }) });
   }
   for (const id of ['knifer.cuts', 'blade.thrust', 'blade.overhead', 'grusk.chop']) list.push({ name: `warning ${id}`, sound: warning(sizeOf(attacks.get(id)), attacks.get(id).windup / 60, 1) });
   for (const weapon of ['sword', 'twinhead', 'spear']) list.push({ name: `swish ${weapon}`, sound: swish(weapon, 0.3, luck) });
