@@ -7,7 +7,7 @@ import { rocksOf } from '../sim/rocks';
 import type { Fighter, Missile, SimState } from '../sim/types';
 import { missiles } from '../data/missiles';
 
-/** Higher than this nothing an elf swings can reach. */
+/** A part of a boss that is higher than this is out of reach of anything an elf swings. */
 const REACH = 56;
 
 /** The nearest thing that flies back when it is hit, if it is low enough to be hit, or will be in a moment. */
@@ -21,8 +21,8 @@ const softPlaces = (f: Fighter): WorldBox[] =>
   f.action.kind === 'stoop' && f.action.step < f.action.length / 2
     ? f.parts.filter((p) => p.health === null).map((p) => partBox(f, p))
     : hurtBoxes(f).filter(({ part, box }) => {
-      if (box.y0 > REACH) return false;
       const own = f.parts.find((p) => p.id === part);
+      if (own && box.y0 > REACH) return false;
       return !own?.warded && (!f.warded || own?.health != null);
     }).map(({ box }) => box);
 
