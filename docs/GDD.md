@@ -418,7 +418,7 @@ It lies between the Barrow Moor and the Scorched Shore: the stages are now five,
 - **At half health he tears his roots out of the ground and walks.** Slowly, the whole screen shaking. Now the hollow is open whenever he lifts a foot to stamp, and the pods still come.
 - Nothing in him is any tree from a book or a film: no face in the bark, no arms that are arms. He is an oak with a hole in it and something green alive inside.
 - **When he falls** nobody has felled him. The light goes up out of him, he puts his roots back in the ground where he stands, the black goes out of his bark, and he is an oak. The banner says **THE OAK SLEEPS**.
-- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. A boss is only kept from walking, and hurt more too.
+- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. The dash blow and the last hit of a chain do it for half as long. A boss is only kept from walking, and hurt more too.
 
 ### 11.5 Rules
 
