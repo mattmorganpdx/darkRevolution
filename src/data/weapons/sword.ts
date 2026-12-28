@@ -71,8 +71,8 @@ export const sword: WeaponDef = {
     /** Straight down through one. */
     {
       ...blow, id: 'sword.cleave', pose: 'sword.cleave',
-      steps: 46, windup: 12, spans: [{ from: 12, to: 16, box: { x0: 0, x1: 50, y0: 0, y1: 60, z: 10 } }], cancelFrom: 28, returns: 20,
-      harm: 18, poiseHarm: 13, knockback: 22, knocksDown: true, stamina: 20, hold: 7,
+      steps: 46, windup: 12, spans: [{ from: 12, to: 16, box: { x0: 0, x1: 50, y0: 0, y1: 60, z: 10 } }], cancelFrom: 28, returns: 22,
+      harm: 17, poiseHarm: 13, knockback: 22, knocksDown: true, stamina: 20, hold: 7,
     },
     /** From standing. */
     {

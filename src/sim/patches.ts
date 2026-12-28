@@ -41,15 +41,16 @@ export function isUnder(p: Patch, box: WorldBox): boolean {
 
 const harms = (def: Pick<PatchDef, 'harms'>, f: Pick<Fighter, 'team'>): boolean => def.harms === 'both' || (def.harms === 'players') === (f.team === 'elves');
 
-/** What is left of any harm to somebody where they stand: less in the shelter of a ring of shields. */
-export function shelterOf(state: SimState, f: Fighter): number {
-  let left = 1;
-  for (const p of state.patches) {
+/** The shelters somebody stands in now. */
+const over = (state: SimState, f: Fighter): PatchDef[] =>
+  state.patches.flatMap((p) => {
     const def = patches.get(p.patch);
-    if (def.shelters !== undefined && livesNow(p) && !harms(def, f) && isUnder(p, hurtBox(f))) left = Math.min(left, def.shelters);
-  }
-  return left;
-}
+    return def.shelters !== undefined && livesNow(p) && !harms(def, f) && isUnder(p, hurtBox(f)) ? [def] : [];
+  });
+/** What is left of any harm to somebody where they stand: less in the shelter of a ring of shields. */
+export const shelterOf = (state: SimState, f: Fighter): number => Math.min(1, ...over(state, f).map((def) => def.shelters!));
+/** Whether nothing can stop a blow of theirs there. */
+export const steadiedBy = (state: SimState, f: Fighter): boolean => over(state, f).some((def) => def.steadies);
 
 /** A foot this far off the ground is not on it. */
 const LOW = 12;

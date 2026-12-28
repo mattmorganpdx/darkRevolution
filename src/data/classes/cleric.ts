@@ -20,7 +20,7 @@ export const MEND = {
   steps: 26,
   at: 12,
   /** Share of full health. Half a meter, and it does nothing else: whoever waits gets a Dawnburst. */
-  heals: 0.15,
+  heals: 0.12,
 };
 
 /** The Cleric's knack: what a Dewflask does for the other player. */

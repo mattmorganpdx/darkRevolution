@@ -1,5 +1,6 @@
 // When a bot that knows the game casts what it has. A spell that is not here is cast at whoever is near.
 import { fighters } from '../data/fighters';
+import { OAK } from '../data/fighters/harrowroot';
 import { spellOf } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 
@@ -21,8 +22,17 @@ const NEAR = 70;
 
 const near = ({ places }: Seen, far = NEAR) => places.filter(({ dx, dz }) => Math.abs(dx) + 2 * Math.abs(dz) < far);
 const isBoss = (f: Fighter) => !!fighters.get(f.def).boss;
+/** What stays where it is falls lasts about as long as this: with less left, whoever sees the light go out keeps his meter. */
+const LASTS = 90;
+/** Steps for which what he aims at can still be hurt: of a giant, until its head is up again, or until the foot it stands open for is down. */
+function openFor(f: Fighter): number {
+  const { bodiless, stoops } = fighters.get(f.def);
+  if (!bodiless) return Infinity;
+  if (f.action.kind === 'stoop') return f.action.length - f.action.step - (stoops?.goes ?? 0);
+  return f.action.kind === 'attack' && f.parts.some((p) => p.there && p.health === null) ? f.action.windup - f.action.step + OAK.stamp.stays : 0;
+}
 /** Not a foot that is gone again in a moment: he waits until the head is down. */
-const stays = ({ f }: Seen['places'][number]) => !fighters.get(f.def).bodiless || f.action.kind === 'stoop';
+const stays = ({ f }: Seen['places'][number]) => openFor(f) >= LASTS;
 /** Worth a whole meter: a boss, or more than one. */
 const many = (all: Seen['places']) => all.length > 1 || all.some(({ f }) => isBoss(f));
 

@@ -160,7 +160,7 @@ export const varn: FighterDef = {
   id: 'varn',
   name: 'Varn the Barrow Rider',
   health: 1550,
-  mild: { health: 0.85 },
+  mild: { health: 0.8 },
   speed: { along: 1.3, across: 0.8 },
   poise: 120,
   poiseReturns: 900,

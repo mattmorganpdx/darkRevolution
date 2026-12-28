@@ -706,9 +706,10 @@ const runs = {
     await finish(phone);
   },
 
-  /** Only when asked for: all four stages one after another, from the title to the wheel, with a pair that is not the first. */
-  'saga-keys': (open) => saga(open, { pair: ['spear', 'sword'] }),
-  'saga-touch': (open) => saga(open, { pair: ['twinhead', 'sword'], phone: 'small' }),
+  /** Only when asked for: all the stages one after another, from the title to the wheel, with a pair and a class that are not the first; and for two, each with a class of his own. */
+  'saga-keys': (open) => saga(open, { pair: ['spear', 'sword'], kinds: ['ranger'] }),
+  'saga-touch': (open) => saga(open, { pair: ['twinhead', 'sword'], kinds: ['warden'], phone: 'small' }),
+  'saga-two': (open) => saga(open, { pair: ['spear', 'sword'], kinds: ['cinderhand', 'warden'] }),
 
   /** What comes after a boss, by touch: his gift, held, and the ending of the game. */
   async 'touch-end'(open) {
@@ -771,8 +772,11 @@ async function rackByTouch(game, fingers, place, buttons) {
   assert.equal((await game.look()).phase, 'stage');
 }
 
-async function saga(open, { pair, phone }) {
+async function saga(open, { pair, phone, kinds }) {
   const { ROAD_OF_STAGES } = await loadModule('src/data/stages/index.ts');
+  const { classes } = await loadModule('src/data/classes/index.ts');
+  const many = kinds.length;
+  const name = phone ? 'touch' : many === 2 ? 'two' : 'keys';
   const game = await open('seed=7', undefined, { fast: true, phone });
   const { page } = game;
   const { keyboard, clock } = page;
@@ -783,21 +787,37 @@ async function saga(open, { pair, phone }) {
     await clock.runFor(120);
   };
   const phaseNow = async () => (await game.look()).phase;
+  const rightOfFirst = (cls) => classes.all.findIndex((c) => c.id === cls);
   await clock.runFor(200);
   // 1 PLAYER, a name, the class, Squire.
   if (phone) {
     await tap(240, 135);
     await tap(194, 164);
-    for (let i = 0; i < 3; i++) await tap(430, 253);
-  } else for (let i = 0; i < 4; i++) await press('Enter');
+    await tap(430, 253);
+    assert.equal(await phaseNow(), 'class');
+    await tap(67 + 115 * rightOfFirst(kinds[0]), 70);
+    for (let i = 0; i < 2; i++) await tap(430, 253);
+  } else {
+    if (many === 2) {
+      for (const key of ['ArrowDown', 'Enter', 'KeyF', 'KeyK', 'Enter', 'Enter']) await press(key);
+    } else await press('Enter');
+    await press('Enter');
+    for (const cls of kinds) {
+      assert.equal(await phaseNow(), 'class');
+      for (let i = 0; i < rightOfFirst(cls); i++) await press('ArrowRight');
+      await press('Enter');
+    }
+    await press('Enter');
+  }
   await clock.runFor(500);
   assert.equal(await phaseNow(), 'stage');
+  assert.deepEqual((await game.look()).state.players.filter((p) => p.joined).map((p) => p.cls), kinds);
   const { controls } = await game.look();
   if (phone) await rackByTouch(game, fingers, 1, ['light']);
   else {
     await press('KeyT');
     await clock.runFor(400);
-    for (const key of ['ArrowRight', 'ArrowRight', 'KeyF', 'ArrowLeft', 'ArrowLeft', 'KeyG', 'Enter']) await press(key);
+    for (const key of ['KeyD', 'KeyD', 'KeyF', 'KeyA', 'KeyA', 'KeyG', ...(many === 2 ? ['KeyH', 'Semicolon'] : ['Enter'])]) await press(key);
   }
   const hands = phone && touchHands(fingers, controls);
   for (const { id } of ROAD_OF_STAGES.filter((s) => !s.unfinished)) {
@@ -808,11 +828,11 @@ async function saga(open, { pair, phone }) {
     let last;
     // A gift beside a road that goes on is given on the way.
     for (;;) {
-      last = await drive(game, { many: 1, seed: 7, hands, fell: async () => void falls++, getUp: phone ? () => tap(240, 183) : undefined });
+      last = await drive(game, { many, seed: 7, hands, fell: async () => void falls++, getUp: phone ? () => tap(240, 183) : undefined });
       if (last.phase !== 'gift') break;
       await clock.runFor(1500);
       if (phone) await tap(240, 235, 1200);
-      else await take(game, ['KeyF']);
+      else await take(game, ['KeyF', 'KeyK'].slice(0, many));
       await clock.runFor(2500);
       if ((await phaseNow()) !== 'stage') break;
     }
@@ -827,8 +847,8 @@ async function saga(open, { pair, phone }) {
     await clock.runFor(1200);
     assert.equal(await phaseNow(), 'results');
     const { state } = await game.look();
-    await page.screenshot({ path: `shots/whole/saga-${phone ? 'touch' : 'keys'}-${id}.png` });
-    pass(`${pair.join(' and ')}, by ${phone ? 'touch' : 'keyboard'}: ${id} in ${Math.round(state.step / 60)} s of the game's own time, back to a Beacon ${falls} times, hits ${JSON.stringify(state.players[0].tally.hits)}`);
+    await page.screenshot({ path: `shots/whole/saga-${name}-${id}.png` });
+    pass(`${pair.join(' and ')}, ${kinds.join(' and ')}, by ${phone ? 'touch' : 'keyboard'}: ${id} in ${Math.round(state.step / 60)} s of the game's own time, back to a Beacon ${falls} times, hits ${JSON.stringify(state.players.filter((p) => p.joined).map((p) => p.tally.hits))}`);
     if (phone) await tap(200, 222);
     else await press('Enter');
     await clock.runFor(300);

@@ -225,6 +225,8 @@ export interface PatchDef extends StrikeDef {
   slows?: number;
   /** While it is live, whoever is on the side it does not harm and stands on it takes only this share of any harm. */
   shelters?: number;
+  /** And nothing stops a blow of theirs in there, nor throws them. */
+  steadies?: boolean;
   /** Whoever laid it burns in it as well, for this share of its harm. Left out, nobody is harmed by what is their own. */
   own?: number;
   /** Id in `src/render/props/patches.ts`. */
