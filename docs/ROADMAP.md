@@ -42,6 +42,19 @@ What the new stages are built from, and how to use each piece, is in `docs/BUILD
 | Then | The fight on two buttons | The swap is gone: Hit is the sword, Big the Twinhead, and the spear what Hit does out of a roll or when it is held |
 | Last | Playtest pass | The whole game by bots and in a browser, both difficulties, one and two players, on a phone, the worth of every gift, the Second Revolution, every loose end |
 
-## After M2
+## M3: two hands, the armoury, the classes, the Thornwood
 
-Wanted, not planned: hidden and optional bosses, more classes, something to buy with Sparks.
+GDD §11. The whole game was finished and liked; its players missed the spear, wanted more to choose, and asked for a stage of trees.
+
+| Step | Issue | What |
+|---|---|---|
+| Foundation | Two hands | Any weapon in either hand, the rack, the three weapons in both hands, the class and stage plumbing the rest stands on |
+| Side by side | The Thornwood | Stage three's road, Twigling, Briar, Stumpback, backdrop, music |
+| | Harrowroot | The tree boss, his pods, his walk, his gift |
+| Then | Weapons to find | Fangs, Reaper, Chainstar, the side places, tempering with Sparks |
+| | Classes | Warden, Ranger, Cinderhand, lesser and great spells |
+| Last | Playtest pass | Every pair of weapons and every class by bots, five stages, both difficulties, one and two players |
+
+## After M3
+
+Wanted, not planned: hidden bosses.

@@ -347,3 +347,78 @@ The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the 
 6. Beacons, falling and Sparks work on both difficulties.
 7. There is sound for every hit and music for the road and the boss.
 8. A bot that mashes one button does not finish on Knight; a bot that rolls and ends its cuts with Big does. A bot that plays like a child (`child`) finishes on Squire, and a bot with only the sword does worse than one with the Twinhead too, and that one worse than one with all three.
+
+## 11. M3: two hands, the armoury, the classes, the Thornwood
+
+The whole game was finished on Squire by a young player with a gamepad, on a couch, and liked. Two things were said after. The two buttons are right, but the spear was missed: it had become something the sword does. And there is room for more to choose: weapons to find, classes, spells, trade-offs. The young player asked for a stage of tree enemies with a tree boss. Where this section and an earlier one disagree, this one wins.
+
+### 11.1 Two hands
+
+The buttons do not change: **Hit** and **Big**. What changes is that they are **hands**, not weapons.
+
+- The elf carries **two weapons**: one in the **Hit hand**, one in the **Big hand**. Any weapon may go in either. The first game starts with the sword in the Hit hand and the Twinhead in the Big hand, and a player who never opens the rack plays the game as it was.
+- **Every weapon is two weapons.** In the Hit hand it gives a **chain**, a **dash blow** (Hit out of a roll) and a **held blow** (hold Hit). In the Big hand it gives an **early finisher** (after one or two hits), a **late finisher** (after three or more) and a slow **standing blow**. The rule of §3.4 holds for every pair: quick hits build, a big blow ends, Hit after a finisher that lands brings the Hit hand back at once.
+- The lunge out of a roll and the long thrust belong to the **spear** again. The sword gets a dash blow and a held blow of its own.
+- The three first weapons, in each hand:
+
+| | In the Hit hand | In the Big hand |
+|---|---|---|
+| Sword | Four quick cuts. Dash: a cut that goes through. Held: a spinning cut | Early: a wide rising cut. Late: a straight cleave that knocks down. The lightest Big hand: least stamina, least poise broken |
+| Twinhead | Two heavy swings, axe then hammer, slow and strong; they do not get interrupted by small hits. Dash: a shoulder and a chop. Held: the hammer wound up | As it is now: axe sweep, hammer slam |
+| Spear | Three thrusts with reach. Dash: the lunge. Held: the long thrust through a line | Early: a wide sweep of the shaft that pushes a crowd back. Late: a vault thrust that pins one enemy from far away |
+
+- A chain shorter than three hits (the Twinhead's) gives its late finisher after its last hit.
+- **The rack.** At the start of a stage and at every Beacon a player may open the rack: every weapon he has, and the two hands. It takes a few seconds, the fight waits, and with two players each has his own. Gifts stay with the weapon.
+- The elf is drawn with both weapons, and the HUD shows the two hands.
+- A chain that used both hands is worth most. No pair may be useless and none may be the only answer: the pass at the end plays every pair.
+
+### 11.2 Weapons to find
+
+Three more weapons lie off the road. Each is in a **side place**: a way in that is easy to miss, a hard fight that can be left alone, and the weapon on a stand at the end of it. Found once, it is kept for good, in every later game. The stage list shows which stages still hide one.
+
+| Weapon | Where | In the Hit hand | In the Big hand |
+|---|---|---|---|
+| **Fangs** (two long knives) | Barrow Moor | Six very fast cuts with little reach; the dash goes through and behind | A flurry, then a leaping stab; little poise broken, a long combo |
+| **Reaper** (a war scythe) | The Thornwood | Three wide slow sweeps that hit everything in front | A full circle; a pull that drags far enemies in |
+| **Chainstar** (a flail) | Inside the Mountain | Odd timing: the star lands a beat after the press, behind a guard | A whirl that keeps going while Big is held, eating stamina; a far overhead throw |
+
+**Tempering.** At the rack, Sparks temper a weapon: three steps, each a little more harm, each dearer. It is the first thing Sparks buy, and on Knight it is why going back for a fallen flame matters.
+
+### 11.3 Classes
+
+Four, chosen with the name and changeable at the start of any stage. The elf is the same elf. A class is a meter, **two spells**, a knack, and a cost.
+
+- **Power casts what is ready.** With a full meter, the **great spell**. With half or more, the **lesser spell**, for half the meter. Someone who presses Power whenever it lights gets many small spells; someone who waits gets the great one.
+
+| Class | Meter fills | Lesser spell | Great spell | Knack | Cost |
+|---|---|---|---|---|---|
+| **Cleric** | Faith: hits landed | Mend: heals him a little | Dawnburst (§3.6) | Flasks also heal a friend | None. The class for a first game |
+| **Warden** | Resolve: hits landed, and more for hits taken | Stand: for a moment nothing staggers him and enemies turn on him | Bulwark: a ring of stone shields; players inside take half harm, and enemies touching it are thrown back | More health | Rolls shorter, stamina fills slower |
+| **Ranger** | Focus: hits from far off, dash blows, hits not taken | Shot: one arrow down the road | Volley: arrows fall on a long stretch of road | Rolls further, moves faster | Less health |
+| **Cinderhand** | Heat: hits landed; it cools when he stops | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; fire hurts him as it hurts anyone |
+
+### 11.4 Stage three: the Thornwood
+
+It lies between the Barrow Moor and the Scorched Shore: the stages are now five, and the Shore and the Mountain are four and five. A wood grown over an old battlefield, black trunks, green lamps of rot, bones in the roots.
+
+- **Enemies**, of wood, which takes more from Cut and from Fire and less from Crush:
+  - **Twigling**: small, quick, in packs. Jumps on and holds; shaken off by any hit or a roll.
+  - **Briar**: keeps away, throws thorns, and lays thorn patches that slow and prick.
+  - **Stumpback**: stands in the scenery as a stump until someone is past it. Slow, heavy, hits hard, falls slowly. After the first one every stump is looked at twice, and most are stumps.
+- Blackbones are here too, held up by the roots.
+- The side place with the Reaper is here.
+
+**The boss: Harrowroot, the Old Oak.** He fills the back of the screen and at first he does not move.
+
+- His bark cannot be hurt. A blow on it clangs and says so.
+- He attacks with **roots** that break out of the ground where a player stands (the ground cracks first), with a **branch** that sweeps one half of the road, and with **seed pods** he throws.
+- **A pod that is hit flies back.** Three in his face and he sags: the hollow in his trunk opens and the green light in it can be hurt, for a while. A pod left alone opens into Twiglings. A child mashing Hit near a pod sends it back.
+- **At half health he tears his roots out of the ground and walks.** Slowly, the whole screen shaking. Now the hollow is open whenever he lifts a foot to stamp, and the pods still come.
+- Nothing in him is any tree from a book or a film: no face in the bark, no arms that are arms. He is an oak with a hole in it and something green alive inside.
+- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment.
+
+### 11.5 Rules
+
+- Squire's promise holds: a child pressing only Hit, with the first two weapons and the Cleric, finishes all five stages. Nothing new has to be found, chosen or understood.
+- A game saved before this still loads. Its stages, gifts and Sparks are kept, and the Thornwood is simply not done yet.
+- Still wanted, not planned: bosses that are hidden.
