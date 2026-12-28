@@ -42,5 +42,5 @@ export const ranger: ClassDef = {
   },
   knack: { id: 'fleet', about: 'Walks faster and rolls further.' },
   cost: 'Less health. Being hit costs Focus.',
-  body: { health: 0.92, speed: 1.12, roll: 1.25 },
+  body: { health: 0.92, speed: 1.07, roll: 1.15 },
 };

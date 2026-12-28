@@ -379,7 +379,7 @@ const thorns: PatchLook = {
 
 const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth, shields, volley, pyre };
 
-export function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
+function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);
   if (x < -20 || x > VIEW.width + 20) return;
   drawFlame(ctx, x, y, Math.max(3, high), time + turn, kind);

@@ -1,11 +1,12 @@
 // What the classes' spells lay on the road: a ring of shields, falling arrows, a wall of fire.
 import { ROAD } from '../../data/tuning';
 import { ring } from '../fx/shapes';
-import { glow } from '../light';
+import { drawFlame, glow } from '../light';
 import { drawLine, fillPolygon } from '../pixels';
 import { project } from '../view';
+import type { Ctx } from '../types';
 import type { Standing } from '.';
-import { flameAt, radiusOf, type PatchLook } from './patches';
+import { radiusOf, type PatchLook } from './patches';
 
 const STONE = { edge: '#12131a', deep: '#4a5566', face: '#76869a', light: '#b4c4d6', mark: '#dff0ff' };
 
@@ -49,6 +50,38 @@ export const shields: PatchLook = {
   },
 };
 
+/** Small pictures that are painted once, for what there are dozens of at a time. `x`, `y` is where its foot is on it. */
+const pictures = new Map<string, HTMLCanvasElement>();
+function stampAt(ctx: Ctx, id: string, { width, height, x, y }: { width: number; height: number; x: number; y: number }, at: { x: number; y: number }, paint: (on: Ctx) => void): void {
+  let picture = pictures.get(id);
+  if (!picture) {
+    picture = document.createElement('canvas');
+    [picture.width, picture.height] = [width, height];
+    paint(picture.getContext('2d')!);
+    pictures.set(id, picture);
+  }
+  ctx.drawImage(picture, Math.round(at.x) - x, Math.round(at.y) - y);
+}
+
+const ARROW = { width: 17, height: 24, x: 8, y: 20 };
+/** An arrow that stands in the road, leaning back the way it came. */
+const standing = (ctx: Ctx, x: number, y: number, dir: number): void =>
+  stampAt(ctx, `arrow ${dir}`, ARROW, { x, y }, (on) => {
+    const [tx, ty] = [ARROW.x - dir * 4, ARROW.y - 15];
+    drawLine(on, [ARROW.x, ARROW.y], [tx, ty], '#12201c', 3);
+    drawLine(on, [ARROW.x, ARROW.y], [tx, ty], '#b98757');
+    drawLine(on, [tx - 1, ty], [tx + dir, ty + 4], '#7fe0c0', 2);
+  });
+
+const FLAME = { width: 24, height: 36, x: 12, y: 33 };
+/** Steps for a flame to lick once from side to side and back (`drawFlame`), and the pictures that makes. */
+const LICK = { steps: 12 * Math.PI, pictures: 10 };
+function flame(ctx: Ctx, x: number, y: number, tall: number, time: number): void {
+  const high = Math.max(3, Math.round(tall / 3) * 3);
+  const turn = Math.floor(((time % LICK.steps) / LICK.steps) * LICK.pictures);
+  stampAt(ctx, `flame ${high} ${turn}`, FLAME, { x, y }, (on) => drawFlame(on, FLAME.x, FLAME.y, high, (turn / LICK.pictures) * LICK.steps, 'ember'));
+}
+
 const FALLS = 9;
 const STICKS = 26;
 
@@ -80,10 +113,7 @@ export const volley: PatchLook = {
           return;
         }
         if (age > FALLS + STICKS - 8 && Math.floor(age) % 4 < 2) return;
-        const [tx, ty] = [x - p.dir * 4, y - 15];
-        drawLine(ctx, [x, y], [tx, ty], '#12201c', 3);
-        drawLine(ctx, [x, y], [tx, ty], '#b98757');
-        drawLine(ctx, [tx - 1, ty], [tx + p.dir, ty + 4], '#7fe0c0', 2);
+        standing(ctx, x, y, p.dir);
       } }];
     });
   },
@@ -107,7 +137,11 @@ export const pyre: PatchLook = {
       const along = (i + 0.5 + k * 0.5) / (many + 0.5);
       const z = Math.max(0, Math.min(ROAD.depth, p.z + row * size.depth + ((i * 7) % 5) - 2));
       const tall = (13 + ((i * 11 + k * 5) % 13)) * Math.min(1, Math.max(0, (lit - along) * 5), (1 - t) * 6);
-      return { z, draw: () => void (tall > 2 && flameAt(frame, p.x + p.dir * (along - 0.5) * size.width, z, tall, i * 13 + k * 7, 'ember')) };
+      return { z, draw() {
+        if (tall <= 2) return;
+        const { x, y } = project(frame.camera, p.x + p.dir * (along - 0.5) * size.width, 0, z);
+        flame(frame.ctx, x, y, tall, frame.time + i * 13 + k * 7);
+      } };
     }));
   },
 };

@@ -3,7 +3,7 @@ import type { ClassDef } from '../types';
 /** What fills Heat, and what empties it. */
 export const HEAT = {
   /** A hit, as a share of what the combo makes of it. */
-  hit: 1.5,
+  hit: 1.4,
   /** Lost each step once his combo is over. A full one stays. */
   cools: 0.05,
 };
