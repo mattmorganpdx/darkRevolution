@@ -3,7 +3,7 @@ import type { BestResult, Journey, SaveData, SavedRun, Tally, Traveller } from '
 
 export const SAVE_VERSION = 3;
 
-export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', run: null, journey: null, best: {} });
+export const newSave = (): SaveData => ({ names: [], cls: 'cleric', difficulty: 'squire', run: null, found: [], journey: null, best: {} });
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -39,7 +39,10 @@ const words = (v: unknown): string[] => list(v).filter((each) => typeof each ===
 function readTraveller(raw: Record<string, unknown>): Traveller {
   const gifts: Traveller['gifts'] = {};
   if (isRecord(raw.gifts)) for (const [weapon, held] of Object.entries(raw.gifts)) gifts[weapon] = words(held);
-  return { name: word(raw.name, ''), cls: word(raw.cls, newSave().cls), gifts, given: words(raw.given), owed: words(raw.owed) };
+  const tempers: Traveller['tempers'] = {};
+  if (isRecord(raw.tempers)) for (const [weapon, times] of Object.entries(raw.tempers)) if (count(times)) tempers[weapon] = times;
+  const { hands } = raw;
+  return { name: word(raw.name, ''), cls: word(raw.cls, newSave().cls), hands: isRecord(hands) ? { hit: word(hands.hit, ''), big: word(hands.big, '') } : null, tempers, gifts, given: words(raw.given), owed: words(raw.owed) };
 }
 
 function readJourney(raw: unknown): Journey | null {
@@ -58,6 +61,7 @@ export function readSave(raw: unknown): SaveData {
   save.cls = word(raw.cls, save.cls);
   save.difficulty = word(raw.difficulty, save.difficulty);
   save.run = readRun(raw.run);
+  save.found = words(raw.found);
   save.journey = readJourney(raw.journey);
   if (isRecord(raw.best)) for (const [key, best] of Object.entries(raw.best)) if (isBest(best)) save.best[key] = best;
   return save;

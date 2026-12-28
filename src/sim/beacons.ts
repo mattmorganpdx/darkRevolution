@@ -1,9 +1,10 @@
 import type { BeaconPlace } from '../data/types';
 import { stages } from '../data/stages';
-import { BEACONS, PLAYERS } from '../data/tuning';
+import { BEACONS, PLAYERS, RACK } from '../data/tuning';
 import { difficulties } from '../data/difficulties';
 import { elfOf, isAlive } from './fighter';
 import { raise } from './raise';
+import { holdsRoad } from './systems/encounters';
 import type { Intent, SimState, World } from './types';
 
 /** The cold Beacon a player stands close enough to to light, if any. For the rule, the prompt and the bots. */
@@ -12,6 +13,25 @@ export function coldBeaconBy(state: SimState, player: number): BeaconPlace | und
   if (!elf || !isAlive(elf) || state.stage.locked) return undefined;
   const { x, z } = BEACONS.near;
   return stages.get(state.stage.id).beacons.find((b) => !state.stage.lit.includes(b.id) && Math.abs(b.x - elf.x) <= x && Math.abs(b.z - elf.z) <= z);
+}
+
+export interface RackPlace {
+  x: number;
+  z: number;
+  /** Where the stage begins: there the class can be changed too. */
+  first: boolean;
+}
+/** Every rack of the stage: by its beginning, and by each Beacon that burns. */
+export const racksOf = ({ stage: { id, lit } }: SimState): RackPlace[] => {
+  const { start, beacons } = stages.get(id);
+  return [{ x: start, first: true }, ...beacons.filter((b) => lit.includes(b.id)).map(({ x }) => ({ x, first: false }))].map(({ x, first }) => ({ x: x + (first ? RACK.first : RACK.right), z: RACK.z, first }));
+};
+/** The rack a player stands by, if they may open it: nobody to fight, and nobody to be raised. Opening it is for the game, not the sim: it changes what the players are before the next step (`equip`). */
+export function rackBy(state: SimState, player: number): RackPlace | undefined {
+  const elf = elfOf(state, player);
+  if (!elf || !isAlive(elf) || state.stage.locked || state.players.some((p) => p.fallen) || state.fighters.some(holdsRoad)) return undefined;
+  const { x, z } = RACK.near;
+  return racksOf(state).find((r) => Math.abs(r.x - elf.x) <= x && Math.abs(r.z - elf.z) <= z);
 }
 
 /** The next Beacon still to be lit. Like an encounter, it holds the screen: nobody goes past it in the cold. */

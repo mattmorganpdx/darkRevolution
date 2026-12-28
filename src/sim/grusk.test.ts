@@ -204,7 +204,7 @@ describe('the second phase', () => {
     const { w, grusk } = facing({ ahead: 60, mind: 'grusk' }, { difficulty });
     const pile = (ahead: number, more = {}) => w.put('blade', { ahead, mind: null, health: 0, action: { kind: 'pile', step: 100, length: 300, rises: false }, ...more });
     const [broken, twice, dust] = [pile(100), pile(-120, { hasRisen: true }), pile(20)];
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     w.press({ power: true }).until('pileDestroyed');
     expect(w.state.fighters).not.toContain(dust);
     // Longer than a pile lies there when there is no boss.

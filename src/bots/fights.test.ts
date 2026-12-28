@@ -55,10 +55,11 @@ describe('Grusk and his guard, from the Beacon before the gate, on a first try',
     const { won, seconds } = tries('learner', 'knight');
     expect(won).toBeGreaterThan(0.35);
     expect(won).toBeLessThan(0.8);
-    // Who never uses the spear can do it, but seldom at the first try.
-    const { won: without } = tries('no-spear', 'knight');
+    // Who never hits out of a roll nor holds Hit can do it, but not as often.
+    const { won: without } = tries('no-dash', 'knight');
     expect(without).toBeGreaterThan(0.08);
-    expect(without).toBeLessThan(0.5);
+    expect(without).toBeLessThan(0.6);
+    expect(without).toBeLessThan(won);
     expect(seconds).toBeGreaterThan(80);
     expect(seconds).toBeLessThan(180);
   });
@@ -116,9 +117,9 @@ describe('the whole road, for whom it was made (GDD §10)', () => {
     expect(runs.filter((r) => r.end === 'cleared').length).toBeLessThan(4);
   });
 
-  it('whoever ends their cuts with Big falls less than whoever does not, and with the spear too, less again', { timeout: 120_000 }, () => {
+  it('whoever ends their cuts with Big falls less than whoever does not, and with the dash and the held blow too, less again', { timeout: 120_000 }, () => {
     const falls = (bot: string) => mean(road(bot, 'knight', 40).map((r) => r.falls));
-    const [sword, big, all] = [falls('only-sword'), falls('no-spear'), falls('learner')];
+    const [sword, big, all] = [falls('only-cuts'), falls('no-dash'), falls('learner')];
     expect(sword).toBeGreaterThan(big * 1.15);
     expect(big).toBeGreaterThan(all);
   });
@@ -128,11 +129,11 @@ describe('the Marrow King, from the Beacon before his heart, on a first try', ()
   const won = (bot: string, difficulty: string, games = 40) =>
     Array.from({ length: games }, (_, i) => runStage({ stage: 'inside-the-mountain', beacon: 'heart', difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot)).filter((r) => r.end === 'cleared').length / games;
 
-  it('is hard for somebody who has learned the game, and harder without the spear', { timeout: 240_000 }, () => {
+  it('is hard for somebody who has learned the game, and harder without his dash and his held blow', { timeout: 240_000 }, () => {
     const learner = won('learner', 'knight');
     expect(learner).toBeGreaterThan(0.3);
     expect(learner).toBeLessThan(0.75);
-    expect(won('no-spear', 'knight')).toBeLessThan(learner);
+    expect(won('no-dash', 'knight')).toBeLessThan(learner);
     expect(won('masher', 'knight', 20)).toBe(0);
   });
 });

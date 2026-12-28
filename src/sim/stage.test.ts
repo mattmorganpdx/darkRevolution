@@ -415,12 +415,12 @@ it('a sign goes once somebody does what it says, in sight of it', () => {
   w.elf().x = 760;
   w.run(60);
   w.press({ light: true }).run(8).press({ heavy: true }).run(80);
-  expect(heeds('slam', 'lunge')).toEqual([false, false]);
+  expect(heeds('finish', 'dash')).toEqual([false, false]);
   for (let i = 0; i < 3; i++) w.press({ light: true }).run(14);
   w.press({ heavy: true }).run(80);
-  expect(heeds('slam', 'lunge')).toEqual([true, false]);
+  expect(heeds('finish', 'dash')).toEqual([true, false]);
   w.press({ roll: true }).run(24).press({ light: true });
-  expect(heeds('slam', 'lunge')).toEqual([true, true]);
+  expect(heeds('finish', 'dash')).toEqual([true, true]);
 });
 
 it('the stage is over a moment after its last encounter is', () => {

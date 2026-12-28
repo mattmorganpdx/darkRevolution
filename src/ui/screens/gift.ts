@@ -1,12 +1,10 @@
 import type { InputFrame } from '../../core/types';
 import type { Gifts } from '../../data/gifts';
-import { fighters } from '../../data/fighters';
 import { gifted } from '../../data/gifts/change';
 import { patches } from '../../data/patches';
-import type { GiftDef } from '../../data/types';
-import { VIEW } from '../../data/tuning';
+import type { GiftDef, Hands } from '../../data/types';
 import { attacks } from '../../data/attacks';
-import { MOVES, weapons } from '../../data/weapons';
+import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
 import { drawFlame } from '../../render/light';
@@ -16,6 +14,7 @@ import type { Action } from '../../sim/types';
 import { drawElf } from '../elf';
 import { drawWeapon, WEAPON_SIZE } from '../icons';
 import { backing, clamp01, drawButton, drawKey, footer, heading, keyWidth, MIDDLE, plate } from '../kit';
+import { showing } from '../showing';
 import { isTouched, spot } from '../spots';
 import type { Game, Screen } from '../types';
 
@@ -26,7 +25,6 @@ const HOLDS = 45;
 /** Steps it is looked at once it is given. */
 const RESTS = 80;
 const PANEL = { y: 50, height: 194 };
-const all = () => fighters.get('elf').weapons;
 
 interface Choosing {
   picked: number;
@@ -48,7 +46,7 @@ export const gift = (): Screen => {
   const give = (game: Game, player: number) => {
     const owed = game.owed(player);
     const me = choosing[player];
-    const weapon = all()[me.picked];
+    const weapon = game.armoury[me.picked];
     if (!owed?.weapons.includes(weapon)) return;
     game.give(player, weapon);
     Object.assign(me, { held: 0, ready: false, given: { gift: owed.gift, weapon } });
@@ -58,10 +56,10 @@ export const gift = (): Screen => {
   const move = (game: Game, player: number, by: 1 | -1) => {
     const me = choosing[player];
     const can = game.owed(player)?.weapons ?? [];
-    const { length } = all();
+    const { length } = game.armoury;
     for (let i = 1; i <= length; i++) {
       const to = (me.picked + by * i + length * i) % length;
-      if (!can.includes(all()[to])) continue;
+      if (!can.includes(game.armoury[to])) continue;
       if (to !== me.picked) game.emit({ type: 'menuMoved' });
       me.picked = to;
       me.held = 0;
@@ -72,7 +70,7 @@ export const gift = (): Screen => {
   /** The one that was touched, if it can take it. */
   const pickAt = (game: Game, player: number, at: number) => {
     const me = choosing[player];
-    if (at === me.picked || !game.owed(player)?.weapons.includes(all()[at])) return;
+    if (at === me.picked || !game.owed(player)?.weapons.includes(game.armoury[at])) return;
     game.emit({ type: 'menuMoved' });
     Object.assign(me, { picked: at, held: 0 });
   };
@@ -84,7 +82,7 @@ export const gift = (): Screen => {
       choosing = [fresh(), fresh()];
       choosing.forEach((me, player) => {
         const first = game.owed(player)?.weapons[0];
-        if (first) me.picked = all().indexOf(first);
+        if (first) me.picked = game.armoury.indexOf(first);
       });
     },
     input(game, menu) {
@@ -128,7 +126,7 @@ export const gift = (): Screen => {
 function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide, time, rested }: { x: number; wide: number; time: number; rested: number }): void {
   const owed = game.owed(player);
   // What was just given stays a while, before anything else that is owed.
-  const shows = me.given && (!owed || rested < RESTS) ? me.given : owed ? { gift: owed.gift, weapon: all()[me.picked] } : null;
+  const shows = me.given && (!owed || rested < RESTS) ? me.given : owed ? { gift: owed.gift, weapon: game.armoury[me.picked] } : null;
   const touch = isTouched(ctx) && player === game.toucher;
   const y = PANEL.y - (touch ? 8 : 0);
   const height = PANEL.height + (touch ? 26 : 0);
@@ -144,24 +142,29 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   ctx.beginPath();
   ctx.rect(x + 2, y + 44, wide - 4, 92);
   ctx.clip();
+  const hands = game.handsOf(player);
+  const { moves, chained } = shown(shows.weapon, hands);
+  const action = showing(moves, time, chained);
   const held: Gifts = structuredClone(game.giftsOf(player));
   if (!done) (held[shows.weapon] ??= []).push(shows.gift.id);
   for (const r of done ? [66, 52, 38] : [48, 36, 24]) halo(ctx, Math.round(middle), y + 92, r, shows.gift.colour);
-  drawElf(ctx, Math.round(middle - 20), y + 132, { colour: game.state?.players[player]?.colour ?? player, time, weapon: shows.weapon, gifts: held, action: swinging(shows.weapon, time), scale: 2 });
-  drawThrown(ctx, Math.round(middle - 20), y + 132, held[shows.weapon] ?? [], swinging(shows.weapon, time), time);
+  drawElf(ctx, Math.round(middle - 20), y + 132, { colour: game.state?.players[player]?.colour ?? player, time, hands, weapon: shows.weapon, gifts: held, action, scale: 2 });
+  drawThrown(ctx, Math.round(middle - 20), y + 132, held[shows.weapon] ?? [], action, time);
   ctx.restore();
   ctx.fillStyle = PALETTE.ash;
   ctx.fillRect(x + 12, y + 136, wide - 24, 1);
 
-  // The three, side by side.
-  const slot = Math.min(100, (wide - 16) / 3);
-  all().forEach((weapon, i) => {
-    const left = Math.round(middle + (i - 1) * slot - slot / 2);
+  // All of his, side by side.
+  const many = game.armoury.length;
+  const slot = Math.min(100, (wide - 16) / many);
+  const size = slot - 8 < WEAPON_SIZE.large.width ? 'small' : 'large';
+  game.armoury.forEach((weapon, i) => {
+    const left = Math.round(middle + (i - (many - 1) / 2) * slot - slot / 2);
     const can = done || !!owed?.weapons.includes(weapon);
     const on = weapon === shows.weapon;
     if (touch) spot(ctx, { x: left + 2, y: y + 140, width: slot - 4, height: 34 }, { pick: i });
     plate(ctx, left + 4, y + 143, slot - 8, 28, on ? shows.gift.colour : '#3a3541', on ? '#2b2330' : '#100d14');
-    drawWeapon(ctx, weapon, Math.round(left + (slot - WEAPON_SIZE.large.width) / 2), y + 147, 'large', { dull: !can || (done && !on), gifts: on ? held[weapon] : game.giftsOf(player)[weapon] });
+    drawWeapon(ctx, weapon, Math.round(left + (slot - WEAPON_SIZE[size].width) / 2), y + (size === 'large' ? 147 : 151), size, { dull: !can || (done && !on), gifts: on ? held[weapon] : game.giftsOf(player)[weapon] });
   });
   const said = weapons.get(shows.weapon).name;
   if (done) return drawText(ctx, `The ${said} holds it now.`, middle, y + 178, { align: 'center', colour: shows.gift.colour });
@@ -207,27 +210,9 @@ function halo(ctx: Ctx, x: number, y: number, r: number, colour: string): void {
   ctx.globalAlpha = 1;
 }
 
-/** What a weapon is seen doing, over and over: the moves it has in a fight. */
-const SHOWS: Record<string, readonly string[]> = {
-  sword: MOVES.chain,
-  twinhead: [MOVES.sweep, MOVES.slam],
-  spear: [MOVES.lunge, MOVES.thrust],
-};
-const REST = 26;
-
-function swinging(weapon: string, time: number): Action {
-  const chained = weapon === 'sword';
-  const moves = (SHOWS[weapon] ?? [weapons.get(weapon).attacks[0].id]).map((id, i, all) => {
-    const def = attacks.get(id);
-    // Cuts follow each other as they do on the road.
-    return { def, steps: chained && i < all.length - 1 ? def.cancelFrom : def.steps, rest: chained && i ? 0 : REST };
-  });
-  let at = time % moves.reduce((sum, m) => sum + m.steps + m.rest, 0);
-  for (const { def, steps, rest } of moves) {
-    if (at < rest) return { kind: 'idle', step: time };
-    at -= rest;
-    if (at < steps) return { kind: 'attack', attack: def.id, by: 'light', link: 0, windup: def.windup, struck: [], step: at };
-    at -= steps;
-  }
-  return { kind: 'idle', step: time % VIEW.width };
+/** What a weapon is seen doing: what it does in the hand that holds it, or a little of each. */
+function shown(weapon: string, hands: Readonly<Hands>): { moves: readonly string[]; chained: boolean } {
+  const { hit, big } = weapons.get(weapon);
+  if (weapon === hands.hit) return { moves: hit.chain, chained: true };
+  return { moves: weapon === hands.big ? [big.early, big.late] : [hit.dash, hit.held, big.late], chained: false };
 }

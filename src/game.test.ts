@@ -6,7 +6,7 @@ import type { Point } from './core/touch';
 import { newSave } from './core/save';
 import { openStore } from './core/storage';
 import { NO_INPUT, NOTHING_PRESSED, type Device, type InputFrame, type MenuInput } from './core/types';
-import { stages } from './data/stages';
+import { ROAD_OF_STAGES, stages } from './data/stages';
 import { createGame, type Parts } from './game';
 import type { Ctx } from './render/types';
 import { scenes } from './testing/scenes';
@@ -301,7 +301,7 @@ describe('stage after stage', () => {
   it('goes through every stage, turns the wheel, and begins again harder with the gifts kept', () => {
     const { game, run, press, heard, kept } = play(undefined, { all: true, practice: true });
     game.startStage();
-    for (const id of ['cinder-road', 'barrow-moor', 'scorched-shore', 'inside-the-mountain']) {
+    for (const { id } of ROAD_OF_STAGES) {
       expect(game.state!.stage.id).toBe(id);
       win(game);
       run(2);
@@ -383,6 +383,112 @@ it.each(scenes.all.map((s) => [s.id, s] as const))('the scene %s can be shown', 
   game.show(moment);
   game.draw();
   expect(game.phase).toBe(moment.phase);
+});
+
+describe('the rack', () => {
+  const begun = (kept?: Map<string, string>) => {
+    const made = play(kept);
+    made.game.startStage();
+    made.run(5);
+    return made;
+  };
+  const hands = ({ game }: ReturnType<typeof play>, player = 0) => game.state!.fighters.find((f) => f.id === game.state!.players[player].fighter)!.hands;
+
+  it('opens with Power where a stage begins, and Hit and Big fill the hands; it is kept for the next game', () => {
+    const made = begun();
+    const { game, run, press, kept, heard } = made;
+    const { step } = game.state!;
+    run(1, { power: true });
+    expect(game.phase).toBe('rack');
+    run(20, { power: true });
+    expect(game.phase).toBe('rack');
+    expect(game.state!.step).toBe(step);
+    // To the left of the first is the last: the spear.
+    run(1, { moveX: -1 });
+    run(1);
+    run(3, { light: true });
+    expect(hands(made)).toEqual({ hit: 'spear', big: 'twinhead' });
+    run(1);
+    // What the other hand holds changes over.
+    run(3, { heavy: true });
+    expect(hands(made)).toEqual({ hit: 'twinhead', big: 'spear' });
+    expect(heard.filter((e) => e === 'handChanged')).toHaveLength(2);
+    press({ confirm: true });
+    expect(game.phase).toBe('stage');
+    const again = play(kept);
+    again.game.draftStage('cinder-road');
+    again.game.startStage();
+    expect(hands(again)).toEqual({ hit: 'twinhead', big: 'spear' });
+  });
+
+  it('waits for two, and each has their own', () => {
+    const made = play();
+    made.game.join('keys');
+    made.game.startStage();
+    const { game, run } = made;
+    run(5);
+    run(1, {}, { power: true });
+    run(20);
+    run(1, { moveX: 1 }, { moveX: -1 });
+    run(1, {}, { light: true });
+    run(1);
+    run(1, {}, { roll: true });
+    expect(game.phase).toBe('rack');
+    run(1, { roll: true });
+    expect(game.phase).toBe('stage');
+    expect([hands(made), hands(made, 1)]).toEqual([{ hit: 'sword', big: 'twinhead' }, { hit: 'spear', big: 'twinhead' }]);
+  });
+
+  it('is worked by a finger', () => {
+    const made = begun();
+    const { game, run, press, touch } = made;
+    touch([]);
+    run(1, { power: true });
+    run(20);
+    press({ tap: { x: 356, y: 168 } });
+    touch([{ x: 150, y: 204 }]);
+    run(3);
+    touch([]);
+    run(1);
+    expect(hands(made)).toEqual({ hit: 'spear', big: 'twinhead' });
+    press({ tap: { x: 420, y: 24 } });
+    expect(game.phase).toBe('stage');
+  });
+
+  it('has a save from before there was one', () => {
+    const { hands: _, tempers: __, ...old } = { name: 'ASH', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] };
+    const { found: ___, ...before } = newSave();
+    const kept = new Map([['dark-revolution:save', JSON.stringify({ version: 3, data: { ...before, journey: { revolution: 1, difficulty: 'knight', finished: ['cinder-road', 'barrow-moor'], players: [old], together: false } } })]]);
+    const made = play(kept);
+    expect(made.game.next).toBe('scorched-shore');
+    made.game.draftSaved();
+    made.game.setOut();
+    expect(hands(made)).toEqual({ hit: 'sword', big: 'twinhead' });
+    expect(made.game.giftsOf(0)).toEqual({ sword: ['toll'] });
+  });
+});
+
+it('a weapon on a stand is kept at once, for a new game too, and stands there no more; but not from a practice', () => {
+  const wood = stages.get('thornwood');
+  const [hollow] = wood.sides!;
+  const made = { ...wood, unfinished: false, sides: [{ ...hollow, stand: { ...hollow.stand, weapon: 'spear' } }] };
+  const { get } = stages;
+  vi.spyOn(stages, 'get').mockImplementation((id) => (id === wood.id ? made : get(id)));
+  const reach = ({ game, run, heard }: ReturnType<typeof play>) => {
+    game.draft.stage = wood.id;
+    game.startStage();
+    Object.assign(game.state!.stage, { side: { id: hollow.id, step: 0, scroll: 0 }, scroll: hollow.at, sidesWon: [hollow.id] });
+    Object.assign(game.state!.fighters[0], { x: hollow.at + hollow.stand.x, z: hollow.stand.z });
+    run(3);
+    return heard.filter((e) => e === 'standReached').length;
+  };
+  for (const practice of [false, true]) {
+    const kept = new Map<string, string>();
+    expect(reach(play(kept, { practice }))).toBe(1);
+    expect(JSON.parse(kept.get('dark-revolution:save')!).data.found).toEqual(practice ? [] : ['spear']);
+    expect(reach(play(kept))).toBe(practice ? 1 : 0);
+  }
+  vi.restoreAllMocks();
 });
 
 it('gives a gift to the weapon that is touched, for as long as a finger holds', () => {

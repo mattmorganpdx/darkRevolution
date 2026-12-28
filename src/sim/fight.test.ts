@@ -5,9 +5,9 @@ import { attacks } from '../data/attacks';
 import { PILES } from '../data/crowd';
 import { DAWNBURST, SHARED_FLASK } from '../data/classes/cleric';
 import { fighters } from '../data/fighters';
-import { COMBO, FLASK, LENGTHS, PLAYERS, POISE, ROLL, STAMINA, THRUST } from '../data/tuning';
+import { COMBO, FLASK, LENGTHS, PLAYERS, POISE, ROLL, HELD, STAMINA } from '../data/tuning';
 import { difficulties } from '../data/difficulties';
-import { MOVES } from '../data/weapons';
+import { FIRST_HANDS, movesOf } from '../data/weapons';
 import { attackOf } from '.';
 import { isOpen } from './actions';
 import { makeWorld, type TestWorld } from './test-kit';
@@ -29,6 +29,7 @@ function cut(w: TestWorld, many: number) {
   for (let i = 0; i < many; i++) w.press({ light: true }).until('hit');
   return w;
 }
+const MOVES = movesOf(FIRST_HANDS);
 const { chain } = MOVES;
 const KNIGHT = difficulties.get('knight').grace;
 
@@ -50,7 +51,7 @@ describe('the chain', () => {
   it('cannot be cut short before its step, but by Big', () => {
     for (const button of ['light', 'roll', 'flask', 'power'] as const) {
       const w = armed(false);
-      Object.assign(w.state.players[0], { faith: 100 });
+      Object.assign(w.state.players[0], { meter: 100 });
       w.elf().health = 50;
       w.press({ light: true });
       mash(w, button, attacks.get(chain[0]).cancelFrom - 3);
@@ -77,7 +78,7 @@ describe('the chain', () => {
 });
 
 describe('a finisher', () => {
-  it.each([[1, MOVES.sweep], [2, MOVES.sweep], [3, MOVES.slam], [4, MOVES.slam]])('after %i cuts is %s, and comes out as the cut lands', (many, move) => {
+  it.each([[1, MOVES.early], [2, MOVES.early], [3, MOVES.late], [4, MOVES.late]])('after %i cuts is %s, and comes out as the cut lands', (many, move) => {
     const w = cut(armed(), many).press({ heavy: true }).run(4);
     expect(started(w).at(-1)).toBe(move);
     expect(w.all('finisher')).toMatchObject([{ attack: move, weapon: 'twinhead' }]);
@@ -91,19 +92,19 @@ describe('a finisher', () => {
     w.run(attacks.get(chain[0]).windup - 3);
     expect(started(w)).toEqual([chain[0]]);
     w.run(2);
-    expect(started(w)).toEqual([chain[0], MOVES.sweep]);
+    expect(started(w)).toEqual([chain[0], MOVES.early]);
   });
 
   it('counts a Hit that was pressed too fast to come out: three and Big is the slam, however quick the hand', () => {
     const w = armed();
     for (let i = 0; i < 3; i++) w.press({ light: true }).run(4);
     w.press({ heavy: true }).run(20);
-    expect(started(w)).toEqual([chain[0], chain[1], MOVES.slam]);
+    expect(started(w)).toEqual([chain[0], chain[1], MOVES.late]);
   });
 
   it('has the times of the first version\'s swap strike, whose feel it keeps', () => {
-    expect(attacks.get(MOVES.sweep)).toMatchObject({ steps: 46, windup: 13, cancelFrom: 28, hold: 6, moves: [{ from: 2, to: 14, speed: 1.5 }], spans: [{ from: 13, to: 22 }] });
-    expect(attacks.get(MOVES.slam).windup).toBe(13);
+    expect(attacks.get(MOVES.early)).toMatchObject({ steps: 46, windup: 13, cancelFrom: 28, hold: 6, moves: [{ from: 2, to: 14, speed: 1.5 }], spans: [{ from: 13, to: 22 }] });
+    expect(attacks.get(MOVES.late).windup).toBe(13);
   });
 
   it('that lands lets a Hit bring the sword back at once, and the chain begins again; one that misses does not', () => {
@@ -111,10 +112,10 @@ describe('a finisher', () => {
       const w = cut(armed(), 1);
       if (!lands) w.state.fighters.pop();
       w.press({ heavy: true });
-      const { returns, cancelFrom } = attacks.get(MOVES.sweep);
-      while (attackOf(w.elf())?.def.id !== MOVES.sweep || attackOf(w.elf())!.at < returns! - 1) w.run(1);
+      const { returns, cancelFrom } = attacks.get(MOVES.early);
+      while (attackOf(w.elf())?.def.id !== MOVES.early || attackOf(w.elf())!.at < returns! - 1) w.run(1);
       w.press({ light: true });
-      expect(attackOf(w.elf())!.def.id).toBe(lands ? MOVES.back : MOVES.sweep);
+      expect(attackOf(w.elf())!.def.id).toBe(lands ? MOVES.back : MOVES.early);
       w.run(cancelFrom - returns!);
       expect(attackOf(w.elf())!.def.id).toBe(MOVES.back);
       w.run(14).press({ light: true });
@@ -125,7 +126,7 @@ describe('a finisher', () => {
   it('has to be earned: Big after one is the slow hammer', () => {
     const w = cut(armed(), 1);
     mash(w, 'heavy', 60);
-    expect(started(w)).toEqual([chain[0], MOVES.sweep, MOVES.hammer]);
+    expect(started(w)).toEqual([chain[0], MOVES.early, MOVES.standing]);
   });
 
   it('is refused without stamina, and the cuts go on', () => {
@@ -137,20 +138,20 @@ describe('a finisher', () => {
   });
 });
 
-describe('the spear', () => {
-  it('a Hit at any time in a roll, or just after, is a lunge, and counts as the first cut', () => {
+describe('Hit out of a roll, and held', () => {
+  it('a Hit at any time in a roll, or just after, is the dash blow, and counts as the first cut', () => {
     for (const wait of [2, ROLL.steps - 6, ROLL.steps + ROLL.after - 4]) {
       const w = armed(false).press({ roll: true }).run(wait);
       w.press({ light: true }).run(ROLL.steps);
-      expect(started(w), `after ${wait}`).toEqual([MOVES.lunge]);
+      expect(started(w), `after ${wait}`).toEqual([MOVES.dash]);
       w.press({ light: true }).run(8).press({ heavy: true }).run(8);
-      expect(started(w)).toEqual([MOVES.lunge, chain[1], MOVES.sweep]);
+      expect(started(w)).toEqual([MOVES.dash, chain[1], MOVES.early]);
     }
     const late = armed(false).press({ roll: true }).run(ROLL.steps + ROLL.after + 4).press({ light: true });
     expect(started(late)).toEqual([chain[0]]);
   });
 
-  it('a lunge turns to somebody behind when there is nobody in front, unless he is steering', () => {
+  it('a dash blow turns to somebody behind when there is nobody in front, unless he is steering', () => {
     for (const [held, facing] of [[{}, -1], [{ moveX: 1 }, 1]] as const) {
       const w = makeWorld();
       w.put('knifer', { ahead: -20, mind: null });
@@ -160,21 +161,21 @@ describe('the spear', () => {
     }
   });
 
-  it('held, a Hit is a cut at once, then the spear drawn back until it is let go', () => {
+  it('held, a Hit is a cut at once, then the weapon drawn back until it is let go', () => {
     const w = armed(false);
     w.hold({ light: true }, 2);
     expect(started(w)).toEqual([chain[0]]);
     w.hold({ light: true }, 80);
-    expect(w.elf()).toMatchObject({ weapon: 'spear', action: { kind: 'aim' } });
+    expect(w.elf()).toMatchObject({ weapon: 'sword', action: { kind: 'aim' } });
     expect(started(w)).toHaveLength(1);
     w.run(2);
-    expect(started(w)).toEqual([chain[0], MOVES.thrust]);
+    expect(started(w)).toEqual([chain[0], MOVES.held]);
   });
 
-  it('let go too soon, the thrust still comes, once the spear is back; a tap is never one', () => {
-    const w = armed(false).hold({ light: true }, THRUST.holds + 4).run(THRUST.draws + 2);
-    expect(started(w)).toEqual([chain[0], MOVES.thrust]);
-    const tap = armed(false).hold({ light: true }, THRUST.holds - 3).run(60);
+  it('let go too soon, the held blow still comes, once the weapon is back; a tap is never one', () => {
+    const w = armed(false).hold({ light: true }, HELD.holds + 4).run(MOVES.draws + 2);
+    expect(started(w)).toEqual([chain[0], MOVES.held]);
+    const tap = armed(false).hold({ light: true }, HELD.holds - 3).run(60);
     expect(started(tap)).toEqual([chain[0]]);
   });
 
@@ -182,7 +183,7 @@ describe('the spear', () => {
     const w = armed(false).hold({ light: true }, 40);
     const { x } = w.elf();
     w.hold({ light: true, moveX: -1 }, 10);
-    expect(x - w.elf().x).toBeCloseTo(10 * fighters.get('elf').speed.along * THRUST.walks);
+    expect(x - w.elf().x).toBeCloseTo(10 * fighters.get('elf').speed.along * HELD.walks);
     expect(w.elf().facing).toBe(-1);
     w.hold({ light: true, roll: true }, 1);
     expect(w.elf().action.kind).toBe('roll');
@@ -190,7 +191,7 @@ describe('the spear', () => {
 });
 
 it('the sword is in his hand again soon after anything else', () => {
-  const w = armed(false).press({ heavy: true }).run(attacks.get(MOVES.hammer).steps);
+  const w = armed(false).press({ heavy: true }).run(attacks.get(MOVES.standing).steps);
   expect(w.elf().weapon).toBe('twinhead');
   w.run(PLAYERS.sheathes + 2);
   expect(w.elf().weapon).toBe('sword');
@@ -208,10 +209,11 @@ describe('what each move reaches', () => {
   const [near, far, side, back] = [{ ahead: 28 }, { ahead: 78 }, { ahead: 28, beside: 16 }, { ahead: -30 }];
   const all = [near, far, side, back];
 
-  it('a cut one, the sweep all around, the spear all in a line', () => {
+  it('a cut one, the sweep and the spin all around, the dash whoever is in front', () => {
     expect(reached((w) => w.press({ light: true }), chain[0], all)).toEqual([near]);
-    expect(reached((w) => w.press({ light: true }).run(4).press({ heavy: true }), MOVES.sweep, all)).toEqual([near, side, back]);
-    expect(reached((w) => w.hold({ light: true }, 40), MOVES.thrust, all)).toEqual([near, far]);
+    expect(reached((w) => w.press({ light: true }).run(4).press({ heavy: true }), MOVES.early, all)).toEqual([near, side, back]);
+    expect(reached((w) => w.hold({ light: true }, 40), MOVES.held, all)).toEqual([near, side, back]);
+    expect(reached((w) => void w.strike(MOVES.dash), MOVES.dash, all)).toEqual([near]);
   });
 
   it('the hammer side knocks down what is under it, and only shakes what is around', () => {
@@ -220,7 +222,7 @@ describe('what each move reaches', () => {
       const under = w.put('blade', { ahead: 30, mind: null, health: 500, poise: 40 });
       const around = w.put('blade', { ahead: 70, beside: 18, mind: null, health: 500, poise: 12, shaken: 999 });
       cut(w, cuts).press({ heavy: true }).until('knockedDown');
-      const move = cuts ? MOVES.slam : MOVES.hammer;
+      const move = cuts ? MOVES.late : MOVES.standing;
       const hit = (id: number) => w.all('hit').filter((e) => e.whom === id && e.attack === move);
       expect(hit(under.id)).toMatchObject([{ kind: 'crush', fit: 'right', knocksDown: true }]);
       expect(hit(around.id)).toMatchObject([{ knocksDown: false }]);
@@ -393,20 +395,20 @@ describe('the combo', () => {
     expect(w.all('comboEnded')).toEqual([{ type: 'comboEnded', count: 9, player: 0 }]);
   });
 
-  it('is worth more once all three weapons have hit in it', () => {
+  it('is worth more once both hands have hit in it', () => {
     const w = armed(false);
     const foe = w.put('grusk', { ahead: 90, mind: null });
     w.press({ roll: true, moveX: 1 }).run(22).press({ light: true }).until('hit');
     foe.x = w.elf().x + 40;
     // Pressed as the lunge lands, and it all flows.
     cut(w, 2).press({ heavy: true }).until('hit');
-    expect(w.state.players[0].combo.used).toEqual(['spear', 'sword', 'twinhead']);
-    const { faith } = w.state.players[0];
-    // The fifth hit gives what the seventeenth would.
+    expect(w.state.players[0].combo.used).toEqual(['sword', 'twinhead']);
+    const { meter } = w.state.players[0];
+    // The fifth hit gives what the thirteenth would.
     w.run(20);
     cut(w, 1);
     expect(w.state.players[0].combo.count).toBe(5);
-    expect(w.state.players[0].faith - faith).toBe(COMBO.ranks[1].faith);
+    expect(w.state.players[0].meter - meter).toBe(COMBO.ranks[1].meter);
     w.run(COMBO.lasts + 5);
     expect(w.state.players[0].combo).toMatchObject({ count: 0, used: [] });
   });
@@ -417,7 +419,7 @@ describe('the combo', () => {
       w.state.players[0].combo = { count, left: 100, best: count };
       w.put(def, { ahead: 28, mind: null });
       w.press({ light: true }).until('hit');
-      return [w.state.players[0].faith, w.state.sparks];
+      return [w.state.players[0].meter, w.state.sparks];
     };
     const [few, many] = [gained('knifer', 0), gained('knifer', 50)];
     expect(many[0]).toBeGreaterThan(few[0]);
@@ -430,19 +432,19 @@ describe('the combo', () => {
 describe('Dawnburst', () => {
   const ready = (players = 1) => {
     const w = makeWorld({ players });
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     return w;
   };
 
   it('needs a full meter, and empties it', () => {
     const w = makeWorld();
-    w.state.players[0].faith = 99;
+    w.state.players[0].meter = 99;
     w.press({ power: true }).run(60);
     expect(w.count('powerCast')).toBe(0);
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     w.press({ power: true }).run(60);
     expect(w.all('powerCast')).toMatchObject([{ player: 0, power: 'dawnburst', radius: DAWNBURST.radius }]);
-    expect(w.state.players[0].faith).toBe(0);
+    expect(w.state.players[0].meter).toBe(0);
   });
 
   it('heals the players in it by a third, and staggers the enemies in it', () => {
@@ -461,7 +463,7 @@ describe('Dawnburst', () => {
     w.press({ power: true }).until('powerCast');
     expect(grusk).toMatchObject({ poise: poise / 2, action: { kind: 'idle' } });
     w.run(60);
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     grusk.poise = poise / 2;
     w.press({ power: true }).until('powerCast');
     expect(grusk.action.kind).toBe('stagger');

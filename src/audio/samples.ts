@@ -50,6 +50,7 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     mounted: { type: 'mounted', who: ids.boss, at },
     shookFree: { type: 'shookFree', who: ids.boss, at },
     caught: { type: 'caught', who: bone, thing: 92, at, dir: 1 },
+    handChanged: { type: 'handChanged', player: 0, hand: 'hit', weapon: 'spear' },
     giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
     lastBeaconLit: { type: 'lastBeaconLit' },
     wheelTurned: { type: 'wheelTurned', revolution: 2 },
@@ -128,6 +129,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('thingBroken, cart', { ...all.thingBroken, thing: 'cart' });
   add('pickedUp, flask', { ...all.pickedUp, kind: 'flask' });
   add('pickedUp, health', { ...all.pickedUp, kind: 'health' });
+  add('powerCast, mend', { ...all.powerCast, power: 'mend', radius: 24 });
   for (const weapon of ['sword', 'twinhead']) add(`swapped, ${weapon}`, { ...all.swapped, weapon });
 
   add('missileThrown, gob', { ...all.missileThrown, missile: 'gob' });
@@ -228,10 +230,10 @@ export function* mayhem(seconds: number): Generator<{ t: number; state: SimState
   for (let i = 0; i < seconds * 60; i++) {
     state.players.forEach((slot, player) => {
       w.elf(player).health = w.elf(player).maxHealth;
-      if (i % 400 === player * 200 + 100) slot.faith = 100;
+      if (i % 400 === player * 200 + 100) slot.meter = 100;
     });
     boss.health = boss.maxHealth;
-    const events = step(state, state.players.map((slot, player) => ({ ...NO_INPUT, ...bots.get(player ? 'hammerer' : 'finisher').play(state, player), power: slot.faith >= 100 })));
+    const events = step(state, state.players.map((slot, player) => ({ ...NO_INPUT, ...bots.get(player ? 'hammerer' : 'finisher').play(state, player), power: slot.meter >= 100 })));
     if (i === seconds * 30) events.push({ type: 'bossPhase', who: boss.id, phase: 2, at: { x: boss.x, y: boss.y, z: boss.z } });
     yield { t: 0.1 + i / 60, state, events };
   }

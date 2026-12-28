@@ -157,7 +157,7 @@ describe('what is kept', () => {
   it('comes back as it was', () => {
     const storage = memory();
     const store = openStore(() => storage);
-    const save = { ...newSave(), names: ['BRAMBLE'], run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 12, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9, tallies: [{ falls: 1, combo: 7, hits: { sword: 3 } }] }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } }, journey: { revolution: 2, difficulty: 'knight', finished: ['a'], together: false, players: [{ name: 'BRAMBLE', cls: 'cleric', gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }] } };
+    const save = { ...newSave(), names: ['BRAMBLE'], run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 12, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9, tallies: [{ falls: 1, combo: 7, hits: { sword: 3 } }] }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } }, found: ['fangs'], journey: { revolution: 2, difficulty: 'knight', finished: ['a'], together: false, players: [{ name: 'BRAMBLE', cls: 'cleric', hands: { hit: 'spear', big: 'sword' }, tempers: { spear: 2 }, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }] } };
     storeSave(store, save);
     expect(loadSave(store)).toEqual(save);
   });
@@ -168,7 +168,7 @@ describe('what is kept', () => {
     storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: old }));
     expect(loadSave(openStore(() => storage))).toEqual({
       names: ['ASH', ''], cls: 'cleric', difficulty: 'knight', best: old.best,
-      journey: { revolution: 1, difficulty: 'knight', finished: [], together: false, players: [{ name: 'ASH', cls: 'cleric', gifts: {}, given: [], owed: [] }] },
+      journey: { revolution: 1, difficulty: 'knight', finished: [], together: false, players: [{ name: 'ASH', cls: 'cleric', hands: null, tempers: {}, gifts: {}, given: [], owed: [] }] }, found: [],
       run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 40, players: [{ name: 'ASH', cls: 'cleric' }], steps: 0, tallies: [{ falls: 0, combo: 0, hits: {} }] },
     });
     storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: { ...old, beacon: null } }));

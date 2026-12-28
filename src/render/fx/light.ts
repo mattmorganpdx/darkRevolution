@@ -1,5 +1,6 @@
 // Light over the whole road: a Dawnburst, a Beacon taking fire.
 import { ROAD, VIEW } from '../../data/tuning';
+import { powers } from '../../sim/powers';
 import type { Point } from '../../sim/types';
 import { glow } from '../light';
 import type { Layer, RoadFrame } from '../types';
@@ -39,7 +40,7 @@ export function createLight(pulse: Pulse): Layer {
       for (const b of bursts) b.age += pulse.steps;
       bursts = bursts.filter((b) => b.age < LIFE[b.kind]);
       for (const e of events) {
-        if (e.type === 'powerCast') bursts.push({ kind: 'dawn', at: e.at, radius: e.radius, age: 0 });
+        if (e.type === 'powerCast' && powers.get(e.power).dusts) bursts.push({ kind: 'dawn', at: e.at, radius: e.radius, age: 0 });
         if (e.type === 'beaconLit') bursts.push({ kind: 'beacon', at: e.at, radius: 420, age: 0 });
       }
     },

@@ -1,10 +1,10 @@
 import { fighters } from '../../data/fighters';
-import { THRUST } from '../../data/tuning';
-import { MOVES } from '../../data/weapons';
+import { HELD } from '../../data/tuning';
+import { movesOf } from '../../data/weapons';
 import { cutWith } from '../chain';
 import type { ActionRule } from './types';
 
-/** Hit is held: the spear is drawn back, and he walks slowly behind it until it is let go. Then it is thrust, once it is all the way back. */
+/** Hit is held: the weapon is drawn back, and he walks slowly until it is let go. Then the held blow comes, once it is all the way back. */
 export const aim: ActionRule<'aim'> = {
   kind: 'aim',
   open: () => true,
@@ -12,11 +12,12 @@ export const aim: ActionRule<'aim'> = {
   step(world, f, action, intent) {
     const { along, across } = fighters.get(f.def).speed;
     if (intent.moveX) f.facing = intent.moveX;
-    f.vx = intent.moveX * along * THRUST.walks;
-    f.vz = intent.moveZ * across * THRUST.walks;
+    f.vx = intent.moveX * along * HELD.walks;
+    f.vz = intent.moveZ * across * HELD.walks;
     if (!intent.held.light) action.loose = true;
-    if (!action.loose || action.step < THRUST.draws) return;
+    const { held, draws } = movesOf(f.hands!);
+    if (!action.loose || action.step < draws) return;
     f.vx = f.vz = 0;
-    cutWith(world, f, MOVES.thrust);
+    cutWith(world, f, held);
   },
 };

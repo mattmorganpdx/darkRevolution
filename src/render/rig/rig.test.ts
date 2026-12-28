@@ -161,7 +161,8 @@ const elfAttacks = weapons.all.flatMap((w) => w.attacks.map((a) => [a, w.id, 'li
 describe.each(elfAttacks.map((x) => [x[0].id, x] as const))('%s', (_, [a, weapon, by]) => {
   const poseAt = (step: number) => rigs.get('elf').pose(lookAt('elf', inAttack(a, step, by), { weapon }));
   it('has the weapon in the box at the moment it hits', () => {
-    const { from, box } = a.spans[0];
+    // A shoulder comes before the axe: it is the second blow that the weapon is in.
+    const { from, box } = a.spans.find((s) => s.blow) ?? a.spans[0];
     const [x, y] = pointOf('elf', poseAt(from), weapon);
     expect(x).toBeGreaterThan(box.x1 - 4);
     expect(x).toBeLessThan(box.x1 + 12);

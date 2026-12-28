@@ -7,7 +7,7 @@ const run = (): SavedRun => ({ stage: FIRST_STAGE, beacon: stages.get(FIRST_STAG
 
 const travels = (more: Partial<Journey> = {}): Journey => ({
   revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: false,
-  players: [{ name: 'BRAMBLE', cls: 'cleric', gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }],
+  players: [{ name: 'BRAMBLE', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }],
   ...more,
 });
 

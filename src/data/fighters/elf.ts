@@ -1,4 +1,5 @@
 import type { FighterDef } from '../types';
+import { FIRST_HANDS } from '../weapons';
 
 export const elf: FighterDef = {
   id: 'elf',
@@ -10,7 +11,7 @@ export const elf: FighterDef = {
   size: { width: 16, height: 44, depth: 8 },
   takes: {},
   attacks: [],
-  weapons: ['sword', 'twinhead', 'spear'],
+  weapons: [FIRST_HANDS.hit, FIRST_HANDS.big],
   mind: null,
   rig: 'elf',
   sparks: 0,

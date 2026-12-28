@@ -5,6 +5,8 @@
 //   pnpm balance --stage thornwood --side hollow --tries 0 ...   only the fight of a place off the road
 //   pnpm balance --revolution 2 ...   a later pass through the game
 //   pnpm balance --gifts sword:toll,spear:toll ...   weapons that hold gifts from the start
+//   pnpm balance --hands spear,twinhead ...   what is in the Hit hand and the Big hand
+//   pnpm balance --pairs [--stage a,b] [--bot learner] [--difficulty knight]   every pair on every stage, and against its boss at the first try
 //   pnpm balance --road [--gifts sword:toll] ...   the stages in a row; there --gifts says where each gift goes once it is won. --all takes in the unfinished ones
 //   pnpm balance --table [--games 200] [--bot a,b]   every bot, both difficulties, one and two playing, as a table
 // `--tries` is how many times they go back to a Beacon before they give up. Without `--difficulty`, both.
@@ -24,18 +26,21 @@ const { values } = parseArgs({
     side: { type: 'string' },
     revolution: { type: 'string', default: '1' },
     gifts: { type: 'string', default: '' },
+    hands: { type: 'string' },
+    pairs: { type: 'boolean', default: false },
     road: { type: 'boolean', default: false },
     all: { type: 'boolean', default: false },
     tries: { type: 'string', default: '5' },
     table: { type: 'boolean', default: false },
   },
 });
-const { runStage, runRoad, runFights, readGifts, bots, difficulties, stages, FIRST_STAGE } = await loadModule('src/bots/balance.ts');
+const { runStage, runRoad, runFights, readGifts, readHands, pairs, bots, difficulties, stages, FIRST_STAGE, ROAD_OF_STAGES } = await loadModule('src/bots/balance.ts');
 const stage = values.stage ?? FIRST_STAGE;
 const [games, seed, tries] = [values.games, values.seed, values.tries].map(Number);
 const revolution = Number(values.revolution);
 const gifts = readGifts(values.gifts);
-const party = (many, held = gifts) => Array.from({ length: many }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric', gifts: held }));
+const hands = readHands(values.hands);
+const party = (many, held = gifts) => Array.from({ length: many }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric', gifts: held, hands }));
 const players = party(Number(values.players ?? 1));
 const mean = (list) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
 
@@ -69,12 +74,32 @@ if (values.table) {
   }
   process.exit();
 }
-const bot = values.bot ?? 'masher';
+const bot = values.bot ?? (values.pairs ? 'learner' : 'masher');
+
+if (values.pairs) {
+  const some = values.stage?.split(',') ?? ROAD_OF_STAGES.map((s) => s.id);
+  for (const { id: difficulty, name } of wanted) {
+    console.log(`\n**${bot} on ${name}** (${games} games a cell: finishes the stage in up to ${tries} times back to a Beacon, times back, stuck; and the boss alone at the first try, seconds)\n`);
+    console.log(`| Hit, Big | ${some.map((s) => `${s} | its boss`).join(' | ')} |\n|${'---|'.repeat(1 + 2 * some.length)}`);
+    for (const pair of pairs()) {
+      const cells = some.flatMap((id) => {
+        const setup = { stage: id, difficulty, revolution, players: players.map((p) => ({ ...p, hands: pair })) };
+        const play = (more, many) => Array.from({ length: games }, (_, i) => runStage({ ...setup, ...more, seed: seed + i }, bot, { tries: many }));
+        const won = (runs) => runs.filter((r) => r.end === 'cleared');
+        const [road, last] = [play({}, tries), play({ beacon: stages.get(id).beacons.at(-1).id }, 0)];
+        const stuck = [...road, ...last].filter((r) => r.end === 'stuck').length;
+        return [`${Math.round((100 * won(road).length) / games)}%, ${mean(road.map((r) => r.falls)).toFixed(1)}${stuck ? `, STUCK ${stuck}` : ''}`, `${Math.round((100 * won(last).length) / games)}%, ${won(last).length ? mean(won(last).map((r) => r.steps / 60)).toFixed(0) : '-'}`];
+      });
+      console.log(`| ${pair.hit}, ${pair.big} | ${cells.join(' | ')} |`);
+    }
+  }
+  process.exit();
+}
 
 if (values.foes) {
   console.log(`${bot} against ${values.foes}, ${games} fights, ${players.length} playing`);
   for (const { id } of wanted) {
-    const r = runFights({ foes: values.foes.split(','), difficulty: id, seed, bot, players: players.length, gifts, revolution }, games);
+    const r = runFights({ foes: values.foes.split(','), difficulty: id, seed, bot, players: players.length, gifts, hands, revolution }, games);
     console.log(`${id.padEnd(8)} won ${r.won}, lost ${r.lost}, unfinished ${r.unfinished}   hits taken ${r.taken.toFixed(1)}   health left ${Math.round(r.health * 100)}%   seconds ${r.seconds.toFixed(0)}`);
   }
   process.exit();

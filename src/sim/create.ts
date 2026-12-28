@@ -6,9 +6,11 @@ import { inRevolution } from '../data/revolutions';
 import { stages } from '../data/stages';
 import { things } from '../data/things';
 import { PLAYERS, ROAD, VIEW } from '../data/tuning';
+import { bodyOf } from './body';
 import { addFighter, at, bossShare, elfOf, idle, isAlive, resizeBosses } from './fighter';
 import { fighters } from '../data/fighters';
-import type { ThingPlace } from '../data/types';
+import { FIRST_HANDS } from '../data/weapons';
+import type { Hands, ThingPlace } from '../data/types';
 import type { PlayerSetup, PlayerSlot, SimEvent, SimSetup, SimState, World } from './types';
 
 /** What the rules need besides the state. `events` gets what they say. */
@@ -18,7 +20,7 @@ export function worldOf(state: SimState, events: SimEvent[]): World {
 
 const emptySlot = (player: number): PlayerSlot => ({
   joined: false, fighter: null, name: PLAYERS.names[player], cls: classes.all[0].id, colour: player, fallen: false, raising: 0,
-  gifts: {}, faith: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0, used: [] }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
+  gifts: {}, tempers: {}, meter: 0, flasks: PLAYERS.flasks, combo: { count: 0, left: 0, best: 0, used: [] }, last: { ...NO_INPUT }, tally: { falls: 0, hits: {} },
 });
 
 /** Begins a game. The same setup and the same inputs give the same game to the last bit. */
@@ -44,6 +46,9 @@ export function createSim(setup: SimSetup): SimState {
     getUps: difficulties.get(setup.difficulty).getUps,
     outcome: 'playing',
   };
+  // A stand whose weapon he has already has nothing on it.
+  const bare = stage.sides?.filter((s) => s.stand.weapon && setup.found?.includes(s.stand.weapon)).map((s) => s.id);
+  if (bare?.length) state.stage.standsReached = bare;
   if (setup.beacon) {
     const x = stage.beacons.find((b) => b.id === setup.beacon)?.x;
     if (x === undefined) throw new Error(`No Beacon "${setup.beacon}" in ${stage.id}`);
@@ -104,10 +109,25 @@ export function joinPlayer(state: SimState, player: number, who: PlayerSetup): S
   // Players' elves come first, in order.
   state.fighters.pop();
   state.fighters.splice(state.players.slice(0, player).filter((p) => p.joined).length, 0, elf);
-  state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player, gifts: structuredClone(who.gifts ?? {}) };
+  state.players[player] = { ...emptySlot(player), joined: true, fighter: elf.id, name: who.name, cls: who.cls, colour: who.colour ?? player, gifts: structuredClone(who.gifts ?? {}), tempers: { ...who.tempers } };
+  equip(state, player, { hands: who.hands ?? { ...FIRST_HANDS }, cls: who.cls });
+  elf.health = elf.maxHealth;
   resizeBosses(state, before);
   events.push({ type: 'playerJoined', player });
   return events;
+}
+
+/** Puts other weapons in a player's hands, or makes them another class. For a rack, between steps. A new class begins with its meter empty, and with the same share of health. */
+export function equip(state: SimState, player: number, { hands, cls }: { hands?: Hands; cls?: string }): void {
+  const slot = state.players[player];
+  const elf = elfOf(state, player);
+  if (!elf) return;
+  if (hands) Object.assign(elf, { hands: { ...hands }, weapon: hands.hit, chain: null });
+  if (!cls) return;
+  if (cls !== slot.cls) Object.assign(slot, { cls, meter: 0 });
+  const share = elf.health / elf.maxHealth;
+  elf.maxHealth = Math.round(fighters.get(elf.def).health * bodyOf(state, elf, 'health'));
+  elf.health = Math.round(elf.maxHealth * share);
 }
 
 /** A player goes, and their elf with them. The last one cannot. */
@@ -133,7 +153,7 @@ export function returnToBeacon(state: SimState): SimEvent[] {
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     if (!elf) return;
-    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, rolled: 0, holding: 0, weapon: fighters.get(elf.def).weapons[0], burn: null, waiting: null });
+    Object.assign(elf, { ...at({ x: restartX(state), y: 0, z: startZ(player) }), vx: 0, vy: 0, vz: 0, facing: 1, health: elf.maxHealth, stamina: PLAYERS.stamina, rest: 0, poise: fighters.get(elf.def).poise, shaken: 0, chain: null, glow: 0, rolled: 0, holding: 0, weapon: elf.hands!.hit, burn: null, waiting: null });
     idle(elf);
     Object.assign(slot, { fallen: false, raising: 0, flasks: PLAYERS.flasks });
     Object.assign(slot.combo, { count: 0, left: 0, used: [] });

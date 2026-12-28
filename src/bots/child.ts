@@ -1,9 +1,8 @@
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
-import { classes } from '../data/classes';
 import { patches } from '../data/patches';
 import { stages } from '../data/stages';
-import { MOVES } from '../data/weapons';
-import { coldBeaconBy, elfOf, isAlive } from '../sim';
+import { movesOf } from '../data/weapons';
+import { coldBeaconBy, elfOf, isAlive, spellOf } from '../sim';
 import type { Fighter, SimState } from '../sim/types';
 import { burnsUnder, reachesIn, wayOut } from './dangers';
 import { bait } from './baiting';
@@ -71,7 +70,7 @@ export const child: BotEntry = {
     if (coming) return { ...NO_INPUT, roll: press, moveX: coming.from };
     const look = Math.floor(now / CHILD.looks);
     const slot = state.players[player];
-    if (slot.faith >= classes.get(slot.cls).meter.full && luck(5, look) < CHILD.power) return { ...NO_INPUT, power: press };
+    if (spellOf(state, player)?.is === 'great' && luck(5, look) < CHILD.power) return { ...NO_INPUT, power: press };
     if (me.health < me.maxHealth * 0.35 && slot.flasks > 0 && luck(6, look) < CHILD.flask) return { ...NO_INPUT, flask: press };
 
     const kind = luck(7);
@@ -91,7 +90,7 @@ export const child: BotEntry = {
 };
 
 /** Has cut as often as the sign says. */
-const endsNow = (me: Fighter): boolean => (me.chain?.link ?? 0) >= MOVES.slamsFrom;
+const endsNow = (me: Fighter): boolean => (me.chain?.link ?? 0) >= movesOf(me.hands!).lateFrom;
 
 const far = (f: { x: number; z: number }, me: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.z - me.z);
 /** With nobody to fight: does what a sign says, breaks what is near, and else what any player does. */
@@ -99,13 +98,13 @@ function idling(state: SimState, player: number, me: Fighter, press: boolean): I
   const { signs } = stages.get(state.stage.id);
   const others = state.players.some((p, i) => i !== player && p.fallen);
   if (others || coldBeaconBy(state, player)) return errand(state, player);
-  const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < (s.action === 'lunge' ? 80 : 30));
+  const sign = signs.find((s, i) => state.stage.heeded[i] === null && s.action && s.action !== 'move' && s.action !== 'power' && s.action !== 'flask' && Math.abs(s.x - me.x) < (s.action === 'dash' ? 80 : 30));
   switch (sign?.action) {
     case undefined: break;
-    case 'slam': return { ...NO_INPUT, [endsNow(me) ? 'heavy' : 'light']: press };
+    case 'finish': return { ...NO_INPUT, [endsNow(me) ? 'heavy' : 'light']: press };
     // Up and down before the sign, until a Hit comes in time.
-    case 'lunge': return { ...NO_INPUT, [me.rolled > 0 ? 'light' : 'roll']: press, moveX: me.x > sign!.x ? -1 : 1 };
-    case 'thrust': return { ...NO_INPUT, light: me.holding < 45 };
+    case 'dash': return { ...NO_INPUT, [me.rolled > 0 ? 'light' : 'roll']: press, moveX: me.x > sign!.x ? -1 : 1 };
+    case 'held': return { ...NO_INPUT, light: me.holding < 45 };
     case 'roll': return { ...NO_INPUT, roll: press, moveX: 1 };
     default: return { ...NO_INPUT, [sign!.action!]: press };
   }

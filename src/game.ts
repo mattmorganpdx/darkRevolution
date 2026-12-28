@@ -10,13 +10,15 @@ import { classes } from './data/classes';
 import { difficulties } from './data/difficulties';
 import { fighters } from './data/fighters';
 import type { Gifts } from './data/gifts';
+import type { Hands } from './data/types';
+import { armoury, handsFrom, putIn } from './data/weapons';
 import { FIRST_STAGE, stages } from './data/stages';
 import { PLAYERS, VIEW } from './data/tuning';
 import type { AudioEngine, GameEvent } from './audio/types';
 import { finish, give, hasCome, newJourney, nextOf, offered, owe, owedTo, reachedOf, takers, traveller, turnWheel } from './journey';
 import { PALETTE } from './render/palette';
 import type { Ctx, Renderer } from './render/types';
-import { createSim, joinPlayer, leavePlayer, returnToBeacon, step } from './sim';
+import { createSim, equip, joinPlayer, leavePlayer, rackBy, returnToBeacon, step } from './sim';
 import type { PlayerSetup, SimEvent, SimState } from './sim/types';
 import { createHud } from './ui/hud';
 import { addTallies, bestKey, resultsOf, tallyOf } from './ui/readout';
@@ -34,7 +36,7 @@ export interface Parts {
   /** For each new game. */
   seed: () => number;
   /** For trying things out, from the address (`src/core/flags.ts`). With `practice`, how far one has come is not saved. */
-  trial?: { gifts?: Gifts; revolution?: number; all?: boolean; practice?: boolean };
+  trial?: { gifts?: Gifts; hands?: Hands; revolution?: number; all?: boolean; practice?: boolean };
 }
 
 export interface RunningGame extends Game {
@@ -83,6 +85,8 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
   let homeStage: string | null = null;
   /** The one being played. What is saved is a copy, so that a trial leaves that alone. */
   let journey: Journey | null = structuredClone(save.journey);
+  /** Hidden weapons that have been found. */
+  const found = [...save.found];
   /** Whether the gifts lead to a stage, or were all there was to go on to. */
   let bound = true;
 
@@ -105,6 +109,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     for (const event of events) {
       if (state) hud.hear(event, state);
       if (event.type === 'beaconLit') keepRun(event.beacon);
+      if (event.type === 'standReached' && event.weapon) keepFind(event.weapon);
       if (event.type === 'encounterCleared') leaveGift(event.encounter);
       if (event.type === 'stageCleared') keepBest(), finishStage();
       bus.emit(event);
@@ -115,8 +120,16 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     if (!journey || !state) return;
     const stage = stages.get(state.stage.id);
     if (!stage.exit || !stage.encounters.find((e) => e.id === encounter)?.boss) return;
-    owe(journey, stage, present());
+    owe(journey, stage, present(), found);
     keepJourney();
+  };
+  /** For good, and at once: he may never light another Beacon today. */
+  const keepFind = (weapon: string) => {
+    if (found.includes(weapon)) return;
+    found.push(weapon);
+    if (trial.practice || (state && stages.get(state.stage.id).unfinished)) return;
+    save.found = [...found];
+    storeSave(store, save);
   };
   /** Every fight of the stage is over, and there is still road to walk. */
   const walksOn = ({ outcome, stage: { id, cleared, quiet } }: SimState): boolean => outcome === 'playing' && quiet > 0 && !!stages.get(id).exit && cleared.length === stages.get(id).encounters.length;
@@ -129,16 +142,20 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
   };
   const finishStage = () => {
     if (!journey || !state) return;
-    finish(journey, stages.get(state.stage.id), present());
+    finish(journey, stages.get(state.stage.id), present(), found);
     keepJourney();
   };
   /** Whoever plays has a place on the journey, and those who have been here before keep theirs. */
   const travellerFor = (player: number, { name, cls }: PlayerSetup): Traveller => {
-    const who = (journey!.players[player] ??= traveller(name, cls, trial.gifts));
+    const who = (journey!.players[player] ??= traveller(name, cls, trial));
     return Object.assign(who, { name, cls });
   };
-  /** As they set out, with their gifts. */
-  const setupOf = (who: PlayerSetup | null, player: number): PlayerSetup | null => who && { ...who, gifts: travellerFor(player, who).gifts };
+  /** As they set out, with their gifts and with what is in their hands. */
+  const setupOf = (who: PlayerSetup | null, player: number): PlayerSetup | null => {
+    if (!who) return null;
+    const { gifts, hands, tempers } = travellerFor(player, who);
+    return { ...who, gifts, tempers, hands: handsFrom(hands, found) };
+  };
   const travellers = (): Draft['players'] => {
     const [one, two] = journey?.players ?? [];
     const back = (who: Traveller, player: number): PlayerSetup => ({ name: who.name || PLAYERS.names[player], cls: classes.has(who.cls) ? who.cls : classes.all[0].id });
@@ -269,14 +286,38 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     },
     owed(player) {
       const who = game.hasPlayer(player) ? journey?.players[player] : undefined;
-      const gift = owedTo(who);
-      return who && gift ? { gift, weapons: takers(who, gift.id) } : null;
+      const gift = owedTo(who, found);
+      return who && gift ? { gift, weapons: takers(who, gift.id, found) } : null;
     },
     giftsOf: (player) => journey?.players[player]?.gifts ?? {},
+    get armoury() {
+      return armoury(found);
+    },
+    handsOf: (player) => handsFrom(journey?.players[player]?.hands, found),
+    tempersOf: (player) => journey?.players[player]?.tempers ?? {},
+    hold(player, hand, weapon) {
+      const who = journey?.players[player];
+      if (!who || !state || !game.armoury.includes(weapon)) return;
+      const hands = game.handsOf(player);
+      if (hands[hand] === weapon) return;
+      who.hands = putIn(hands, hand, weapon);
+      equip(state, player, { hands: who.hands });
+      bus.emit({ type: 'handChanged', player, hand, weapon });
+      keepJourney();
+    },
+    beClass(player, cls) {
+      const who = journey?.players[player];
+      const drafted = draft.players[player];
+      if (!who || !drafted || !state || !classes.has(cls)) return;
+      who.cls = drafted.cls = cls;
+      if (player === 0) save.cls = cls;
+      equip(state, player, { cls });
+      keepJourney();
+    },
     give(player, weapon) {
       const owed = game.owed(player);
       if (!owed) return;
-      give(journey!.players[player], weapon);
+      give(journey!.players[player], weapon, found);
       keepJourney();
       bus.emit({ type: 'giftGiven', player, weapon, gift: owed.gift.id });
     },
@@ -302,7 +343,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       const began = !draft.fresh && !draft.beacon && journey.revolution > 1 && !journey.finished.length;
       draft.fresh = false;
       journey.difficulty = draft.difficulty;
-      state = createSim({ ...draft, players: draft.players.map(setupOf), revolution: journey.revolution, seed: seed() });
+      state = createSim({ ...draft, found, players: draft.players.map(setupOf), revolution: journey.revolution, seed: seed() });
       keepJourney();
       unseen = [];
       records = [];
@@ -317,7 +358,10 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     },
     stepSim() {
       if (!state) return;
-      happened(step(state, input.frames()));
+      const frames = input.frames();
+      // Beside a rack, with nobody to fight, Power opens it.
+      if (frames.some((frame, player) => frame.power && !state!.players[player]?.last.power && rackBy(state!, player))) return phases.go('rack');
+      happened(step(state, frames));
       hud.step(state);
       if (state.outcome === 'fallen') phases.go('fallen');
       if (state.outcome === 'cleared') phases.go(owes() ? 'gift' : isLast() ? 'ending' : 'results');

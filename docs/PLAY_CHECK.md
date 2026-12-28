@@ -20,7 +20,7 @@ If a press is lost, tell us which keys were down and what keyboard it is. A game
 Say nothing about the keys. Watch, and note:
 
 - Did they read the signs? Which did they skip?
-- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did the spear ever come out when they did not want it?
+- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did they find the rack? Which pair did they keep?
 - When they are hit, do they know what hit them? Do they roll?
 - Did they drink a Dewflask? Did they use Dawnburst when it was full?
 - Did they ever stand still, not knowing where to go or what to press?
@@ -30,7 +30,7 @@ Say nothing about the keys. Watch, and note:
 
 Two numbers in it can only be judged by a hand:
 
-- **Hold Hit and let go.** The spear is drawn back once Hit has been held for a third of a second. Does it come when you want it? Does it ever come when a child only presses slowly?
+- **Hold Hit and let go.** The weapon is drawn back once Hit has been held for a third of a second. Does it come when you want it? Does it ever come when a child only presses slowly?
 - **Hit, Hit, Big, Hit, Hit.** After the big blow lands, Hit brings the sword back about a sixth of a second later. Does it flow, does it drag, or is the blow over too soon to enjoy?
 - After a slam, do your next cuts find the enemy as he gets up?
 
@@ -81,7 +81,7 @@ A desktop browser that pretends to be a phone has played this by touch. It has n
 11. **Put it on the home screen** (iPhone: Share, Add to Home Screen; Android: Install app) and open it there. No bars, and nothing cut off? On an iPhone that one has a save of its own.
 12. **Fight at the burned mill, at the gate, and under the blue fire on the beach.** Smooth, a little rough, or slow? Is the phone hot after ten minutes?
 13. **On the Barrow Moor, a Bowman at the right side of the road.** Can you see him, or is he under your thumb? The line he draws on the road should be enough.
-14. **Hold HIT for the spear.** Does the button show the spear in time?
+14. **The rack, by touch.** POWER beside it, a weapon, HIT HAND or BIG HAND, GO ON. Do the buttons on the road show the new pair?
 
 Tell us the number, the phone, and whether it was in the browser or from the home screen. A screenshot helps.
 

@@ -1,6 +1,6 @@
 import { stages } from '../../data/stages';
 import { ROAD, VIEW } from '../../data/tuning';
-import { coldBeaconAhead, coldBeaconBy, elfOf, isComing } from '../../sim';
+import { coldBeaconAhead, coldBeaconBy, elfOf, isComing, rackBy, racksOf } from '../../sim';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 import { drawBeacon } from './beacon';
@@ -10,6 +10,7 @@ import { drawMissile } from './missiles';
 import { flamesOf } from './patches';
 import { drawFlameOfSparks, drawPickup } from './pickups';
 import { drawPrompt, drawRaising } from './prompts';
+import { drawRack } from './rack';
 import { standsOf } from './sides';
 import { drawSign, readerOf } from './signs';
 import { drawThing } from './things';
@@ -28,6 +29,7 @@ export function standingProps(frame: RoadFrame): Standing[] {
   return [
     ...signs.map((sign, i) => ({ z: ROAD.depth + 2, draw: () => drawSign(frame, sign, state.stage.heeded[i]) })),
     ...beacons.map((b) => ({ z: b.z, draw: () => drawBeacon(frame, b, state.stage.lit.includes(b.id)) })),
+    ...racksOf(state).map((r) => ({ z: r.z, draw: () => drawRack(frame, r) })),
     ...state.things.flatMap((t) => (t.thing === 'chain' ? chainAcross(frame, t) : [{ z: t.z, draw: () => drawThing(frame, t) }])),
     ...hangers(frame),
     ...hiders(frame),
@@ -54,6 +56,13 @@ export function drawPrompts(frame: RoadFrame): void {
   }
   // Off the road, the way back is said wherever it is open.
   if (state.stage.side && !state.stage.encounter) drawPrompt(frame, ['THE ROAD'], 40, 150);
+  // One prompt for one rack, whoever stands by it.
+  const by = state.players.findIndex((_, player) => rackBy(state, player));
+  const rack = by < 0 ? undefined : rackBy(state, by);
+  if (rack) {
+    const { x, y } = project(camera, rack.x, 0, rack.z);
+    drawPrompt(frame, [{ key: label('power', by) }, 'CHANGE WEAPONS'], x, y - 70);
+  }
   if (state.fighters.some(isComing)) drawPrompt(frame, ['HOLD', { key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'TO SKIP'], VIEW.width / 2, VIEW.height - 16);
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);

@@ -15,6 +15,14 @@ export const DAWNBURST = {
   glow: { steps: 480, harm: 1.5 },
 };
 
+/** His lesser spell: `src/sim/powers/mend.ts`. */
+export const MEND = {
+  steps: 26,
+  at: 12,
+  /** Share of full health. Half a meter, and it does nothing else: whoever waits gets a Dawnburst. */
+  heals: 0.2,
+};
+
 /** The Cleric's knack: what a Dewflask does for the other player. */
 export const SHARED_FLASK = {
   near: 80,
@@ -25,7 +33,11 @@ export const cleric: ClassDef = {
   id: 'cleric',
   name: 'Cleric',
   about: 'Keeps the light, and calls it down.',
-  meter: { name: 'Faith', full: 100 },
-  power: { id: 'dawnburst', name: 'Dawnburst', about: 'A ring of light. It heals the living and turns old bones to dust.' },
+  meter: { name: 'Faith', full: 100, rule: 'faith' },
+  spells: {
+    lesser: { id: 'mend', name: 'Mend', about: 'Heals you a little.' },
+    great: { id: 'dawnburst', name: 'Dawnburst', about: 'A ring of light. It heals the living and turns old bones to dust.' },
+  },
   knack: { id: 'shared-flask', about: 'Your Dewflask heals a friend beside you too.' },
+  cost: null,
 };

@@ -43,7 +43,8 @@ Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter 
 
 - **Two players:** choose 2 PLAYERS on the title, or press Enter on the road to bring in a friend. They can leave from the pause.
 - **Quick cuts build, a big blow ends.** Hit, Hit, Hit, Big is the hammer slam: it breaks a guard, and bones it breaks stay down. Big after one or two cuts is the axe sweep, for a crowd. Hit again as it lands, and the sword is back.
-- **Roll, then Hit** is a spear lunge. **Hold Hit** to draw the spear back, and let go for a long thrust through everybody in a line.
+- **Roll, then Hit** is a dash blow. **Hold Hit** to draw back, and let go for a strong one. With the sword that is a spin, with the spear a long thrust through everybody in a line.
+- **Hit and Big are your two hands.** Where a stage begins, and by every Beacon that burns, there is a rack: press Power beside it, and put any weapon in either hand. Each does something else there.
 - **A flash and a horn** mean that a blow is coming. Roll.
 - **When Faith is full,** Dawnburst heals you, throws enemies off balance and turns bone piles to dust.
 - **A fallen friend:** stand beside them and hold Dawnburst.

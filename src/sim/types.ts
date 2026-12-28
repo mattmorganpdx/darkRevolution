@@ -2,7 +2,7 @@
 import type { Axis, Button, InputFrame } from '../core/types';
 import type { Rng } from '../core/rng';
 import type { Gifts } from '../data/gifts';
-import type { AttackDef, BurnDef, DifficultyDef, EntryWay, HarmKind, PickupKind, StageDef } from '../data/types';
+import type { AttackDef, BurnDef, DifficultyDef, EntryWay, Hands, HarmKind, PickupKind, StageDef } from '../data/types';
 
 export type Side = -1 | 1;
 export type Team = 'elves' | 'crown';
@@ -58,7 +58,7 @@ export type Action =
     } & Timed)
   | ({ kind: 'roll'; dirX: Axis; dirZ: Axis } & Lasting)
   | ({ kind: 'guard' } & Timed)
-  /** The spear drawn back while Hit is held. `loose` once it has been let go. */
+  /** The weapon of the Hit hand drawn back while Hit is held. `loose` once it has been let go. */
   | ({ kind: 'aim'; loose: boolean } & Timed)
   | ({ kind: 'hurt' } & Lasting)
   /** Poise broken: open to anything. */
@@ -132,10 +132,12 @@ export interface Fighter extends Point {
   /** Steps before poise comes back. */
   shaken: number;
   action: Action;
-  /** Weapon in hand, for those that carry any. Each attack brings its own: nobody chooses it. */
+  /** The weapon he holds now, for those that carry any. Each attack brings its own: nobody chooses it in a fight. */
   weapon: string | null;
+  /** What Hit strikes with, and what Big does (GDD §11.1). Null for those that carry none. Changed by `equip` in `create.ts`. */
+  hands: Hands | null;
   /**
-   * The cuts made since the chain began (a lunge and a thrust are cuts too), and how many steps are left to go on once the
+   * The cuts made since the chain began (a dash blow and a held one are cuts too), and how many steps are left to go on once the
    * last is over. `asked` is how often Hit was pressed for them, those that came too fast to be carried out too.
    */
   chain: { link: number; left: number; asked: number } | null;
@@ -207,8 +209,10 @@ export interface PlayerSlot {
   raising: number;
   /** What bosses have left them, by weapon id. */
   gifts: Gifts;
-  /** The class's meter. */
-  faith: number;
+  /** How often each has been tempered, by weapon id. */
+  tempers: Record<string, number>;
+  /** The class's meter, whatever that calls it. */
+  meter: number;
   flasks: number;
   /** Hits in a row, steps left before it ends, the most there have been, and the weapons that were in it. */
   combo: { count: number; left: number; best: number; used?: string[] };
@@ -357,6 +361,9 @@ export interface PlayerSetup {
   /** The player's own if left out. */
   colour?: number;
   gifts?: Gifts;
+  /** The first pair if left out. */
+  hands?: Hands;
+  tempers?: Record<string, number>;
 }
 
 /** All it takes to begin a game. Plain data. */
@@ -369,6 +376,8 @@ export interface SimSetup {
   /** A Beacon to begin at, already lit. */
   beacon?: string | null;
   sparks?: number;
+  /** Hidden weapons they have already: those stand nowhere. */
+  found?: string[];
   /** 1 if left out. */
   revolution?: number;
 }
@@ -420,11 +429,11 @@ export type SimEvent =
   | { type: 'swapped'; who: number; weapon: string }
   /** Wanted to, and had no stamina left. */
   | { type: 'winded'; who: number; at: Point }
-  /** Big, straight out of cuts: the sweep or the slam. */
+  /** Big, straight out of cuts: the early one or the late. */
   | { type: 'finisher'; who: number; attack: string; weapon: string; at: Point }
   | { type: 'comboChanged'; count: number; player: number }
   | { type: 'comboEnded'; count: number; player: number }
-  /** The moment a power does its work, and how far from `at` it reaches: not when the elf begins to cast. */
+  /** The moment a spell does its work, and how far from `at` it reaches: not when the elf begins to cast. */
   | { type: 'powerCast'; player: number; power: string; radius: number; at: Point }
   /** The moment the drink does its work. */
   | { type: 'flaskDrunk'; player: number; at: Point }

@@ -28,6 +28,7 @@ export function addFighter(world: Pick<World, 'state' | 'difficulty'>, def: stri
     shaken: 0,
     action: { kind: 'idle', step: 0 },
     weapon: from.weapons[0] ?? null,
+    hands: from.weapons.length ? { hit: from.weapons[0], big: from.weapons[1] } : null,
     chain: null,
     glow: 0,
     rolled: 0,

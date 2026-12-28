@@ -45,6 +45,8 @@ Banner lines: a fall **YOU FELL**, a Beacon **BEACON LIT**, sparks recovered **S
 
 ## 3. The fight
 
+This section tells it with the first pair, the sword in the Hit hand and the Twinhead in the Big hand. Any weapon may be in either (§11.1), and the spear is a weapon of its own: where the lunge and the long thrust are named here, they are what the **spear** does out of a roll and when Hit is held, and the sword has a cut of its own for each.
+
 ### 3.1 The road
 
 - A stage is a road seen from the side. Fighters move along it (x) and across it (z, into the screen), on a belt about a quarter of the screen deep. There is no jumping.
@@ -368,7 +370,7 @@ The buttons do not change: **Hit** and **Big**. What changes is that they are **
 | Spear | Three thrusts with reach. Dash: the lunge. Held: the long thrust through a line | Early: a wide sweep of the shaft that pushes a crowd back. Late: a vault thrust that pins one enemy from far away |
 
 - A chain shorter than three hits (the Twinhead's) gives its late finisher after its last hit.
-- **The rack.** At the start of a stage and at every Beacon a player may open the rack: every weapon he has, and the two hands. It takes a few seconds, the fight waits, and with two players each has his own. Gifts stay with the weapon.
+- **The rack.** At the start of a stage and at every Beacon a player may open the rack: every weapon he has, and the two hands. Standing beside it, with nobody to fight, **Power** opens it; there Hit puts a weapon in the Hit hand and Big in the Big hand. It takes a few seconds, the fight waits, and with two players each has his own. Gifts stay with the weapon.
 - The elf is drawn with both weapons, and the HUD shows the two hands.
 - A chain that used both hands is worth most. No pair may be useless and none may be the only answer: the pass at the end plays every pair.
 

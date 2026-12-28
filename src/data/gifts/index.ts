@@ -1,6 +1,6 @@
 import { registry } from '../../core/registry';
 import type { Action } from '../../sim/types';
-import type { GiftDef } from '../types';
+import type { GiftChange, GiftDef } from '../types';
 import { weaponFor } from '../weapons';
 import { crown } from './crown';
 import { charge } from './charge';
@@ -15,13 +15,18 @@ export const gifts = registry<GiftDef>('gift', [toll, charge, skyfire, crown]);
 /** The gift a boss leaves, if he has one yet. */
 export const giftFrom = (boss: string | undefined): GiftDef | undefined => gifts.all.find((g) => g.from === boss);
 
+/** What a gift changes in an attack, one after another: whichever weapon of the elf's it is of. */
+export function changesOf(gift: string, attack: string): GiftChange[] {
+  const weapon = weaponFor(attack);
+  const def = gifts.get(gift);
+  const { every, links = every, heavy } = def.on?.[weapon?.id ?? ''] ?? def;
+  const isLink = !!weapon && weapon.hit.chain.slice(0, -1).includes(attack);
+  return [isLink ? links : every, weapon?.great.includes(attack) ? heavy : undefined].filter((change) => change !== undefined);
+}
+
 /** How far the gifts of a weapon carry the elf into the blow he has begun, beside its own moves. */
 export const carriedBy = (action: Action | undefined): number =>
-  action?.kind !== 'attack' ? 0 : (action.gifts ?? []).reduce((sum, id) => {
-    const weapon = weaponFor(action.attack);
-    const { every, heavy } = gifts.get(id).on?.[weapon?.id ?? ''] ?? gifts.get(id);
-    return sum + (every?.carries ?? 0) + (weapon?.great.includes(action.attack) ? (heavy?.carries ?? 0) : 0);
-  }, 0);
+  action?.kind !== 'attack' ? 0 : (action.gifts ?? []).flatMap((id) => changesOf(id, action.attack)).reduce((sum, { carries = 0 }) => sum + carries, 0);
 /** Enough of it to be seen and heard as a charge. */
 export const isCharge = (action: Action | undefined): boolean => carriedBy(action) >= 30;
 

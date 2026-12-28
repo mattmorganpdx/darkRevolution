@@ -25,7 +25,7 @@ export const crush = (scroll: number, foes: string[], on = road): TestWorld => {
   const w = at(scroll, 2, on);
   foes.forEach((def, i) => w.put(def, { ahead: (i % 2 ? 1 : -1) * (40 + i * 18), beside: (i % 3) * 14 - 14, health: 400 }));
   for (const i of [0, 1]) Object.assign(w.elf(i), { health: 1e6, maxHealth: 1e6 });
-  for (const slot of w.state.players) slot.faith = 100;
+  for (const slot of w.state.players) slot.meter = 100;
   return w;
 };
 

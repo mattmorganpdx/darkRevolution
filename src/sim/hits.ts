@@ -1,13 +1,13 @@
 import { DAWNBURST } from '../data/classes/cleric';
-import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
-import { LENGTHS, POISE, PUSH } from '../data/tuning';
+import { LENGTHS, POISE, PUSH, TEMPER } from '../data/tuning';
 import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
-import { attackOf } from './attack-clock';
+import { attackOf, doneAt } from './attack-clock';
 import { hurtBox, hurtBoxes, overlap, partBox, strikeBoxes } from './boxes';
 import { at, begin, bossShare, leastHealth, playerOf, stagger } from './fighter';
 import { holdOf } from './hold';
+import { fill } from './spells';
 import type { Fighter, Fit, PartState, Point, Side, World } from './types';
 
 /** Finds every blow that lands this step, then deals them all, so that two who strike at once both hit. */
@@ -76,19 +76,15 @@ export function placeOf({ whom, part, box }: Blow): Point {
   return { x: middle(box.x0, box.x1, hurt.x0, hurt.x1), y: middle(box.y0, box.y1, hurt.y0, hurt.y1), z: place ? (hurt.z0 + hurt.z1) / 2 : whom.z };
 }
 
-/** What a blow takes from its target, by its kind, by a Dawnburst's glow, and by how open the target is. */
-export function harmOf({ difficulty }: World, { by, whom, part, def }: Blow): { harm: number; fit: Fit } {
+/** What a blow takes from its target, by its kind, by how often its weapon has been tempered, by a Dawnburst's glow, and by how open the target is. */
+export function harmOf({ state, difficulty }: World, { by, whom, part, def, weapon }: Blow): { harm: number; fit: Fit } {
   const target = fighters.get(whom.def);
   const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
   const glow = by && by.glow > 0 && (target.leavesPile || target.bones) ? DAWNBURST.glow.harm : 1;
+  const temper = weapon ? TEMPER[state.players[playerOf(state, by?.id ?? null)]?.tempers[weapon] ?? 0] : 1;
   const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
   const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) : 1;
-  return { harm: Math.round(def.harm * times * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
-}
-
-function giveFaith(state: World['state'], by: Fighter | null, faith = 0): void {
-  const slot = state.players[playerOf(state, by?.id ?? null)];
-  if (slot && faith) slot.faith = Math.min(classes.get(slot.cls).meter.full, slot.faith + faith);
+  return { harm: Math.round(def.harm * times * temper * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
@@ -100,7 +96,7 @@ export function takeHarm({ state, emit }: World, blow: Pick<Blow, 'by' | 'whom' 
   whom.burn = null;
   begin(whom, { kind: 'dead', step: 0, length: fighters.get(whom.def).falls?.steps ?? LENGTHS.dead });
   emit({ type: 'died', who: whom.id, def: whom.def, team: whom.team, by: by?.id ?? null, kind: def.kind, forGood: def.kind === 'crush' || !!def.forGood, ...(def.forGood ? { stays: true } : {}), at: at(whom), dir });
-  giveFaith(state, by, def.feeds);
+  fill(state, playerOf(state, by?.id ?? null), def.feeds);
   return true;
 }
 
@@ -128,6 +124,12 @@ function hitPart(world: World, blow: Blow, part: PartState): void {
   emit({ type: 'partBroken', who: blow.whom.id, part: part.id, at: place });
 }
 
+/** In the middle of a blow that this is too small to stop (`AttackDef.braced`). */
+function isBraced(f: Fighter, poiseHarm: number): boolean {
+  const now = attackOf(f);
+  return !!now && poiseHarm <= (now.def.braced ?? 0) && now.at < doneAt(now.def);
+}
+
 function land(world: World, blow: Blow): void {
   const { state, emit } = world;
   const { by, whom, def } = blow;
@@ -144,7 +146,7 @@ function land(world: World, blow: Blow): void {
   const hold = holdOf(def, fit, fells);
   state.hold = Math.max(state.hold, hold);
   emit(hitOf(blow, { fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow) }));
-  if (target.sparks > 0) giveFaith(state, by, def.blesses);
+  if (target.sparks > 0) fill(state, playerOf(state, by?.id ?? null), def.blesses);
 
   if (takeHarm(world, blow, harm)) return;
   if (def.burns) {
@@ -153,7 +155,7 @@ function land(world: World, blow: Blow): void {
     const beat = whom.burn && whom.burn.every === every ? whom.burn.steps % every : 0;
     whom.burn = { ...def.burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
   }
-  if (!breaks) return;
+  if (!breaks || (!falls && isBraced(whom, def.poiseHarm))) return;
   push(blow);
   if (falls) {
     whom.vy = PUSH.lift;

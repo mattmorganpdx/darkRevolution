@@ -3,20 +3,21 @@
 import type { TouchButton } from '../core/bindings';
 import { TOUCH, TOUCH_NAMES } from '../core/bindings';
 import type { Point, TouchLayout } from '../core/touch';
-import { MOVES, weaponFor } from '../data/weapons';
 import { drawText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { PALETTE } from '../render/palette';
 import { TOUCH_COLOURS } from '../render/touch-key';
 import type { Ctx } from '../render/types';
+import { rackBy } from '../sim';
 import type { SimState } from '../sim/types';
 import { drawFlask, drawWeapon, WEAPON_SIZE } from './icons';
 import { readPlayer } from './readout';
 
 /** What the buttons show of whoever plays with them. */
 export interface Shown {
-  /** The weapon a Hit would be with. */
+  /** What is in his hands. */
   hit: string;
+  big: string;
   /** Big would be a finisher now. */
   ends: boolean;
   /** Whether Power would do anything. */
@@ -26,11 +27,10 @@ export interface Shown {
 export function shownOf(state: SimState | null, player: number): Shown | null {
   const read = state && readPlayer(state, player);
   if (!read) return null;
-  const { elf, faith, flasks } = read;
-  const spear = elf.rolled > 0 || elf.action.kind === 'roll' || elf.action.kind === 'aim';
-  // Power raises a friend too, whatever Faith there is.
+  const { elf, spell, flasks, weapons: [hit, big] } = read;
+  // Power raises a friend too, however empty the meter is, and opens a rack.
   const raises = state.players.some((p, i) => i !== player && p.joined && p.fallen);
-  return { hit: weaponFor(spear ? MOVES.lunge : MOVES.chain[0])!.id, ends: !!elf.chain, power: faith >= 1 || raises, flasks };
+  return { hit, big, ends: !!elf.chain, power: !!spell || raises || !!rackBy(state, player), flasks };
 }
 
 export interface ControlsView {
@@ -129,7 +129,7 @@ function drawControl(ctx: Ctx, name: TouchButton, at: Point, r: number, held: bo
   const picture = at.y - Math.round(r * 0.3);
   switch (name) {
     case 'light': weapon(shown.hit, r >= 25 ? 'large' : 'small', picture); break;
-    case 'heavy': weapon(weaponFor(MOVES.hammer)!.id, r >= 25 ? 'large' : 'small', picture); break;
+    case 'heavy': weapon(shown.big, r >= 25 ? 'large' : 'small', picture); break;
     case 'roll': {
       // An arrow that goes round.
       ctx.fillStyle = face;

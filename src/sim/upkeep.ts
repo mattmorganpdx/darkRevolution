@@ -1,12 +1,13 @@
 import { fighters } from '../data/fighters';
 import { PLAYERS, POISE, STAMINA } from '../data/tuning';
-import type { Fighter } from './types';
+import { bodyOf } from './body';
+import type { Fighter, SimState } from './types';
 
 /** What a fighter gets back, and what runs out, each step whatever they are doing. */
-export function upkeep(f: Fighter): void {
+export function upkeep(state: SimState, f: Fighter): void {
   if (f.action.kind === 'dead' || f.action.kind === 'pile') return;
   if (f.rest > 0) f.rest--;
-  else f.stamina = Math.min(PLAYERS.stamina, f.stamina + STAMINA.refill);
+  else f.stamina = Math.min(PLAYERS.stamina, f.stamina + STAMINA.refill * bodyOf(state, f, 'refill'));
   const { poise, poiseReturns } = fighters.get(f.def);
   if (f.shaken > 0) f.shaken--;
   else f.poise = Math.min(poise, f.poise + (poiseReturns ? poise / poiseReturns : poise * POISE.refill));
@@ -15,8 +16,7 @@ export function upkeep(f: Fighter): void {
 
   const { kind, step } = f.action;
   const rests = kind === 'idle' || kind === 'move';
-  const [first] = fighters.get(f.def).weapons;
-  if (rests && first && step >= PLAYERS.sheathes) f.weapon = first;
+  if (rests && f.hands && step >= PLAYERS.sheathes) f.weapon = f.hands.hit;
 
   if (!f.chain || kind === 'attack' || kind === 'aim') return;
   if (!rests || --f.chain.left <= 0) f.chain = null;

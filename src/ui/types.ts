@@ -1,5 +1,5 @@
 import type { Gifts } from '../data/gifts';
-import type { GiftDef, StageDef } from '../data/types';
+import type { GiftDef, Hands, StageDef } from '../data/types';
 import type { Device, InputFrame, Journey, MenuInput, Options, Phase, PromptAction, SaveData, SavedRun, Tally, UiEvent } from '../core/types';
 import type { Ctx } from '../render/types';
 import type { PlayerSetup, SimState } from '../sim/types';
@@ -55,6 +55,14 @@ export interface Game {
   /** What a player's weapons hold. */
   giftsOf(player: number): Gifts;
   give(player: number, weapon: string): void;
+  /** Every weapon there is to choose from at a rack, and what a player has in his hands and has tempered. */
+  readonly armoury: readonly string[];
+  handsOf(player: number): Readonly<Hands>;
+  tempersOf(player: number): Readonly<Record<string, number>>;
+  /** Puts a weapon in one hand of a player on the road, and keeps it. If the other hand has it, they change over. */
+  hold(player: number, hand: keyof Hands, weapon: string): void;
+  /** Makes him another class. Where a stage begins. */
+  beClass(player: number, cls: string): void;
   /** On from the gifts, once nobody has any to give. */
   leaveGifts(): void;
   /** What each player holds down. Once a step, by a screen that has to know who pressed. */

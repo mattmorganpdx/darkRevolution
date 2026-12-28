@@ -26,7 +26,7 @@ export const PLAYERS = {
   patience: 10,
   flasks: 3,
   stamina: 100,
-  /** Steps of standing or walking before he puts away another weapon and has the sword in his hand again. */
+  /** Steps of standing or walking before he puts away the weapon of the Big hand and has that of the Hit hand out again. */
   sheathes: 40,
   /** How far apart they begin, across the road. */
   apart: 20,
@@ -74,23 +74,27 @@ export const ROLL = {
   along: 60,
   across: 34,
   stamina: 25,
-  /** From this step a Hit may cut it short with a lunge. */
+  /** From this step a Hit may cut it short with a dash blow. */
   lunges: 17,
-  /** Steps after it in which a Hit is still a lunge. */
+  /** Steps after it in which a Hit is still a dash blow. */
   after: 14,
-  /** With nobody in front so near, a lunge turns to somebody as near behind, unless the player is steering. */
+  /** With nobody in front so near, a dash blow turns to somebody as near behind, unless the player is steering. */
   seeks: 110,
 };
 
-/** Hit held down: the spear is drawn back, and thrust when it is let go. */
-export const THRUST = {
+/** Hit held down: the weapon is drawn back (`HitSet.draws`), and the held blow comes when it is let go. */
+export const HELD = {
   /** Steps Hit is held before it means this. The press itself was a cut, and by now that is over: so a tap never waits. */
   holds: 20,
-  /** Steps to draw it back. Let go sooner, it goes when it is there. */
-  draws: 12,
   /** How fast he walks meanwhile, as a share. */
   walks: 0.45,
 };
+
+/** Of a full meter: what the lesser spell needs, and costs. */
+export const SPELLS = { lesser: 0.5 };
+
+/** What tempering a weapon multiplies its harm by, by how often it has been done. */
+export const TEMPER = [1, 1.08, 1.16, 1.25];
 
 export const STAMINA = {
   /** Steps after spending any before it refills. */
@@ -120,13 +124,13 @@ export const COMBO = {
   lasts: 120,
   /** What each hit gives, from so many hits on. `felled` multiplies the Sparks an enemy leaves. */
   ranks: [
-    { from: 1, faith: 2, sparks: 0, felled: 1 },
-    { from: 8, faith: 3, sparks: 1, felled: 1.5 },
-    { from: 20, faith: 4, sparks: 2, felled: 2 },
-    { from: 40, faith: 5, sparks: 3, felled: 3 },
+    { from: 1, meter: 2, sparks: 0, felled: 1 },
+    { from: 8, meter: 3, sparks: 1, felled: 1.5 },
+    { from: 20, meter: 4, sparks: 2, felled: 2 },
+    { from: 40, meter: 5, sparks: 3, felled: 3 },
   ],
-  /** One in which all three weapons have hit is worth as much as one of so many more hits. */
-  allThree: 12,
+  /** One in which both hands have hit is worth as much as one of so many more hits. */
+  bothHands: 8,
 };
 
 export const FALLS = {
@@ -141,6 +145,16 @@ export const FALLS = {
 export const BEACONS = {
   /** How near a player must stand to light one, along the road and across it. */
   near: { x: 34, z: 36 },
+};
+
+/** Where weapons are changed: to the right of where a stage begins, and of every Beacon that burns. */
+export const RACK = {
+  right: 46,
+  /** The same where a stage begins, clear of its first sign. */
+  first: 26,
+  z: 58,
+  /** How near is standing by it, along the road and across it. */
+  near: { x: 28, z: 44 },
 };
 
 export const PICKUPS = {

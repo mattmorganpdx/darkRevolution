@@ -567,9 +567,9 @@ const runs = {
     assert.equal(elf(await game.look()).action.kind, 'aim');
     await fingers.up(5);
     await clock.runFor(60);
-    assert.equal(elf(await game.look()).action.attack, 'spear.thrust');
+    assert.equal(elf(await game.look()).action.attack, 'sword.spin');
     await clock.runFor(1000);
-    pass('holds Hit for a long thrust');
+    pass('holds Hit for a held blow');
 
     await fingers.down(6, buttons.pause);
     await fingers.up(6);
@@ -590,6 +590,71 @@ const runs = {
     pass('pauses by its button and when it is held upright, and goes on');
     await finish(game);
   },
+
+  /** The rack where a stage begins, by keyboard, by two, and by touch: other weapons in both hands, kept, and still there after a reload. */
+  async rack(open) {
+    const game = await open('seed=1', undefined, { fast: true });
+    const { page } = game;
+    const { keyboard, clock } = page;
+    const press = async (key) => {
+      await keyboard.press(key, { delay: 0 });
+      await clock.runFor(120);
+    };
+    const handsOf = async (g, player = 0) => elf(await g.look(), player).hands;
+    for (let i = 0; i < 4; i++) await press('Enter');
+    await clock.runFor(500);
+    assert.equal((await game.look()).phase, 'stage');
+    assert.deepEqual(await handsOf(game), { hit: 'sword', big: 'twinhead' });
+    await press('KeyT');
+    await clock.runFor(400);
+    assert.equal((await game.look()).phase, 'rack');
+    // To the spear, and it goes in the Hit hand; then the sword in the Big hand.
+    await press('ArrowLeft');
+    await press('KeyF');
+    await press('KeyD');
+    await press('KeyG');
+    await page.screenshot({ path: 'shots/whole/rack.png' });
+    await press('Enter');
+    assert.equal((await game.look()).phase, 'stage');
+    assert.deepEqual(await handsOf(game), { hit: 'spear', big: 'sword' });
+    await press('KeyF');
+    assert.equal(elf(await game.look()).action.attack, 'spear.jab1');
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dark-revolution:save')).data.journey.players[0].hands);
+    assert.deepEqual(kept, { hit: 'spear', big: 'sword' });
+    pass('changes both hands at the rack, by keyboard, and it is saved');
+    await finish(game);
+
+    const two = await open('seed=1&start&players=2', undefined, { fast: true });
+    const press2 = async (key) => {
+      await two.page.keyboard.press(key, { delay: 0 });
+      await two.page.clock.runFor(120);
+    };
+    await two.page.clock.runFor(500);
+    await press2('KeyO');
+    await two.page.clock.runFor(400);
+    assert.equal((await two.look()).phase, 'rack');
+    for (const key of ['ArrowRight', 'KeyK', 'Semicolon']) await press2(key);
+    assert.equal((await two.look()).phase, 'rack');
+    await press2('KeyH');
+    assert.equal((await two.look()).phase, 'stage');
+    assert.deepEqual([await handsOf(two), await handsOf(two, 1)], [{ hit: 'sword', big: 'twinhead' }, { hit: 'twinhead', big: 'sword' }]);
+    pass('two at the rack, each with their own keys and in their own time');
+    await finish(two);
+
+    const phone = await open('seed=1&start', undefined, { fast: true, phone: 'notch' });
+    const fingers = await fingersOn(phone.page);
+    await phone.page.clock.runFor(500);
+    // The first touch is what makes it a game played by touch.
+    await touchPicture(phone, fingers, 200, 60);
+    await rackByTouch(phone, fingers, 2, ['light']);
+    assert.deepEqual(await handsOf(phone), { hit: 'spear', big: 'twinhead' });
+    pass('and by touch');
+    await finish(phone);
+  },
+
+  /** Only when asked for: all four stages one after another, from the title to the wheel, with a pair that is not the first. */
+  'saga-keys': (open) => saga(open, { pair: ['spear', 'sword'] }),
+  'saga-touch': (open) => saga(open, { pair: ['twinhead', 'sword'], phone: 'small' }),
 
   /** What comes after a boss, by touch: his gift, held, and the ending of the game. */
   async 'touch-end'(open) {
@@ -636,6 +701,90 @@ const runs = {
   },
 };
 
+/** Opens the rack with POWER, picks a weapon by its place in it, and puts it in the hands of these buttons. */
+async function rackByTouch(game, fingers, place, buttons) {
+  const { clock } = game.page;
+  const { controls } = await game.look();
+  await fingers.down(6, controls.buttons.power);
+  await clock.runFor(60);
+  await fingers.up(6);
+  await clock.runFor(400);
+  assert.equal((await game.look()).phase, 'rack');
+  await touchPicture(game, fingers, 120 + place * 118, 168);
+  for (const button of buttons) await touchPicture(game, fingers, button === 'light' ? 150 : 326, 204);
+  await game.page.screenshot({ path: 'shots/whole/rack-touch.png' });
+  await touchPicture(game, fingers, 420, 24);
+  assert.equal((await game.look()).phase, 'stage');
+}
+
+async function saga(open, { pair, phone }) {
+  const { ROAD_OF_STAGES } = await loadModule('src/data/stages/index.ts');
+  const game = await open('seed=7', undefined, { fast: true, phone });
+  const { page } = game;
+  const { keyboard, clock } = page;
+  const fingers = phone && (await fingersOn(page));
+  const tap = (x, y, long) => touchPicture(game, fingers, x, y, long);
+  const press = async (key) => {
+    await keyboard.press(key, { delay: 0 });
+    await clock.runFor(120);
+  };
+  const phaseNow = async () => (await game.look()).phase;
+  await clock.runFor(200);
+  // 1 PLAYER, a name, the class, Squire.
+  if (phone) {
+    await tap(240, 135);
+    await tap(194, 164);
+    for (let i = 0; i < 3; i++) await tap(430, 253);
+  } else for (let i = 0; i < 4; i++) await press('Enter');
+  await clock.runFor(500);
+  assert.equal(await phaseNow(), 'stage');
+  const { controls } = await game.look();
+  if (phone) await rackByTouch(game, fingers, 1, ['light']);
+  else {
+    await press('KeyT');
+    await clock.runFor(400);
+    for (const key of ['ArrowLeft', 'KeyF', 'ArrowRight', 'KeyG', 'Enter']) await press(key);
+  }
+  const hands = phone && touchHands(fingers, controls);
+  for (const { id } of ROAD_OF_STAGES.filter((s) => !s.unfinished)) {
+    const began = await game.look();
+    assert.deepEqual([began.phase, began.state.stage.id], ['stage', id]);
+    assert.deepEqual(elf(began).hands, { hit: pair[0], big: pair[1] });
+    let falls = 0;
+    let last;
+    // A gift beside a road that goes on is given on the way.
+    for (;;) {
+      last = await drive(game, { many: 1, seed: 7, hands, fell: async () => void falls++, getUp: phone ? () => tap(240, 183) : undefined });
+      if (last.phase !== 'gift') break;
+      await clock.runFor(1500);
+      if (phone) await tap(240, 235, 1200);
+      else await take(game, ['KeyF']);
+      await clock.runFor(2500);
+      if ((await phaseNow()) !== 'stage') break;
+    }
+    if ((await phaseNow()) === 'ending') {
+      await clock.runFor(4000);
+      if (phone) await tap(240, 50);
+      else await press('KeyF');
+      await clock.runFor(7000);
+      if (phone) await tap(430, 253);
+      else await press('Enter');
+    }
+    await clock.runFor(1200);
+    assert.equal(await phaseNow(), 'results');
+    const { state } = await game.look();
+    await page.screenshot({ path: `shots/whole/saga-${phone ? 'touch' : 'keys'}-${id}.png` });
+    pass(`${pair.join(' and ')}, by ${phone ? 'touch' : 'keyboard'}: ${id} in ${Math.round(state.step / 60)} s of the game's own time, back to a Beacon ${falls} times, hits ${JSON.stringify(state.players[0].tally.hits)}`);
+    if (phone) await tap(200, 222);
+    else await press('Enter');
+    await clock.runFor(300);
+  }
+  const { journey } = await game.look();
+  assert.equal(journey.revolution, 2);
+  pass('and the wheel turns');
+  await finish(game);
+}
+
 /** Holds a key of each player until each has given a gift. */
 async function take({ page }, keys) {
   await page.clock.runFor(1500);
@@ -679,7 +828,7 @@ function touchHands(fingers, { rest, buttons, size }) {
  * Plays the road with a bot at the keys until it leads somewhere else, or `until` says that it has seen enough. Gets up after
  * a fall. `each` is told of every look. `hands` hold buttons and directions by name, if it is not played by keyboard.
  */
-async function drive(game, { many, seed, hands, until: enough = () => false, bot = 'learner', each = async () => {}, fell = async () => {} }) {
+async function drive(game, { many, seed, hands, until: enough = () => false, bot = 'learner', each = async () => {}, fell = async () => {}, getUp = () => game.page.keyboard.press('Enter') }) {
   const { bots } = await loadModule('src/bots/index.ts');
   const { KEYS } = await loadModule('src/core/bindings.ts');
   const { keyboard, clock } = game.page;
@@ -701,7 +850,7 @@ async function drive(game, { many, seed, hands, until: enough = () => false, bot
       await letGo();
       await clock.runFor(1500);
       await fell();
-      await keyboard.press('Enter');
+      await getUp();
       await clock.runFor(120);
       continue;
     }
@@ -847,12 +996,12 @@ async function finish({ page, errors }) {
 
 const [only] = process.argv.slice(2);
 // The whole road, boss and all, all four ways.
-const isWanted = (name) => !only || name === only || (only === 'stage' && name.startsWith('whole'));
+const isWanted = (name) => (!only && !name.startsWith('saga')) || name === only || (only === 'stage' && name.startsWith('whole'));
 if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}". There are: ${Object.keys(runs).join(', ')}`);
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor', 'thornwood', 'shore'].includes(name));
+  const long = wanted.filter(([name]) => name.startsWith('whole') || name.startsWith('saga') || ['journey', 'king', 'varn', 'skarn', 'moor', 'thornwood', 'shore'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

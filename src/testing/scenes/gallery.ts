@@ -95,7 +95,7 @@ function animationsOf(def: string, weapon: string | undefined): Animation[] {
   return [
     { name: 'idle', length: 120, at: (step) => ({ action: { kind: 'idle', step } }) },
     ...(held ? [{ name: 'draw', length: 24, at: (step: number) => ({ action: { kind: 'idle' as const, step }, drawn: step }) }] : []),
-    ...(held?.id === 'spear' ? [{ name: 'aim', length: 60, at: (step: number) => ({ action: { kind: 'aim' as const, step, loose: false } }) }] : []),
+    ...(held ? [{ name: 'aim', length: 60, at: (step: number) => ({ action: { kind: 'aim' as const, step, loose: false } }) }] : []),
     { name: 'move', length: 120, at: (step) => ({ action: { kind: 'move', step }, vx: speed }) },
     ...own.map((a): Animation => ({ name: a.id, length: a.steps, at: (step) => ({ action: attackAt(a.id, step) }) })),
     ...(held ? [{ name: 'roll', length: ROLL.steps, at: (step: number) => ({ action: { kind: 'roll' as const, step, length: ROLL.steps, dirX: 1 as const, dirZ: 0 as const }, vx: 2 }) }] : []),
@@ -125,7 +125,7 @@ function playable(): Scene {
   let time = 0;
   const now = () => {
     const def = figures[at.figure];
-    const carried = fighters.get(def).weapons;
+    const carried = fighters.get(def).weapons.length ? weapons.all.map((w) => w.id) : [];
     const weapon = carried.length ? carried[at.weapon % carried.length] : undefined;
     const all = animationsOf(def, weapon);
     return { def, weapon, all, animation: all[at.animation % all.length] };

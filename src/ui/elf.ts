@@ -1,4 +1,5 @@
 // The elf as he is on the road, standing in a menu.
+import type { Hands } from '../data/types';
 import type { Gifts } from '../data/gifts';
 import { FIRST_STAGE } from '../data/stages';
 import { difficulties } from '../data/difficulties';
@@ -13,10 +14,10 @@ import type { Fighter } from '../sim/types';
 let standing: Fighter | null = null;
 
 /** Feet at `x`, `y`. `scale` is whole. */
-export function drawElf(ctx: Ctx, x: number, y: number, { colour, time, scale = 2, facing = 1, weapon, action, gifts }: { colour: number; time: number; scale?: number; facing?: -1 | 1; weapon?: string; action?: Fighter['action']; gifts?: Gifts }): void {
+export function drawElf(ctx: Ctx, x: number, y: number, { colour, time, scale = 2, facing = 1, weapon, hands, action, gifts }: { colour: number; time: number; scale?: number; facing?: -1 | 1; weapon?: string; hands?: Hands; action?: Fighter['action']; gifts?: Gifts }): void {
   standing ??= createSim({ stage: FIRST_STAGE, difficulty: difficulties.all[0].id, seed: 1, players: [{ name: '', cls: classes.all[0].id }] }).fighters[0];
   const def = fighters.get(standing.def);
-  const elf: Fighter = { ...standing, facing, weapon: weapon ?? standing.weapon, action: action ?? { kind: 'idle', step: time } };
+  const elf: Fighter = { ...standing, facing, hands: hands ?? standing.hands, weapon: weapon ?? hands?.hit ?? standing.weapon, action: action ?? { kind: 'idle', step: time } };
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);

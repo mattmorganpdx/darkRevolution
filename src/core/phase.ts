@@ -10,7 +10,9 @@ export const ROUTES: Record<Phase, readonly Phase[]> = {
   name: ['title', 'seats', 'class'],
   class: ['name', 'difficulty'],
   difficulty: ['class', 'stage'],
-  stage: ['paused', 'fallen', 'gift', 'ending', 'results', 'title'],
+  // Beside a rack.
+  rack: ['stage'],
+  stage: ['paused', 'rack', 'fallen', 'gift', 'ending', 'results', 'title'],
   paused: ['stage', 'title', 'options', 'seats'],
   fallen: ['stage', 'title'],
   // From the road at the end of a stage, or from the menus if somebody left before giving it.
@@ -21,7 +23,7 @@ export const ROUTES: Record<Phase, readonly Phase[]> = {
 };
 
 /** Phases drawn over the road, if there is a game on it. */
-export const ON_THE_ROAD: readonly Phase[] = ['stage', 'paused', 'options', 'seats', 'fallen', 'gift', 'ending', 'results'];
+export const ON_THE_ROAD: readonly Phase[] = ['stage', 'rack', 'paused', 'options', 'seats', 'fallen', 'gift', 'ending', 'results'];
 
 export interface PhaseMachine {
   readonly current: Phase;

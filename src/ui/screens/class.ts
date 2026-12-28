@@ -42,9 +42,12 @@ export const chooseClass = (): Screen => {
       drawForged(ctx, cls.name, left, 60, { height: 20, metal: METALS.gold });
       const wide = 266 - left;
       const y = drawParagraph(ctx, cls.about, left, 86, wide, { colour: PALETTE.bone });
-      drawText(ctx, cls.power.name, left, y + 6, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.power.about, left, y + 18, wide, { colour: PALETTE.bone });
-      const friend = isTouched(ctx) ? 188 : 192;
+      drawText(ctx, cls.spells.great.name, left, y + 6, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.spells.great.about, left, y + 18, wide, { colour: PALETTE.bone });
+      const low = y + (two ? 68 : 62);
+      drawText(ctx, cls.spells.lesser.name, left, low, { colour: PALETTE.gold });
+      drawParagraph(ctx, cls.spells.lesser.about, left, low + 12, wide, { colour: PALETTE.bone });
+      const friend = isTouched(ctx) ? 202 : 206;
       drawText(ctx, 'Good friend', 34, friend, { colour: PALETTE.gold });
       drawParagraph(ctx, cls.knack.about, 34, friend + 12, 226, { colour: PALETTE.bone });
       for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 170, i);

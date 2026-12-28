@@ -4,11 +4,12 @@ import { NO_INPUT, type InputFrame } from '../../core/types';
 import { bots } from '../../bots';
 import { VIEW } from '../../data/tuning';
 import { defaultOptions } from '../../core/options';
-import { MOVES } from '../../data/weapons';
+import { pairs } from '../../bots/harm';
+import { FIRST_HANDS, movesOf, weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { createRenderer } from '../../render/renderer';
 import type { Ctx } from '../../render/types';
-import { arrive, step } from '../../sim';
+import { arrive, equip, step } from '../../sim';
 import { worldOf } from '../../sim/create';
 import type { Fighter, SimEvent } from '../../sim/types';
 import { DESCENT } from '../../data/crowd';
@@ -92,8 +93,31 @@ const STRIPS: Strip[] = [
   { id: 'strip-slam', make: () => meet([['blade', 32, 0, 300], ['knifer', 66, 12, 300]]), play: taps([[4, 'light'], [19, 'light'], [34, 'light'], [40, 'heavy']]), from: is('finisher'), after: 3, frames: [0, 4, 8, 12, 15, 17, 27, 34, 44], grid: [3, 3] },
   // The whole of it: cuts, a blow, and cuts again.
   { id: 'strip-flow', make: () => meet([['blade', 32, 0, 900]]), play: taps([[4, 'light'], [19, 'light'], [34, 'light'], [40, 'heavy'], [70, 'light'], [92, 'light']]), from: is('attackStarted'), frames: [7, 22, 37, 48, 56, 78, 86, 92, 106], grid: [3, 3] },
-  { id: 'strip-lunge', make: () => meet([['blade', 108, 0, 300], ['knifer', 130, 2, 300]]), play: (_, now) => ({ moveX: now < 20 ? 1 : 0, roll: now === 4, light: now === 16 }), from: is('attackStarted'), after: 10, frames: [0, 6, 11, 14, 17, 20, 26, 32, 40], grid: [3, 3] },
-  { id: 'strip-thrust', make: () => meet([['blade', 60, 0, 300], ['knifer', 84, 2, 300]]), play: (_, now) => ({ light: now >= 4 && now < 50 }), from: (e) => e.type === 'attackStarted' && e.attack === MOVES.thrust, after: 26, frames: [0, 8, 16, 25, 30, 32, 38, 44, 54], grid: [3, 3] },
+  // The same with every other pair, in time to each: as many hits as bring the late finisher.
+  ...pairs().filter((p) => p.hit !== FIRST_HANDS.hit || p.big !== FIRST_HANDS.big).map((hands): Strip => ({
+    id: `strip-${hands.hit}-${hands.big}`,
+    make: () => {
+      const w = meet([['blade', 40, 0, 900], ['knifer', 62, 10, 900]]);
+      equip(w.state, 0, { hands });
+      return w;
+    },
+    play: (w, now) => (now < 4 || now % 2 ? {} : (w.elf().chain?.link ?? 0) >= movesOf(hands).lateFrom ? { heavy: true } : { light: true }),
+    from: is('attackStarted'), frames: [4, 9, 16, 28, 40, 52, 62, 70, 80], grid: [3, 3],
+  })),
+  // Every weapon's dash and its held blow.
+  ...weapons.all.flatMap(({ id }): Strip[] => {
+    const hands = { hit: id, big: id === FIRST_HANDS.big ? FIRST_HANDS.hit : FIRST_HANDS.big };
+    const make = () => {
+      const w = meet([['blade', 96, 0, 300], ['knifer', 122, 4, 300]]);
+      equip(w.state, 0, { hands });
+      return w;
+    };
+    const { dash, held, draws } = movesOf(hands);
+    return [
+      { id: `strip-dash-${id}`, make, play: (_, now) => ({ moveX: now < 20 ? 1 : 0, roll: now === 4, light: now === 16 }), from: (e) => e.type === 'attackStarted' && e.attack === dash, after: 2, frames: [0, 5, 8, 11, 14, 18, 22, 26, 34], grid: [3, 3] },
+      { id: `strip-held-${id}`, make, play: (_, now) => ({ light: now >= 4 && now < 54, moveX: now > 20 && now < 54 ? 1 : 0 }), from: (e) => e.type === 'attackStarted' && e.attack === held, after: draws + 4, frames: [0, Math.round(draws / 2), draws, draws + 5, draws + 9, draws + 13, draws + 18, draws + 26, draws + 36], grid: [3, 3] },
+    ];
+  }),
   {
     id: 'strip-guard',
     // One that thinks for itself, struck until it has raised its guard.
@@ -107,7 +131,7 @@ const STRIPS: Strip[] = [
   },
   { id: 'strip-dawnburst', make: () => {
     const w = meet([['blade', 60, 6], ['knifer', -70, -10], ['knifer', 40, 14]]);
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     for (const f of w.state.fighters.filter((each) => each.def === 'knifer')) f.action = { kind: 'pile', step: 60, length: 240, rises: true };
     return w;
   }, play: press('power'), from: is('powerCast'), frames: [0, 4, 9, 15, 24, 44], grid: [2, 3] },
@@ -179,7 +203,7 @@ const masher: Strip = {
   id: 'strip-masher',
   make: () => {
     const w = at(mill - 30);
-    w.state.players[0].faith = 90;
+    w.state.players[0].meter = 90;
     return w;
   },
   play: (w) => bots.get('masher').play(w.state, 0),
