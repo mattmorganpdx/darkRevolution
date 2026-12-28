@@ -399,7 +399,7 @@ Four, chosen with the name and changeable at the start of any stage. The elf is 
 | **Ranger** | Focus: hits, more for those from far off and dash blows, and a little by itself in a fight. A hit taken costs some | Shot: one arrow, through all in its way | Volley: arrows fall on a long stretch of road, and nobody under them can strike | Rolls further, moves faster | Less health |
 | **Cinderhand** | Heat: hits landed; it cools when he stops, but a full one stays | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; his own Pyre burns him too |
 
-- **The great one is worth the wait**, for every class: `mender`, who spends half a meter as soon as it is of any use, does worse against the bosses than `learner`, who waits.
+- **The great one is meant to be worth the wait.** `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by far for a Ranger, by about five points in a hundred for a Cleric and a Cinderhand. For a Warden the two are even.
 - **Nothing is spent for nothing.** With nobody in sight an attacking spell is not cast, and somebody who holds Power beside a fallen friend raises him and casts nothing, unless it is a Dawnburst.
 - **Squire is mild to the Cinderhand.** His own fire takes a point at a time there, and never the last. The small fires of his finishers never burn him, on any difficulty.
 - **The player's colour stays his.** The cloak is green or rust whatever he is; a class is what he wears over it: a Warden's great shoulder of blue steel, a Ranger's hood, hide and quiver, a Cinderhand's coal-black mail and burning hand.
