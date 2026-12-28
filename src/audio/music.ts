@@ -350,6 +350,44 @@ const mountain: Track = {
   },
 };
 
+// ---- Harrowroot. In sixes. While he stands: wood knocked on wood, a pipe with the wind in it, and roots that move below.
+// Once he walks, the drum is his feet, and the tune has got up with him.
+
+const OAK_TUNE = bars('D4:3 F4:2 E4:1 | D4:2 A3:1 C4:3 | D4:3 G4:2 F4:1 | E4:6 | F4:3 A4:2 G4:1 | F4:2 E4:1 D4:3 | C4:2 A3:1 E4:3 | D4:6');
+const OAK_ROOTS = ['D2', 'D2', 'G2', 'A2', 'F2', 'Bb2', 'A2', 'D2'];
+/** By sixths: a high block and a low one. */
+const KNOCKS = ['X.xx.x', 'X.x.xx'];
+
+const oldOak: Track = {
+  id: 'harrowroot',
+  write(bar, step, luck) {
+    const walks = step >= 2;
+    const beat = 60 / (walks ? 252 : 210);
+    const long = beat * 6;
+    const notes: Note[] = [];
+    const root = pitch(OAK_ROOTS[bar % 8]);
+    [...KNOCKS[bar % 2]].forEach((hit, i) => {
+      if (hit === '.') return;
+      const hz = (hit === 'X' ? 330 : 520) * (0.98 + luck() * 0.04);
+      notes.push({ voice: 'triangle', at: i * beat, length: 0.07, level: hit === 'X' ? 0.24 : 0.14, hz, to: hz * 0.8, wet: 0.35 }, { voice: 'noise', at: i * beat, length: 0.025, level: 0.12, filter: { type: 'bandpass', hz: hz * 4, q: 3 }, wet: 0.3 });
+    });
+    // One foot, and the other.
+    if (walks) notes.push(...skin(0, 0.74, 52), ...skin(beat * 3, 0.56, 58), { voice: 'noise', at: 0, length: 0.4, level: 0.16, filter: { type: 'lowpass', hz: 420, to: 110 }, wet: 0.4 });
+    else if (bar % 2 === 0) notes.push(...skin(0, 0.5, 54), ...skin(beat * 2, 0.24, 54));
+    // Below, never still.
+    (walks ? [1, 1, 1.5, 1, 1.5, 1.335] : [1, 1.5, 1, 1.335]).forEach((times, i, { length }) => notes.push({ voice: 'sawtooth', at: (i * long) / length, length: (long / length) * 0.9, level: i ? 0.12 : 0.17, hz: root * times, filter: { type: 'lowpass', hz: walks ? 900 : 560, to: 240 }, wet: 0.15 }));
+    const line = bar % 16;
+    if (line >= 2 || walks) for (const n of barOf(OAK_TUNE, bar)) {
+      const pipe = { at: n.at * beat, length: n.beats * beat + 0.2, attack: 0.06, held: 0.18, wet: 0.55 };
+      notes.push({ voice: 'triangle', ...pipe, level: 0.15, hz: n.hz * 0.99, to: n.hz }, { voice: 'noise', ...pipe, level: 0.03, filter: { type: 'bandpass', hz: n.hz * 2, q: 6 } });
+      if (walks) notes.push({ voice: 'horn', ...pipe, level: 0.21, hz: n.hz / 2 }, { voice: 'horn', ...pipe, level: 0.1, hz: n.hz * 0.75 });
+    }
+    if (bar % 2 === 0 && (walks || line >= 8)) for (const times of [2, 3, 4.5]) notes.push({ voice: 'choir', at: 0, length: long * 1.8, level: 0.07, hz: root * times, attack: long * 0.4, held: long * 0.7, wet: 0.8 });
+    if (bar % 8 === 7) for (let i = 0; i < 6; i++) notes.push(...skin(i * beat, 0.14 + i * 0.05, 150 - i * 12));
+    return { notes: notes.map((n) => ({ ...n, level: n.level * UNDER })), seconds: long };
+  },
+};
+
 // ---- The menus. Embers after a fire.
 
 const MENU_CHORDS = ['D3 A3 E4', 'C3 G3 D4', 'Bb2 F3 C4', 'A2 E3 A3'];
@@ -383,7 +421,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, thornwood, 'scorched-shore': scorchedShore, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, thornwood, 'scorched-shore': scorchedShore, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, harrowroot: oldOak, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

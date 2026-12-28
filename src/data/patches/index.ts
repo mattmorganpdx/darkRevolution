@@ -1,4 +1,5 @@
 import { registry } from '../../core/registry';
+import { OAK } from '../fighters/harrowroot';
 import type { PatchDef } from '../types';
 
 /** For ground that only burns: it never interrupts, pushes or stops the clock. */
@@ -46,4 +47,8 @@ export const patches = registry<PatchDef>('patch', [
   { id: 'skarn.shock', look: 'shock', shape: { is: 'ring', radius: 44, thick: 9 }, warns: 0, lives: 28, grows: 3.4, harm: 32, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players', passes: true },
   // His tail, all along the road at once and gone.
   { id: 'skarn.tail', look: 'tail', shape: { is: 'strip', width: 34, depth: 128 }, warns: 24, lives: 90, moves: 6.5, harm: 46, kind: 'crush', poiseHarm: 40, knockback: 50, knocksDown: true, hold: 6, harms: 'players', passes: true },
+  // Harrowroot's. The road cracks, and a root breaks out of it. What he stamps goes out in a ring, and his bough is dragged along the road.
+  { id: 'harrowroot.root', look: 'root', shape: { is: 'spot', radius: 21 }, warns: 54, lives: 20, harm: 18, mild: 0.7, kind: 'crush', poiseHarm: 30, knockback: 26, knocksDown: true, hold: 5, harms: 'players' },
+  { id: 'harrowroot.shock', look: 'shock', shape: { is: 'ring', radius: 38, thick: 9 }, warns: 0, lives: 24, grows: 3.4, harm: 46, mild: 0.4, kind: 'crush', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 4, harms: 'players', passes: true },
+  { id: 'harrowroot.bough', look: 'bough', shape: { is: 'strip', width: 34, depth: 128 }, warns: OAK.bough, lives: 46, moves: 5, harm: 23, mild: 0.7, kind: 'crush', poiseHarm: 40, knockback: 50, knocksDown: true, hold: 6, harms: 'players', passes: true },
 ]);

@@ -1,6 +1,6 @@
 import { DAWNBURST } from '../data/classes/cleric';
 import { fighters } from '../data/fighters';
-import { LENGTHS, POISE, PUSH, TEMPER } from '../data/tuning';
+import { LENGTHS, POISE, PUSH, ROOTED, TEMPER } from '../data/tuning';
 import { isOpen, ruleFor } from './actions';
 import type { Blow } from './actions/types';
 import { attackOf, doneAt } from './attack-clock';
@@ -82,7 +82,7 @@ export function harmOf({ state, difficulty }: World, { by, whom, part, def, weap
   const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
   const glow = by && by.glow > 0 && (target.leavesPile || target.bones) ? DAWNBURST.glow.harm : 1;
   const temper = weapon ? TEMPER[state.players[playerOf(state, by?.id ?? null)]?.tempers[weapon] ?? 0] : 1;
-  const open = whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1;
+  const open = (whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1) * (whom.rooted ? ROOTED.takes : 1);
   const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) : 1;
   return { harm: Math.round(def.harm * times * temper * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
@@ -155,6 +155,10 @@ function land(world: World, blow: Blow): void {
     const beat = whom.burn && whom.burn.every === every ? whom.burn.steps % every : 0;
     whom.burn = { ...def.burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
   }
+  if (def.roots) {
+    holdDown(world, whom, def.roots);
+    if (!target.steady) return;
+  }
   if (!breaks || (!falls && isBraced(whom, def.poiseHarm))) return;
   push(blow);
   if (falls) {
@@ -163,6 +167,17 @@ function land(world: World, blow: Blow): void {
     begin(whom, { kind: 'down', step: 0, length: whom.team === 'crown' ? LENGTHS.downFoe : LENGTHS.down });
     emit({ type: 'knockedDown', who: whom.id, at: at(whom) });
   } else if (!staggers) stagger(world, whom);
+}
+
+/** Roots hold it. Whoever is small stands there open until they let go. One who is `steady` only cannot take a step. */
+function holdDown(world: World, whom: Fighter, steps: number): void {
+  const { steady, poise } = fighters.get(whom.def);
+  Object.assign(whom, { rooted: steps, vx: 0, vz: 0 });
+  world.emit({ type: 'rooted', who: whom.id, steps, at: at(whom) });
+  if (steady) return;
+  if (whom.action.kind !== 'stagger') world.emit({ type: 'staggered', who: whom.id, at: at(whom) });
+  whom.poise = poise;
+  begin(whom, { kind: 'stagger', step: 0, length: steps });
 }
 
 /** The way from a place to somebody, or the way it goes if they stand on it. */

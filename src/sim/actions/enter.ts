@@ -1,5 +1,6 @@
 import { fighters } from '../../data/fighters';
 import { DESCENT, ENTRANCE } from '../../data/crowd';
+import { OAK } from '../../data/fighters/harrowroot';
 import { THRONE } from '../../data/fighters/marrow-king';
 import { ROAD } from '../../data/tuning';
 import { hurtBox, overlap, strikeBoxes } from '../boxes';
@@ -13,7 +14,7 @@ import type { ActionRule } from './types';
 /** On his way out of a gate, down from above or riding in, and not yet planted before the players; or waking on his seat, and not yet awake. */
 export const isComing = ({ action, memory }: Pick<Fighter, 'action' | 'memory'>): boolean =>
   memory.comes > 0 ||
-  (action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'above' && action.step < DESCENT.shouts) || (action.from === 'seat' && action.step < THRONE.shouts)));
+  (action.kind === 'enter' && ((action.from === 'gate' && action.step < ENTRANCE.opens + ENTRANCE.walks) || (action.from === 'above' && action.step < DESCENT.shouts) || (action.from === 'rooted' && action.step < OAK.wakes.shouts) || (action.from === 'seat' && action.step < THRONE.shouts)));
 
 type Enter = Extract<Action, { kind: 'enter' }>;
 
@@ -38,6 +39,12 @@ function wake(world: World, f: Fighter, action: Enter): void {
   if (came(THRONE.pulls)) layPatch(world, THRONE.shows.patch, { x: f.x + f.facing * THRONE.shows.x, z: ROAD.depth / 2, by: f });
   if (came(THRONE.snaps)) world.emit({ type: 'partBroken', who: f.id, part: THRONE.old, at: placeOfPart(f, partOf(f, THRONE.old)) });
   if (came(THRONE.shouts)) shout(world, f);
+  if (action.step >= action.length) idle(f);
+}
+
+/** An oak among oaks, until it is not one: the picture shows it wake (`OAK.wakes`), and then he shouts. */
+function stir(world: World, f: Fighter, action: Enter): void {
+  if (hurried(world, f, action)(OAK.wakes.shouts)) shout(world, f);
   if (action.step >= action.length) idle(f);
 }
 
@@ -126,6 +133,7 @@ export const enter: ActionRule<'enter'> = {
   step(world, f, action) {
     if (action.from === 'gate') return comeOut(world, f, action);
     if (action.from === 'seat') return wake(world, f, action);
+    if (action.from === 'rooted') return stir(world, f, action);
     if (action.from === 'above') return comeDown(world, f, action);
     if (action.from === 'bound') return tearFree(world, f, action);
     if (action.from === 'hidden') return getUp(world, f, action);

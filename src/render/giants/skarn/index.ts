@@ -9,9 +9,8 @@ import type { Fighter } from '../../../sim/types';
 import { glow } from '../../light';
 import { fillPolygon } from '../../pixels';
 import { FLASH } from '../../rig/figure';
-import type { Ctx } from '../../types';
 import type { GiantDef, GiantLook, Piece } from '../types';
-import { chain, windOf } from './common';
+import { chain, shadowOf, windOf } from './common';
 import { fallen, paintsOfMouth } from './fall';
 import { headArt, placesOf } from './head';
 import { legArt, levelOf } from './leg';
@@ -39,20 +38,6 @@ function heightOf(f: Fighter, foot: FootId): number {
   if (now.at >= now.windup) return 0;
   const [rises, falls] = [inward(now.at / (up + 12)), inward((now.at - now.windup + 7) / 7)];
   return AWAY * Math.min(rises, 1 - falls);
-}
-
-/** Dark on the road where a foot will come down: small and faint at first. In its last moments it stays put, and has a blue edge. */
-function shadowOf(ctx: Ctx, x: number, y: number, t: number, locked: boolean, time: number): void {
-  const [rx, ry] = [16 + 42 * t, 6 + 13 * t];
-  for (let dy = -Math.round(ry); dy <= ry; dy++) {
-    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
-    ctx.fillStyle = `rgba(3, 2, 8, ${(0.25 + 0.5 * t).toFixed(2)})`;
-    ctx.fillRect(x - half, y + dy, half * 2, 1);
-    if (!locked || Math.floor(time / 3) % 2) continue;
-    ctx.fillStyle = '#a8d8ff';
-    ctx.fillRect(x - half - 1, y + dy, 2, 1);
-    ctx.fillRect(x + half - 1, y + dy, 2, 1);
-  }
 }
 
 function leg(look: GiantLook, foot: FootId): Piece[] {

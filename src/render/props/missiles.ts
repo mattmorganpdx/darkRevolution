@@ -1,6 +1,9 @@
 // What flies, by `MissileDef.look`.
 import { missiles } from '../../data/missiles';
 import type { Missile } from '../../sim/types';
+import { ring } from '../fx/shapes';
+import { podArt } from '../giants/harrowroot/paint';
+import { lay } from '../giants/skarn/paint';
 import { glow } from '../light';
 import { drawLine, fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
@@ -60,7 +63,35 @@ const thorn: Painter = ({ ctx, time }, x, y, m) => {
   drawLine(ctx, at(-9), at(-7), '#92465c', 3);
 };
 
-const painters: Record<string, Painter> = { arrow, gob, lance, thorn };
+/** Harrowroot's. In the air it turns over slowly. On the road it rocks, more and more, and the light in it comes through. */
+const pod: Painter = ({ ctx, time, options }, x, y, m) => {
+  if (m.left === undefined) {
+    glow(ctx, x, y, 22, '#86e04a', 0.4);
+    return lay(ctx, podArt(0), x, y + Math.round(Math.sin(time / 5)));
+  }
+  const near = Math.max(0, 1 - m.left / missiles.get(m.missile).lies!);
+  const rocks = Math.sin(time * (0.16 + 0.5 * near)) * (0.8 + 2.4 * near);
+  const beat = 0.5 + 0.5 * Math.sin(time * (0.12 + 0.3 * near));
+  glow(ctx, x, y, 30, '#86e04a', 0.3 + 0.3 * near + 0.25 * beat);
+  // It says that it is there to be hit.
+  if (!options.lessFlashing || beat > 0.5) ring(ctx, x, y + 7, 15 + Math.round(beat * 3), 5 + Math.round(beat), '#c4ff7a');
+  lay(ctx, podArt(near > 0.82 ? 2 : near > 0.4 ? 1 : 0), Math.round(x + rocks), y, { lean: (up) => up * rocks * 0.06 });
+};
+
+/** On its way home: spinning, and all lit up. */
+const podBack: Painter = ({ ctx, time }, x, y, m) => {
+  const fast = Math.hypot(m.vx, m.vy) || 1;
+  const [ux, uy] = [m.vx / fast, -m.vy / fast];
+  for (let i = 9; i > 0; i--) {
+    const half = Math.round(8 - i * 0.75);
+    ctx.fillStyle = i > 6 ? '#1d4a1c' : i > 3 ? '#3c8a2a' : '#7ad43e';
+    ctx.fillRect(Math.round(x - ux * i * 6) - half, Math.round(y - uy * i * 6 + Math.sin(time / 2 + i) * 2) - half, half * 2, half * 2);
+  }
+  glow(ctx, x, y, 40, '#86e04a', 0.8);
+  lay(ctx, podArt(time % 4 < 2 ? 1 : 2), x, y, { flip: time % 8 < 4 });
+};
+
+const painters: Record<string, Painter> = { arrow, gob, lance, thorn, pod, 'pod-back': podBack };
 
 /** Its shadow is on the road under it, so that one can see how deep it flies. */
 export function drawMissile(frame: RoadFrame, m: Missile): void {

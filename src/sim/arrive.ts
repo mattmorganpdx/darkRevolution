@@ -1,6 +1,7 @@
 import { ARRIVE, DESCENT, ENTRANCE } from '../data/crowd';
 import { fighters } from '../data/fighters';
 import { PUSH, ROAD, VIEW } from '../data/tuning';
+import { OAK } from '../data/fighters/harrowroot';
 import { THRONE } from '../data/fighters/marrow-king';
 import type { Spawn } from '../data/types';
 import { addFighter, at, begin, elfOf, isAlive } from './fighter';
@@ -21,15 +22,16 @@ export function arrive(world: World, spawn: Spawn): Fighter {
     wall: () => clearOf(world, scroll + (x ?? VIEW.width / 2)),
     gate: () => scroll + (x ?? VIEW.width / 2),
     above: () => scroll + (x ?? VIEW.width / 2),
+    rooted: () => scroll + (x ?? VIEW.width / 2),
     seat: () => scroll + VIEW.width / 2,
     bound: () => scroll + (x ?? VIEW.width / 2),
     hidden: () => scroll + (x ?? VIEW.width / 2),
   }[from]();
-  const length = from === 'above' ? DESCENT.steps : from === 'seat' ? THRONE.enters : from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : from === 'bound' ? bound!.tears : from === 'hidden' ? Math.round(hides!.rises * Math.max(1, world.difficulty.enemyWindup)) : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
-  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : from === 'seat' ? THRONE.y : 0, z: ['gate', 'seat', 'bound'].includes(from) ? ROAD.depth : z, facing: place < scroll + VIEW.width / 2 && from !== 'above' ? 1 : -1 });
+  const length = from === 'above' ? DESCENT.steps : from === 'rooted' ? OAK.wakes.steps : from === 'seat' ? THRONE.enters : from === 'gate' ? ENTRANCE.opens + ENTRANCE.walks + ENTRANCE.stands : from === 'bound' ? bound!.tears : from === 'hidden' ? Math.round(hides!.rises * Math.max(1, world.difficulty.enemyWindup)) : walks ? Math.ceil((ARRIVE.outside + ARRIVE.inside) / along) : from === 'ground' ? ARRIVE.climb : Math.ceil(Math.sqrt((2 * ARRIVE.wall) / PUSH.gravity)) + ARRIVE.land;
+  const f = addFighter(world, fighter, 'crown', { x: place, y: from === 'wall' ? ARRIVE.wall : from === 'seat' ? THRONE.y : 0, z: ['gate', 'seat', 'bound'].includes(from) ? ROAD.depth : z, facing: from === 'rooted' || (place < scroll + VIEW.width / 2 && from !== 'above') ? 1 : -1 });
   begin(f, { kind: 'enter', step: 0, length, from });
   // Until it wakes it has not come: `actions/enter.ts` says when.
-  if (from === 'bound') f.memory.home = place;
+  if (from === 'bound' || from === 'rooted') f.memory.home = place;
   if (from !== 'bound' && from !== 'hidden') world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from, at: at(f) });
   return f;
 }

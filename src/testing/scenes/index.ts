@@ -9,6 +9,7 @@ import { king } from './king';
 import { moor } from './moor';
 import { menus } from './menus';
 import { mountain } from './mountain';
+import { oak } from './oak';
 import { overlays } from './overlays';
 import { road } from './road';
 import { skarn } from './skarn';
@@ -18,4 +19,4 @@ import { varn } from './varn';
 import { wood } from './thornwood';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...hands, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore, ...wood]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...hands, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore, ...wood, ...oak]);

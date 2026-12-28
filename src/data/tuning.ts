@@ -105,6 +105,9 @@ export const STAMINA = {
   refill: 1.2,
 };
 
+/** Somebody held to the ground (`StrikeDef.roots`), a boss too, takes so many times the harm. */
+export const ROOTED = { takes: 1.4 };
+
 export const POISE = {
   /** Steps without a hit before it comes back. */
   rest: 90,

@@ -1,5 +1,6 @@
 // What a bot sees coming that is nobody's blow: things in the air, and ground that harms.
 import { fighters } from '../data/fighters';
+import { missiles } from '../data/missiles';
 import { patches } from '../data/patches';
 import { ROAD, VIEW } from '../data/tuning';
 import type { Axis, InputFrame } from '../core/types';
@@ -27,7 +28,8 @@ export function reachesIn(state: SimState, me: Fighter, most: number): { steps: 
     if (!soonest || steps < soonest.steps) soonest = { steps, from: x < me.x ? -1 : 1 };
   };
   for (const m of state.missiles) {
-    if (m.team === me.team) continue;
+    // One that can be hit back is no danger, but a chance.
+    if (m.team === me.team || missiles.get(m.missile).returns) continue;
     for (let k = 0; k <= most; k++) {
       if (!overlap(missileBox({ ...m, x: m.x + m.vx * k, z: m.z + m.vz * k }), mine)) continue;
       sees(k, m.x);

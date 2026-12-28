@@ -4,6 +4,7 @@ import { bowman } from './bowman';
 import { briar } from './briar';
 import { emberling } from './emberling';
 import { emberlingBrute } from './emberling-brute';
+import { harrowroot } from './harrowroot';
 import { knifer } from './knifer';
 import { grusk } from './grusk';
 import { marrowKing } from './marrow-king';
@@ -17,4 +18,4 @@ import { varn } from './varn';
 import { marrowbound } from './marrowbound';
 import type { MindEntry } from './types';
 
-export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, plain, bowman, pikeman, emberling, emberlingBrute, twigling, briar, stumpback]);
+export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, plain, bowman, pikeman, emberling, emberlingBrute, twigling, briar, stumpback, harrowroot]);
