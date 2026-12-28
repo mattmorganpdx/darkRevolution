@@ -5,11 +5,12 @@ import type { Fighter } from '../../sim/types';
 import { markOf } from '../fx/marks';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
+import { harrowrootGiant } from './harrowroot';
 import { skarnGiant } from './skarn';
 import { throne } from './throne';
 import type { GiantDef, GiantLook, Piece } from './types';
 
-export const giants = registry<GiantDef>('giant', [skarnGiant, throne]);
+export const giants = registry<GiantDef>('giant', [skarnGiant, throne, harrowrootGiant]);
 
 /** The pieces of a giant as it is now, for the renderer to put in order of depth among everybody. */
 export function piecesOf(giant: GiantDef, { ctx, state, camera, marks, time, options }: RoadFrame, f: Fighter): Piece[] {

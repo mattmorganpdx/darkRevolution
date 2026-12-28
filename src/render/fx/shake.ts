@@ -55,7 +55,8 @@ export function createShake(pulse: Pulse): Layer {
         if (e.type === 'bossPhase') shake(6 * options.shake);
         if (e.type === 'thingHit' || e.type === 'thingBroken') shake(1.5 * options.shake);
         if (e.type === 'powerCast') shake(3 * options.shake);
-        if (e.type === 'partCame') shake(5.5 * options.shake);
+        if (e.type === 'partCame') shake((e.part === 'hollow' ? 2.4 : 5.5) * options.shake);
+        if (e.type === 'missileSentBack') shake(2.6 * options.shake, e.dir);
         if (e.type === 'rammed' || e.type === 'partBroken') shake(6 * options.shake);
         if (e.type === 'patchLit') shake(quakeOf(sizeOf(patches.get(e.patch)), options.shake));
       }
@@ -64,7 +65,8 @@ export function createShake(pulse: Pulse): Layer {
         if (s.type === 'slam') shake(quakeOf(s.size, options.shake));
         if (s.type === 'landed' && s.heavy) shake((fighters.get(state.fighters.find((f) => f.id === s.who)?.def ?? 'elf').bodiless ? 7 : 5) * options.shake);
         if (s.type === 'breath') shake(1.4 * options.shake);
-        if (s.type === 'footfall' && s.heavy) shake(1.2 * options.shake);
+        if (s.type === 'footfall' && s.heavy) shake((fighters.get(state.fighters.find((f) => f.id === s.who)?.def ?? 'elf').strides ? 3.4 : 1.2) * options.shake);
+        if (s.type === 'ripped') shake((2.5 + 4 * s.size) * options.shake);
         if (s.type === 'landed' && s.knocked) landed.set(s.who, state.step);
       }
 

@@ -19,13 +19,14 @@ interface Shape {
 
 /** From the outside in. */
 type Glow = readonly [string, string, string];
-const COLOURS: Record<Fit | 'elf' | 'metal' | 'holy', Glow> = {
+const COLOURS: Record<Fit | 'elf' | 'metal' | 'holy' | 'pod', Glow> = {
   right: ['#f08a34', '#ffd878', '#ffffff'],
   plain: ['#7fa8c8', '#e4f0f8', '#ffffff'],
   wrong: ['#5f6a78', '#a9b6c2', '#e0e8ee'],
   elf: ['#a8323a', '#ff8a5a', '#fff0e0'],
   metal: ['#5a7fa8', '#bfe0ff', '#ffffff'],
   holy: ['#d2a558', '#f7e2ae', '#ffffff'],
+  pod: ['#3c8a2a', '#c4ff7a', '#ffffff'],
 };
 /** The colour each weapon comes in with. */
 export const STREAKS: Readonly<Record<string, Glow>> = {
@@ -205,6 +206,10 @@ export function createShapes(pulse: Pulse): Layer {
       case 'guarded':
         impact(e.at, 'crush', e.dir, 4, COLOURS.metal, 0.75);
         burst(e.at, 24, 10, COLOURS.metal, { count: 7 });
+        break;
+      case 'missileSentBack':
+        impact(e.at, 'crush', e.dir, 8, COLOURS.pod, 1.1);
+        burst(e.at, 54, 16, COLOURS.pod, { from: 12, count: 14 });
         break;
       case 'turned':
         impact(e.at, 'crush', e.dir, 2, COLOURS.wrong, 0.6);

@@ -88,6 +88,7 @@ function travel(world: World, f: Fighter): void {
     f.vx *= left;
     f.vz *= left;
   }
+  if (f.rooted) f.vx = f.vz = 0;
   f.x += f.vx;
   f.z = Math.max(0, Math.min(ROAD.depth, f.z + f.vz));
   if (f.y > 0 || f.vy > 0) {

@@ -31,10 +31,12 @@ const hung = (state: SimState, def: string, x: number, spent: boolean): Fighter 
   return figureOf(state, def, { x, facing: Math.round(x / 10) % 2 ? 1 : -1, action: spent ? { kind: 'dead', step: falls!.steps, length: falls!.steps } : { kind: 'enter', from: 'bound', step: 0, length: bound!.tears } });
 };
 
-/** A boss who sits at the end of the road is there, asleep in the dark, before his screen locks. */
+/** A boss who sits at the end of the road is there, asleep in the dark, before his screen locks; and so is one who looks like an oak. */
 export const sleepers = ({ state }: RoadFrame): Fighter[] =>
   stages.get(state.stage.id).encounters.flatMap(({ id, at, boss }) => {
-    if (!boss || !fighters.get(boss).seated || state.stage.cleared.includes(id) || state.stage.encounter?.id === id || at > state.stage.scroll + VIEW.width) return [];
+    const { seated, comes } = fighters.get(boss ?? 'dummy');
+    if (!boss || (!seated && comes?.from !== 'rooted') || state.stage.cleared.includes(id) || state.stage.encounter?.id === id || at > state.stage.scroll + VIEW.width) return [];
+    if (comes?.from === 'rooted') return [figureOf(state, boss, { x: at + comes.x, facing: 1, action: { kind: 'enter', from: 'rooted', step: 0, length: 1 } })];
     return [figureOf(state, boss, { x: at + VIEW.width / 2, y: THRONE.y, facing: -1, action: { kind: 'enter', from: 'seat', step: 0, length: THRONE.enters } })];
   });
 

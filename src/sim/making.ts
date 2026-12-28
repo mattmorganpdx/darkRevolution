@@ -42,7 +42,7 @@ function makeOne(world: World, f: Fighter, what: MakeDef): void {
   const target = aims ? (fighterOf(world.state, f.target) ?? nearestFoe(world, f)) : undefined;
   if ('missile' in what) {
     const from = { x: f.x + f.facing * x, y: f.y + what.y, z: f.z + z };
-    return void throwMissile(world, what.missile, { from, dir: f.facing, to: target, by: f });
+    return void throwMissile(world, what.missile, { from, dir: f.facing, to: target, by: f, after: target });
   }
   const of = part === undefined ? undefined : partOf(f, part);
   const from = target ?? (of ? { x: f.x + f.facing * of.x, z: f.z + of.z } : f);

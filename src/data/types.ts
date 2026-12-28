@@ -74,6 +74,8 @@ export interface StrikeDef {
   mild?: number;
   /** Of a class's spell. Its hits keep a combo going, but are no part of it: they pay neither the meter nor Sparks. */
   spell?: boolean;
+  /** Holds whoever it hits to the ground for so many steps (`Fighter.rooted`): no push, no fall, and open meanwhile. One who is `steady` can still strike, but not walk. */
+  roots?: number;
 }
 
 /** Jumps on whoever it hits and holds on (`src/sim/systems/clinging.ts`). It never holds them still: they only walk slower, and any swing or roll of theirs shakes it off. */
@@ -162,6 +164,14 @@ export interface MissileDef extends StrikeDef {
   through?: boolean;
   /** An attack that `clears` can knock it down. */
   clearable?: boolean;
+  /** Any attack at all that comes near it sends it back at whoever threw it. From then on it is the missile with this id. */
+  returns?: string;
+  /** Drifts so many pixels a step after whoever it was thrown at, for as long as it is over their head: it comes down before them, wherever they have gone. */
+  follows?: number;
+  /** Lies where it comes down for so many steps, longer on Squire, before it is over. It harms nobody meanwhile. */
+  lies?: number;
+  /** One that has lain so long opens, and this comes out, unless so many of them stand already (one more for a second player). */
+  hatches?: { fighter: string; most: number };
   /** Where it will fly is drawn on the road while it is made ready. For one that flies level. */
   shows?: boolean;
   /** Id of a patch it leaves where it ends, unless it was knocked down. */
@@ -391,8 +401,8 @@ export interface FighterDef {
   ends?: boolean;
   /** Begins on a seat over the road (`THRONE` in `src/data/fighters/marrow-king.ts`), however its `Spawn` says it comes, and out of reach until all of its parts that have health are cut. */
   seated?: boolean;
-  /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. The piles rise at it, unless `raises` is false. */
-  roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean };
+  /** For a boss: a shout that throws players back without harm. At `at` of its `steps`, as far as `radius`, `push` pixels. The piles rise at it, unless `raises` is false. `rips` are the steps at which something of him comes out of the ground: to be seen and heard (`src/watch.ts`). */
+  roar?: { steps: number; at: number; radius: number; push: number; raises?: boolean; rips?: number[] };
   /** For a boss: its second phase and any after it. Each begins with a roar once its health is down to `below` of the whole, and multiplies its walking speed, its wind-ups and its rest between attacks. */
   phases?: Array<{ below: number; speed: number; windup: number; rest: number }>;
   /** Where the difficulty is `mild`, multiplies its health (a boss's too, and that of his parts) and its wind-ups once more. How hard it hits there is `StrikeDef.mild`. */
@@ -402,6 +412,10 @@ export interface FighterDef {
    * One that `stays` lies there for good, and its fight is not over, nor the road open, until those steps are.
    */
   falls?: { steps: number; lands: number[]; stays?: boolean };
+  /** For a giant that can be brought down (the action `stoop`): the part that is there to be hit meanwhile, the steps it takes to come and to go again, how long it lies there, and how much longer against two. */
+  stoops?: { part: string; comes: number; lies: number; goes: number; friend: number };
+  /** Pixels from one footfall to the next, where that is not half its height. */
+  strides?: number;
   /** Comes onto the road in a way of its own, whatever its `Spawn` says: `x` from the left of the screen. */
   comes?: { from: EntryWay; x: number; z: number };
   /** Sparks it leaves. */
@@ -477,9 +491,10 @@ export interface DifficultyDef {
  * Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a
  * boss, and takes a while. `seat` is for one who is `seated`, and `above` for one so large that only its feet come down (`DESCENT`). `bound`
  * hangs in the wall in plain sight until somebody comes near, and is for a fighter that is `bound`. `hidden` stands on the road
- * at `x` and `z` in plain sight too, but nobody can tell what it is: for one that `hides`.
+ * at `x` and `z` in plain sight too, but nobody can tell what it is: for one that `hides`. `rooted` has stood there all along, and only wakes (`OAK` in
+ * `src/data/fighters/harrowroot.ts`).
  */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above' | 'bound' | 'hidden';
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above' | 'bound' | 'hidden' | 'rooted';
 
 export interface Spawn {
   /** Fighter id. */
@@ -641,7 +656,7 @@ export interface GiftChange {
   /** Multiplies these. */
   times?: Partial<Record<'harm' | 'poiseHarm' | 'knockback' | 'hold', number>>;
   /** Puts these in as they are. */
-  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses' | 'wrecks'>>;
+  gives?: Partial<Pick<AttackDef, 'kind' | 'knocksDown' | 'through' | 'passes' | 'clears' | 'breaksGuard' | 'burns' | 'forGood' | 'feeds' | 'blesses' | 'wrecks' | 'roots'>>;
   /** Carries the elf so many pixels further forward, into the blow. */
   carries?: number;
   /** Besides what the attack makes already. Here `at` is from the step at which its blow lands, whichever attack it is. */

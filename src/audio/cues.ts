@@ -61,8 +61,16 @@ const groan = (length: number, level: number, falls = 0.72): Note[] => [
   { voice: 'noise', at: 0, length, level: level * 0.8, attack: length * 0.25, held: length * 0.4, filter: { type: 'bandpass', hz: 240, to: 110, q: 1.8 }, wet: 0.5 },
   ...Array.from({ length: Math.round(length * 9) }, (_, i): Note => ({ voice: 'noise', at: (i / (length * 9)) * length * 0.9, length: 0.09, level: level * (0.22 + 0.2 * ((i * 7) % 3)), filter: { type: 'bandpass', hz: 420 + ((i * 5) % 7) * 90, q: 2.5 }, wet: 0.4 })),
 ];
+/** Harrowroot has no voice. It is an oak in a great wind: wood that bends, a hollow that the wind goes over, and leaves. */
+const oak = (luck: () => number, length: number, level: number): Note[] => [
+  ...bends(luck, length * 0.8, level * 0.8, 0.62),
+  { voice: 'choir', at: 0, length, level: level * 0.55, hz: 98, to: 82, attack: length * 0.25, held: length * 0.35, wet: 0.8 },
+  { voice: 'triangle', at: 0, length, level: level * 0.4, hz: 147, to: 110, attack: length * 0.2, held: length * 0.3, wet: 0.6 },
+  { voice: 'noise', at: 0, length: length * 1.1, level: level * 0.6, attack: length * 0.35, held: length * 0.2, filter: { type: 'bandpass', hz: 2400, to: 4200, q: 0.6 }, wet: 0.4 },
+];
 const defOf = (who: number | null, state: SimState | null) => state?.fighters.find((f) => f.id === who)?.def;
 const isMountain = (who: number, state: SimState | null) => defOf(who, state) === 'skarn';
+const isOak = (who: number, state: SimState | null) => defOf(who, state) === 'harrowroot';
 
 const crash = (luck: () => number, large: number): Note[] => [
   { voice: 'noise', at: 0, length: 0.22 + 0.2 * large, level: 0.8, filter: { type: 'lowpass', hz: 2600, to: 260 }, wet: 0.15 },
@@ -144,6 +152,15 @@ const breathing = (luck: () => number): Note[] => [
   { voice: 'noise', at: 0, length: 0.75, level: 0.34, attack: 0.06, held: 0.3, filter: { type: 'bandpass', hz: 620, to: 1500, q: 0.7 }, wet: 0.25 },
   { voice: 'sawtooth', at: 0, length: 0.6, level: 0.14, attack: 0.05, held: 0.2, hz: 92, to: 64, filter: { type: 'lowpass', hz: 600 }, wet: 0.3 },
 ];
+/** Old wood that bends: a stutter of dry knocks that slow and sink. `low` is its size, 1 for a great oak's. */
+const bends = (luck: () => number, seconds: number, level: number, low = 1): Note[] => {
+  const length = Math.max(4, Math.round(seconds * 17));
+  return Array.from({ length }, (_, i): Note[] => {
+    const t = i / length;
+    const hz = (205 - 85 * t) * low * about(luck, 0.09);
+    return [{ voice: 'triangle', at: seconds * t ** 1.25, length: 0.055, level: level * (0.55 + 0.45 * Math.sin(t * Math.PI)), hz, to: hz * 0.82, wet: 0.3 }, { voice: 'noise', at: seconds * t ** 1.25, length: 0.03, level: level * 0.5, filter: { type: 'bandpass', hz: hz * 5, q: 3 }, wet: 0.3 }];
+  }).flat();
+};
 /** The pitch each weapon rings at. */
 const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880 };
 
@@ -157,6 +174,13 @@ const READIED: Record<string, (seconds: number) => Note[]> = {
     { voice: 'noise', at: seconds * 0.7, length: 0.06, level: 0.24, filter: { type: 'bandpass', hz: 900, q: 2 } },
     ...ring(860, 0.35, 0.07, seconds * 0.72),
   ],
+  // All his leaves, shaken.
+  'harrowroot.pods': (seconds) => [{ voice: 'noise', at: 0, length: seconds * 1.2, level: 0.26, attack: seconds * 0.4, held: seconds * 0.3, filter: { type: 'bandpass', hz: 3000, to: 4600, q: 0.7 }, wet: 0.3 }],
+  // The bough comes down over the edge of the road, and hangs there.
+  'harrowroot.branch-left': (seconds) => bends(() => 0.4, seconds + 0.7, 0.26, 1.1),
+  'harrowroot.branch-right': (seconds) => bends(() => 0.6, seconds + 0.7, 0.26, 1.1),
+  'harrowroot.stamp-left': (seconds) => bends(() => 0.4, seconds * 0.5, 0.26, 0.7),
+  'harrowroot.stamp-right': (seconds) => bends(() => 0.6, seconds * 0.5, 0.26, 0.75),
 };
 const shatter = (luck: () => number): Note[] => [
   { voice: 'noise', at: 0, length: 0.12, level: 0.5, filter: { type: 'highpass', hz: 3200 }, wet: 0.2 },
@@ -221,24 +245,41 @@ export const CUES: Cues<GameEvent> = {
   guarded: (_, { luck }) => clang(luck),
   // Drier than a guard, and nothing gives: this is no use.
   turned: (_, { luck }) => one([...ring(1050 * about(luck), 0.3, 0.26, 0, 0.3), { voice: 'triangle', at: 0, length: 0.07, level: 0.3, hz: 420, to: 300 }], { family: 'clang' }),
-  partBroken: ({ who, part }, { luck, state }) => (isIron(state?.fighters.find((f) => f.id === who)?.def, part) ? one(snap(luck), { family: 'stagger', hush: 0.8 }) : isMountain(who, state) ? one([...crash(luck, 0.8), ...groan(1.5, 0.5, 0.85)], { family: 'stagger', hush: 1.2 }) : one([...slam(0.8, luck).notes, ...roar(72, 0.9, 0.3)], { family: 'stagger', hush: 0.6 })),
-  partCame: ({ who }, { luck, state }) => (isMountain(who, state) ? one([...slam(1, luck).notes, ...crash(luck, 0.6)], { family: 'slam', hush: 0.6 }) : one([breath(180, 520, 0.7, 0.4), { voice: 'sine', at: 0.1, length: 0.7, level: 0.5, hz: 70, to: 38, attack: 0.2 }, { voice: 'triangle', at: 0.1, length: 0.6, level: 0.2, hz: 150, to: 80, attack: 0.2 }], { family: 'roar' })),
+  partBroken: ({ who, part }, { luck, state }) => (isIron(state?.fighters.find((f) => f.id === who)?.def, part) ? one(snap(luck), { family: 'stagger', hush: 0.8 }) : isMountain(who, state) ? one([...crash(luck, 0.8), ...groan(1.5, 0.5, 0.85)], { family: 'stagger', hush: 1.2 }) : isOak(who, state) ? one([...crash(luck, 1), ...oak(luck, 1.5, 0.5)], { family: 'stagger', hush: 1.4 }) : one([...slam(0.8, luck).notes, ...roar(72, 0.9, 0.3)], { family: 'stagger', hush: 0.6 })),
+  // His hollow gapes, and the light in it sings.
+  partCame: ({ who }, { luck, state }) => (isOak(who, state) ? one([...bends(luck, 0.3, 0.4, 0.9), breath(500, 1500, 0.8, 0.24), ...choir(['D4', 'A4', 'E5'], 0.05, 1.3, 0.1, 0.12), ...chime('D5 A5 E6', 0.07, 0.12)], { family: 'roar' }) : isMountain(who, state) ? one([...slam(1, luck).notes, ...crash(luck, 0.6)], { family: 'slam', hush: 0.6 }) : one([breath(180, 520, 0.7, 0.4), { voice: 'sine', at: 0.1, length: 0.7, level: 0.5, hz: 70, to: 38, attack: 0.2 }, { voice: 'triangle', at: 0.1, length: 0.6, level: 0.2, hz: 150, to: 80, attack: 0.2 }], { family: 'roar' })),
   burned: (_, { luck }) => one([{ voice: 'noise', at: 0, length: 0.12, level: 0.2, filter: { type: 'bandpass', hz: 2600 * about(luck, 0.2), to: 900, q: 1.4 } }], { family: 'burn' }),
   // Many small feet, and something that has got you by the coat.
   clung: (_, { luck }) => one([...snaps(luck, 5, 0.16, 0.3, 0.2), { voice: 'triangle', at: 0, length: 0.16, level: 0.3, hz: 300, to: 520 }], { family: 'cling' }),
   nipped: (_, { luck }) => one([...snaps(luck, 2, 0.05, 0.24, 0.1), { voice: 'square', at: 0.01, length: 0.09, level: 0.09, hz: 330, to: 190, filter: { type: 'lowpass', hz: 1400 } }], { family: 'nip' }),
   letGo: ({ shaken }, { luck }) => one([breath(500, 1700, 0.2, 0.26), ...snaps(luck, shaken ? 5 : 2, 0.14, shaken ? 0.34 : 0.18, 0.2, 0.03)], { family: 'cling' }),
   // ---- In the air and on the ground
-  missileThrown: ({ missile }, { luck }) => (missile === 'gob' ? one(blaze(0.3, luck), { family: 'throw' }) : missile === 'shot' ? one([{ voice: 'triangle', at: 0, length: 0.2, level: 0.5, hz: 440 * about(luck), to: 165 }, ...ring(1320, 0.4, 0.1, 0, 0.4), { voice: 'noise', at: 0.01, length: 0.34, level: 0.42, attack: 0.02, filter: { type: 'bandpass', hz: 5200, to: 1400, q: 2.5 } }], { family: 'throw' }) : missile === 'thorn' ? one([{ voice: 'triangle', at: 0, length: 0.14, level: 0.34, hz: 170 * about(luck), to: 420 }, { voice: 'noise', at: 0.02, length: 0.22, level: 0.26, attack: 0.02, filter: { type: 'bandpass', hz: 2600, to: 1200, q: 3 } }], { family: 'throw' }) : one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 330 * about(luck), to: 180 }, { voice: 'noise', at: 0.01, length: 0.24, level: 0.3, attack: 0.02, filter: { type: 'bandpass', hz: 4200, to: 1500, q: 3 } }], { family: 'throw' })),
+  missileThrown: ({ missile }, { luck }) => (missile === 'gob' ? one(blaze(0.3, luck), { family: 'throw' }) : missile === 'shot' ? one([{ voice: 'triangle', at: 0, length: 0.2, level: 0.5, hz: 440 * about(luck), to: 165 }, ...ring(1320, 0.4, 0.1, 0, 0.4), { voice: 'noise', at: 0.01, length: 0.34, level: 0.42, attack: 0.02, filter: { type: 'bandpass', hz: 5200, to: 1400, q: 2.5 } }], { family: 'throw' }) : missile === 'pod' ? one([{ voice: 'triangle', at: 0, length: 0.08, level: 0.4, hz: 520 * about(luck), to: 210 }, { voice: 'noise', at: 0.02, length: 0.5, level: 0.24, attack: 0.1, filter: { type: 'bandpass', hz: 1700, to: 600, q: 1.4 }, wet: 0.2 }], { family: 'throw' }) : missile === 'thorn' ? one([{ voice: 'triangle', at: 0, length: 0.14, level: 0.34, hz: 170 * about(luck), to: 420 }, { voice: 'noise', at: 0.02, length: 0.22, level: 0.26, attack: 0.02, filter: { type: 'bandpass', hz: 2600, to: 1200, q: 3 } }], { family: 'throw' }) : one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 330 * about(luck), to: 180 }, { voice: 'noise', at: 0.01, length: 0.24, level: 0.3, attack: 0.02, filter: { type: 'bandpass', hz: 4200, to: 1500, q: 3 } }], { family: 'throw' })),
   missileEnded({ how }, { luck }) {
     // The hit itself has been heard.
     if (how === 'hit') return null;
     if (how === 'struck') return clang(luck);
+    // A husk that bursts, and small quick feet.
+    if (how === 'opened') return one([...crash(luck, 0.2), ...Array.from({ length: 5 }, (_, i): Note => ({ voice: 'triangle', at: 0.2 + i * 0.07, length: 0.04, level: 0.2, hz: 900 * about(luck, 0.2), to: 700 }))], { family: 'wood' });
     return one([{ voice: 'noise', at: 0, length: 0.07, level: 0.4, filter: { type: 'bandpass', hz: how === 'rock' ? 2400 : 700, q: 2 } }, { voice: 'triangle', at: 0, length: 0.09, level: 0.3, hz: how === 'rock' ? 760 : 240, to: 170 }], { family: 'wood' });
   },
+  // A husk, with something in it.
+  missileLanded: (_, { luck }) => one([{ voice: 'triangle', at: 0, length: 0.16, level: 0.42, hz: 170 * about(luck), to: 74 }, { voice: 'noise', at: 0, length: 0.12, level: 0.3, filter: { type: 'lowpass', hz: 800, to: 200 } }, ...[0.12, 0.2].map((at): Note => ({ voice: 'triangle', at, length: 0.05, level: 0.16, hz: 420 * about(luck, 0.15), to: 300 }))], { family: 'landed' }),
+  // The best sound in his fight: a crack like a bat's, and a note that climbs with every pod.
+  missileSentBack({ whom }, { luck, state }) {
+    const sent = state?.fighters.find((f) => f.id === whom)?.memory.sent ?? 1;
+    const hz = pitch(['D5', 'F#5', 'A5'][Math.max(0, sent - 1) % 3]);
+    return one([
+      { voice: 'triangle', at: 0, length: 0.1, level: 0.7, hz: 620 * about(luck, 0.03), to: 240 }, { voice: 'noise', at: 0, length: 0.05, level: 0.6, filter: { type: 'bandpass', hz: 1900, q: 1.2 } },
+      { voice: 'sine', at: 0, length: 0.2, level: 0.5, hz: 150, to: 60 },
+      ...ring(hz, 0.7, 0.2, 0.015, 0.5), { voice: 'noise', at: 0.04, length: 0.42, level: 0.24, attack: 0.05, filter: { type: 'bandpass', hz: 700, to: 3200, q: 2.4 }, wet: 0.2 },
+    ], { family: 'sent' });
+  },
+  // Roots come up round them, and draw tight.
+  rooted: (_, { luck }) => one([{ voice: 'noise', at: 0, length: 0.3, level: 0.3, attack: 0.03, filter: { type: 'lowpass', hz: 900, to: 260 } }, ...bends(luck, 0.32, 0.24, 1.6)], { family: 'rooted' }),
   // Only what can be got out of the way of is worth a warning: it swells until it is live.
   patchLaid: ({ warns }) => (warns < 20 ? null : one([{ voice: 'horn', at: 0, length: warns / 60, level: 0.1, hz: 196, to: 233, attack: warns / 80, held: 0.05, wet: 0.35 }, breath(500, 1900, warns / 60, 0.16)], { family: 'smoulder' })),
-  patchLit: ({ patch }, { luck }) => (GROUND[patch] ? one(GROUND[patch](luck), { family: 'spell' }) : patch === 'thorns' ? one([...snaps(luck, 8, 0.28, 0.3, 0.45), { voice: 'noise', at: 0, length: 0.3, level: 0.3, filter: { type: 'lowpass', hz: 700, to: 200 } }], { family: 'thorns' }) : patches.get(patch).look === 'tail' ? one([breath(140, 520, 1.1, 0.5), { voice: 'noise', at: 0.1, length: 1.1, level: 0.4, attack: 0.3, held: 0.4, filter: { type: 'lowpass', hz: 700, to: 240 } }, { voice: 'sine', at: 0, length: 0.9, level: 0.4, hz: 66, to: 40, attack: 0.2 }], { family: 'swish' }) : patches.get(patch).kind === 'fire' ? one(blaze(Math.min(1, patches.get(patch).harm / 22), luck), { family: 'blaze' }) : slam(0.7, luck)),
+  patchLit: ({ patch }, { luck }) => (GROUND[patch] ? one(GROUND[patch](luck), { family: 'spell' }) : patch === 'thorns' ? one([...snaps(luck, 8, 0.28, 0.3, 0.45), { voice: 'noise', at: 0, length: 0.3, level: 0.3, filter: { type: 'lowpass', hz: 700, to: 200 } }], { family: 'thorns' }) : ['tail', 'bough'].includes(patches.get(patch).look) ? one([breath(140, 520, 1.1, 0.5), { voice: 'noise', at: 0.1, length: 1.1, level: 0.4, attack: 0.3, held: 0.4, filter: { type: 'lowpass', hz: 700, to: 240 } }, { voice: 'sine', at: 0, length: 0.9, level: 0.4, hz: 66, to: 40, attack: 0.2 }], { family: 'swish' }) : patches.get(patch).kind === 'fire' ? one(blaze(Math.min(1, patches.get(patch).harm / 22), luck), { family: 'blaze' }) : slam(0.7, luck)),
   rammed: ({ broken }, { luck }) => one([...slam(broken ? 1 : 0.8, luck).notes, ...(broken ? crash(luck, 1) : [])], { family: 'slam' }),
   // Snort, hoof, and the horn is over.
   chargeSet: (_, { luck }) => one([...snort(0, 0.42), { voice: 'triangle', at: 0, length: 0.1, level: 0.5, hz: 240 * about(luck), to: 90 }, ...ring(880, 0.3, 0.14, 0, 0.4)], { family: 'set' }),
@@ -278,6 +319,8 @@ export const CUES: Cues<GameEvent> = {
     // The crown comes off, strikes the floor, and rolls.
     if (ends) return one([...clatter(luck, 12, 0.6, 0.4, { at: 0.66, low: 0.7 }), ...[0.56, 0.82, 1, 1.12].flatMap((at, i) => ring(700 + i * 60, 0.7 - i * 0.1, 0.2 - i * 0.035, at, 0.5)), ...PHRASES.crown.notes], { phrase: true, hush: 8, of: who });
     // Nothing is won yet where nothing is said.
+    // He is not felled: he goes to sleep.
+    if (def === 'harrowroot') return one([...oak(luck, 2.4, 0.4), ...PHRASES.oak.notes], { phrase: true, hush: 8, of: who });
     if (boss && epitaph === null) return one([...groan(2.8, 0.55, 0.5), ...ring(210, 1.4, 0.14, 0.5)], { hush: 4, of: who });
     if (boss) return one([...voiceOf(def)(58, 1.6, 0.42), ...PHRASES.tyrant.notes], { phrase: true, hush: 7, of: who });
     // Bones, and then its chains pull it home.
@@ -345,6 +388,8 @@ export const CUES: Cues<GameEvent> = {
         { voice: 'triangle', at: 0.95, length: 0.2, level: 0.4, hz: 130, to: 52, wet: 0.4 },
       ], { family: 'enter' });
     }
+    // Leaves come down, where nothing has moved for a hundred years.
+    if (from === 'rooted') return one([{ voice: 'noise', at: 0.5, length: 1.6, level: 0.2, attack: 0.7, held: 0.3, filter: { type: 'bandpass', hz: 2600, to: 4200, q: 0.7 }, wet: 0.5 }, ...bends(luck, 1.6, 0.3, 0.7).map((n) => ({ ...n, at: n.at + 0.6 })), { voice: 'choir', at: 1.1, length: 1.4, level: 0.12, hz: pitch('D4'), to: pitch('E4'), attack: 0.8, held: 0.2, wet: 0.8 }], { family: 'enter' });
     // A great heart, and the chains stirring.
     if (from === 'seat') return one([
       { voice: 'sine', at: 0, length: 0.3, level: 0.5, hz: 62, to: 40, wet: 0.4 }, { voice: 'sine', at: 0.26, length: 0.34, level: 0.4, hz: 58, to: 36, wet: 0.4 },
@@ -365,14 +410,15 @@ export const CUES: Cues<GameEvent> = {
   wentAside: ({ back }) => one([breath(back ? 900 : 600, back ? 1800 : 240, 0.9, 0.24), ...(back ? [] : choir(['D3', 'Ab3'], 0.4, 2, 0.08, 0.7))], { hush: 1.5 }),
   standReached: () => one([...bell(pitch('A3'), 2.2, 0.22), ...choir(['A3', 'D4', 'E4'], 0.1, 2, 0.1)], { hush: 1.6 }),
   beaconLit: () => one([breath(300, 1500, 1.1, 0.3), { voice: 'noise', at: 0.1, length: 1.6, level: 0.16, attack: 0.3, filter: { type: 'lowpass', hz: 900, to: 300 }, wet: 0.3 }, ...PHRASES.beacon.notes], { phrase: true, hush: 4.5 }),
-  roarStarted: ({ windup }) => one([breath(300, 900, windup / 60, 0.34)], { family: 'roar' }),
+  roarStarted: ({ who, windup }, { luck, state }) => isOak(who, state) ? one([...bends(luck, windup / 60, 0.4, 0.55), breath(240, 900, windup / 60, 0.3)], { family: 'roar', hush: 2.6 }) : one([breath(300, 900, windup / 60, 0.34)], { family: 'roar' }),
   // At a new phase `bossPhase` is the louder of the two, and is all that is heard.
-  roared({ who }, { state }) {
+  roared({ who }, { luck, state }) {
     const f = state?.fighters.find((each) => each.id === who);
     if (f?.def === 'skarn') return f.phase > 1 ? null : one(groan(1.6, 0.55), { hush: 1.4, family: 'roar' });
+    if (f?.def === 'harrowroot') return f.phase > 1 ? null : one(oak(luck, 1.6, 0.5), { hush: 1, family: 'roar' });
     return f && f.phase > 1 ? null : one(voiceOf(f?.def)(66, 1.3, 0.42), { hush: 0.9, family: 'roar' });
   },
-  bossPhase: ({ who }, { state }) => one(isMountain(who, state) ? [...groan(2, 0.6), ...ring(330, 1.2, 0.12, 0.2)] : [...voiceOf(state?.fighters.find((f) => f.id === who)?.def)(62, 1.7, 0.5), { voice: 'sine', at: 0, length: 1, level: 0.6, hz: 90, to: 34 }], { hush: 1.2 }),
+  bossPhase: ({ who }, { luck, state }) => isOak(who, state) ? one([...oak(luck, 1.9, 0.6), ...slam(1, luck).notes, ...crash(luck, 1)], { hush: 1.4 }) : one(isMountain(who, state) ? [...groan(2, 0.6), ...ring(330, 1.2, 0.12, 0.2)] : [...voiceOf(state?.fighters.find((f) => f.id === who)?.def)(62, 1.7, 0.5), { voice: 'sine', at: 0, length: 1, level: 0.6, hz: 90, to: 34 }], { hush: 1.2 }),
   stageCleared: () => PHRASES.free,
   // ---- Falling
   playerFell: () => one([...bell(pitch('D3'), 1.8, 0.32), { voice: 'triangle', at: 0, length: 0.5, level: 0.36, hz: 220, to: 70, wet: 0.3 }], { hush: 1.2 }),
@@ -421,6 +467,8 @@ export const SIGHTS: Cues<Sight> = {
       ? one([{ voice: 'noise', at: 0, length: 0.06, level: 0.12, filter: { type: 'bandpass', hz: 480 * by, q: 1.2 } }, { voice: 'noise', at: 0.015, length: 0.04, level: 0.05, filter: { type: 'highpass', hz: 3000 } }], { family: 'step' })
       : one([{ voice: 'triangle', at: 0, length: 0.04, level: 0.09, hz: 900 * by, to: 700 }], { family: 'bone step' });
   },
+  // Earth that lets go of a root as thick as a man: a crack, a tearing, and clods coming down.
+  ripped: ({ size }, { luck }) => one([...slam(0.5 + 0.5 * size, luck).notes, ...crash(luck, size), { voice: 'noise', at: 0, length: 0.4 + 0.4 * size, level: 0.5, attack: 0.04, filter: { type: 'bandpass', hz: 420, to: 1300, q: 0.8 }, wet: 0.2 }], { family: 'ripped' }),
   hoof: ({ hard }, { luck }) => one([
     { voice: 'triangle', at: 0, length: 0.09, level: hard ? 0.5 : 0.24, hz: (hard ? 150 : 210) * about(luck, 0.12), to: 70 },
     { voice: 'noise', at: 0, length: 0.05, level: hard ? 0.34 : 0.14, filter: { type: 'lowpass', hz: hard ? 900 : 1300, to: 200 } },

@@ -8,9 +8,11 @@ import { hangers, hiders, tethers } from './bound';
 import { chainAcross } from './chain';
 import { drawMissile } from './missiles';
 import { flamesOf } from './patches';
+import { drawOakWords } from './oak';
 import { drawFlameOfSparks, drawPickup } from './pickups';
 import { drawPrompt, drawRaising } from './prompts';
 import { drawRack } from './rack';
+import { rootsHolding } from './roots';
 import { standsOf } from './sides';
 import { drawSign, readerOf } from './signs';
 import { drawThing } from './things';
@@ -35,6 +37,7 @@ export function standingProps(frame: RoadFrame): Standing[] {
     ...hiders(frame),
     ...standsOf(frame),
     ...tethers(frame),
+    ...rootsHolding(frame),
     ...state.missiles.map((m) => ({ z: m.z, draw: () => drawMissile(frame, m) })),
     ...state.patches.flatMap((p) => flamesOf(frame, p)),
     ...state.pickups.map((p) => ({ z: p.z, draw: () => drawPickup(frame, p) })),
@@ -64,6 +67,7 @@ export function drawPrompts(frame: RoadFrame): void {
     drawPrompt(frame, [{ key: label('power', by) }, rack.first ? 'WEAPONS AND CLASS' : 'CHANGE WEAPONS'], x, y - 70);
   }
   if (state.fighters.some(isComing)) drawPrompt(frame, ['HOLD', { key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'TO SKIP'], VIEW.width / 2, VIEW.height - 16);
+  drawOakWords(frame);
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
     // One that has hold of somebody: what shakes it off is said over them, for as long as it is there.

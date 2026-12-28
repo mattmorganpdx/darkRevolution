@@ -36,3 +36,17 @@ export function chain(ctx: Ctx, from: { x: number; y: number }, to: { x: number;
     }
   }
 }
+
+/** Dark on the road where a foot will come down: small and faint at first. In its last moments it stays put, and has an edge of light. */
+export function shadowOf(ctx: Ctx, x: number, y: number, t: number, locked: boolean, time: number, edge = '#a8d8ff'): void {
+  const [rx, ry] = [16 + 42 * t, 6 + 13 * t];
+  for (let dy = -Math.round(ry); dy <= ry; dy++) {
+    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2)));
+    ctx.fillStyle = `rgba(3, 2, 8, ${(0.25 + 0.5 * t).toFixed(2)})`;
+    ctx.fillRect(x - half, y + dy, half * 2, 1);
+    if (!locked || Math.floor(time / 3) % 2) continue;
+    ctx.fillStyle = edge;
+    ctx.fillRect(x - half - 1, y + dy, 2, 1);
+    ctx.fillRect(x + half - 1, y + dy, 2, 1);
+  }
+}

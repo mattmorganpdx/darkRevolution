@@ -72,6 +72,8 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
           spray(e.at, e.dir, { kind: 'straw', count: 7 * more, speed: [0.8, 2.6], up: 45, spread: 60, life: [30, 56], size: [1.5, 3], wide: 5 });
           spray(e.at, e.dir, { kind: 'wood', count: 1.5 * more, speed: [1, 2.6], life: [30, 50], size: [1.2, 2.2] });
         }
+        // Out of his crown, all over the picture.
+        if (e.part === 'crack') for (let i = 0; i < 40; i++) spray({ x: e.at.x + between(luck, -200, 200), y: between(luck, 130, 200), z: between(luck, 0, 64) }, 1, { kind: 'leaf', count: 1, speed: [0.2, 1.6], up: 90, spread: 90, life: [60, 130], size: [1.2, 2.6], wide: 0 });
         if (made === 'iron') spray({ ...e.at, y: e.at.y + 8 }, 1, { kind: 'spark', count: 7 * more, speed: [1, 3.4], up: 90, spread: 60, life: [14, 30], size: [1, 1.8] });
         if (made === 'flesh') spray({ ...e.at, y: e.at.y }, e.dir, { kind: 'dust', count: 2 * more, speed: [0.4, 1.4], life: [12, 22], size: [2, 3.5] });
         break;
@@ -91,8 +93,23 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         if (e.power === 'shot' || e.power === 'volley') rise(e.at, 'cold', 8, 12);
         if (e.power === 'brand' || e.power === 'pyre') rise(e.at, 'ember', e.power === 'brand' ? 18 : 30, 14, 44);
         break;
+      case 'missileLanded':
+        puff(e.at, 10, 1.6, [2, 4]);
+        break;
+      case 'missileSentBack':
+        spray(e.at, e.dir, { kind: 'cold', count: 16, speed: [1.5, 5], up: 40, spread: 40, life: [16, 34], size: [1.2, 2.4] });
+        spray(e.at, e.dir === 1 ? -1 : 1, { kind: 'wood', count: 8, speed: [1, 3], up: 50, spread: 50, life: [22, 40], size: [1.4, 2.8] });
+        spray(e.at, e.dir, { kind: 'spark', count: 14, speed: [2, 5], up: 40, spread: 50, life: [10, 22], size: [1, 2] });
+        break;
+      case 'rooted':
+        for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: 8, speed: [1, 2.8], up: 70, spread: 20, life: [20, 40], size: [1, 2.2], wide: 8 });
+        break;
       case 'missileEnded':
-        if (e.how !== 'hit') spray(e.at, luck.chance(0.5) ? 1 : -1, { kind: e.missile === 'gob' ? 'ember' : 'wood', count: 5, speed: [0.8, 2.2], up: 70, spread: 60, life: [16, 30] });
+        if (e.how === 'opened') for (const side of [-1, 1]) {
+          spray(e.at, side, { kind: 'wood', count: 9, speed: [1, 3.2], up: 60, spread: 40, life: [26, 50], size: [1.6, 3] });
+          spray(e.at, side, { kind: 'cold', count: 8, speed: [0.6, 2.2], up: 60, spread: 50, life: [20, 40] });
+        }
+        else if (e.how !== 'hit') spray(e.at, luck.chance(0.5) ? 1 : -1, { kind: e.missile === 'gob' ? 'ember' : 'wood', count: 5, speed: [0.8, 2.2], up: 70, spread: 60, life: [16, 30] });
         break;
       case 'patchLit':
         if (patches.get(e.patch).kind === 'fire') rise(e.at, 'ember', 8, 12, 20);
@@ -125,6 +142,11 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         puff(e.at, 12, 2, [2.5, 5]);
         break;
       case 'partCame':
+        if (e.part === 'hollow') {
+          for (const side of [-1, 1]) spray({ ...e.at, y: 30 }, side, { kind: 'wood', count: 10, speed: [1, 3.4], up: 40, spread: 50, life: [24, 46], size: [1.4, 3], wide: 16 });
+          rise(e.at, 'cold', 22, 26, 60);
+          break;
+        }
         puff({ ...e.at, y: 0 }, 34, 4, [3, 6.5]);
         for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: 18, speed: [1.5, 4.5], up: 55, spread: 30, life: [26, 56], size: [1.4, 3.6], wide: 40 });
         break;
@@ -218,6 +240,10 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         for (const side of [-1, 1]) spray(s.at, side, { kind: 'dirt', count: 16 * size, speed: [1, 2 + 3 * size], up: 62, spread: 26, life: [24, 48], size: [1, 1 + 2 * size], wide: 8 });
         break;
       }
+      case 'ripped':
+        puff(s.at, 18 + 20 * s.size, 3, [3, 6]);
+        for (const side of [-1, 1]) spray(s.at, side, { kind: 'dirt', count: 24 * s.size + 6, speed: [1.5, 3 + 3 * s.size], up: 66, spread: 24, life: [30, 66], size: [1.4, 4.4], wide: 24 });
+        break;
       case 'footfall':
         if (s.heavy) puff(s.at, 6, 1.2, [2, 3.5]);
         else spray({ ...s.at, y: 0 }, luck.chance(0.5) ? 1 : -1, { kind: 'dust', count: 1, speed: [0.1, 0.5], up: 15, life: [10, 18], size: [1, 1.8] });

@@ -41,6 +41,9 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     letGo: { type: 'letGo', who: bone, whom: elf, shaken: true, at, dir: 1 },
     missileThrown: { type: 'missileThrown', id: 90, missile: 'arrow', who: bone, at },
     missileEnded: { type: 'missileEnded', id: 90, missile: 'arrow', how: 'rock', at },
+    missileLanded: { type: 'missileLanded', id: 90, missile: 'pod', at },
+    missileSentBack: { type: 'missileSentBack', id: 90, missile: 'pod', who: elf, whom: ids.boss, at, dir: 1 },
+    rooted: { type: 'rooted', who: bone, steps: 80, at },
     patchLaid: { type: 'patchLaid', id: 91, patch: 'skyfire', warns: 66, at },
     patchLit: { type: 'patchLit', id: 91, patch: 'skyfire', at },
     rammed: { type: 'rammed', who: ids.boss, thing: 92, def: 'stone', broken: false, at, dir: 1 },
@@ -219,6 +222,17 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   addSpell('missileThrown, shot', { ...all.missileThrown, missile: 'shot' });
   for (const patch of ['bulwark', 'volley', 'pyre', 'cinders']) addSpell(`patchLit, ${patch}`, { ...all.patchLit, patch });
 
+  const stands = makeWorld().put('harrowroot');
+  const under: Hearing = { luck: seeded(9), state: { ...state, fighters: [...state.fighters, { ...stands, id: 901 }] } };
+  for (const [name, event] of Object.entries({
+    wakes: { ...all.enemyEntered, who: 901, def: 'harrowroot', from: 'rooted' }, shouts: { ...all.roared, who: 901 }, 'is torn at': { ...all.roarStarted, who: 901, windup: 176 }, 'gets up': { ...all.bossPhase, who: 901 },
+    sags: { ...all.partBroken, who: 901, part: 'crack' }, opens: { ...all.partCame, who: 901, part: 'hollow' }, sleeps: { ...all.died, who: 901, def: 'harrowroot' },
+    'shakes his crown': { ...all.attackStarted, who: 901, def: 'harrowroot', attack: 'harrowroot.pods', windup: 40 }, 'lets down a bough': { ...all.attackStarted, who: 901, def: 'harrowroot', attack: 'harrowroot.branch-left', windup: 24 },
+    'throws a pod': { ...all.missileThrown, missile: 'pod' }, 'gets a pod back': { ...all.missileSentBack, whom: 901 },
+  } satisfies Record<string, GameEvent>)) list.push({ name: `harrowroot ${name}`, sound: soundOf(event as GameEvent, under) });
+  add('missileEnded, a pod opens', { ...all.missileEnded, missile: 'pod', how: 'opened' });
+  for (const patch of ['harrowroot.root', 'harrowroot.bough']) add(`patchLit, ${patch}`, { ...all.patchLit, patch });
+  for (const size of [0.6, 1]) list.push({ name: `ripped ${size}`, sound: (SIGHTS.ripped as (s: Sight, h: Hearing) => Sound | null)({ ...seen, type: 'ripped', size }, under) });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

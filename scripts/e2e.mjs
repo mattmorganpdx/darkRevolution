@@ -304,6 +304,35 @@ const runs = {
     await finish(after);
   },
 
+  /** Harrowroot, on Squire, by one and by two: pods are hit back, he sags, he walks, and he sleeps. */
+  async oak(open) {
+    for (const many of [1, 2]) {
+      const game = await open(`seed=3&start&stage=old-oak&difficulty=squire&players=${many}`, undefined, { fast: true });
+      const seen = { enter: false, sent: 0, sags: 0, lifts: 0, phase: 1, dead: false };
+      const last = await drive(game, {
+        many, seed: 3,
+        async each(state) {
+          const f = state.fighters.find((e) => e.def === 'harrowroot');
+          if (!f) return;
+          seen.enter ||= f.action.kind === 'enter';
+          for (const what of ['sent', 'sags', 'lifts']) seen[what] = Math.max(seen[what], f.memory[what] ?? 0);
+          seen.phase = Math.max(seen.phase, f.phase);
+          seen.dead ||= f.action.kind === 'dead';
+        },
+      });
+      assert.ok(seen.enter && seen.sent >= 3 && seen.sags > 0 && seen.lifts > 0 && seen.phase === 2 && seen.dead, JSON.stringify(seen));
+      assert.equal(last.phase, 'results');
+      pass(`${many} playing: ${seen.sent} pods go back, Harrowroot sags ${seen.sags} times, walks, and sleeps, after ${Math.round(last.state.step / 60)} s`);
+      await finish(game);
+    }
+    // The arena is no part of the road, so what he leaves is given here.
+    const after = await open('scene=gift-root-sword&live', undefined, { fast: true });
+    await take(after, ['KeyF']);
+    assert.deepEqual((await after.look()).journey.players[0].gifts, { sword: ['root'] });
+    pass('Root is given to a weapon');
+    await finish(after);
+  },
+
   /** Skarn, from the Beacon before him: worked by the feet, his gift given beside him, and the walk into his mouth with it in hand. */
   async skarn(open) {
     for (const [difficulty, many] of [['squire', 1], ['squire', 2]]) {

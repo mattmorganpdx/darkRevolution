@@ -12,7 +12,7 @@ import type { AttackDef } from '../data/types';
 import type { Fighter, SimState } from '../sim/types';
 import { isWall, keepOut, mindful, reachesIn, staysOut, wayOut } from './dangers';
 import { bait, type Baiting } from './baiting';
-import { aimAt, canHurt, cutChain, errand, foesOf } from './errands';
+import { aimAt, canHurt, cutChain, errand, foesOf, podBy } from './errands';
 import { casts } from './spells';
 import type { Bot } from './types';
 
@@ -149,6 +149,14 @@ export const fighting = ({ rolls, big, dashes, lesser, misses = 0, baits = KNOWS
   if (big && ends && hasCut(me) && action.kind === 'attack' && action.struck.length && me.stamina > staminaFor(ends) + ROLL.stamina && hasTime(soonest, attacks.get(ends).returns!)) {
     const near = hurtable.filter((f) => ['down', 'rise'].includes(f.action.kind) === false).map((f) => aimAt(me, f)).filter((at) => Math.abs(at.x - me.x) < CROWD.x && Math.abs(at.z - me.z) < CROWD.z).length;
     if (big === 'staggers' ? open > 0 : ends === moves.late || near > 1) return press('heavy');
+  }
+  // What flies back when it is hit is worth more than anybody, but for a boss who lies open.
+  const pod = podBy(state, me);
+  if (pod && !slips(0, pod.id, misses) && !(foe.parts.length && canHurt(foe) && Math.abs(pod.x - me.x) > 60)) {
+    const [px, pz] = [pod.x - me.x, pod.z - me.z];
+    const way: Axis = px < 0 ? -1 : 1;
+    if (Math.abs(px) > cut.spans[0].box.x1 || Math.abs(pz) > 10) return staysOut(state, me, keepOut(seen, me, { ...out, moveX: Math.abs(px) > 20 ? way : 0, moveZ: (Math.abs(pz) > 6 ? Math.sign(pz) : 0) as Axis }));
+    return hasTime(soonest, cut.cancelFrom) ? { ...press('light'), moveX: me.facing === way ? 0 : way } : out;
   }
   // Nothing to be done but to stay out of its way.
   if (!hurtable.length) return out;

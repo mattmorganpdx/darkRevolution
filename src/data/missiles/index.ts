@@ -1,4 +1,5 @@
 import { registry } from '../../core/registry';
+import { OAK } from '../fighters/harrowroot';
 import type { MissileDef } from '../types';
 
 export const missiles = registry<MissileDef>('missile', [
@@ -36,5 +37,18 @@ export const missiles = registry<MissileDef>('missile', [
     size: { width: 26, height: 6, depth: 7 },
     speed: 6.4, rises: 0.6, falls: 0.07, lasts: 200, clearable: true,
     harm: 24, kind: 'pierce', poiseHarm: 20, knockback: 30, knocksDown: true, hold: 5,
+  },
+  // Harrowroot's. It comes down slowly, lies there, and opens. Hit it, and it is his again.
+  {
+    id: 'pod', look: 'pod',
+    size: { width: 20, height: 20, depth: 14 },
+    speed: 4, rises: 1.6, falls: 0.055, lasts: 400, through: true, follows: 1.2, returns: 'pod-back', lies: 130, hatches: OAK.hatch,
+    harm: 4, mild: 0.25, kind: 'crush', poiseHarm: 0, knockback: 0, knocksDown: false, hold: 3,
+  },
+  {
+    id: 'pod-back', look: 'pod-back',
+    size: { width: 22, height: 22, depth: 20 },
+    speed: 12, falls: 0.16, lasts: 90, through: true,
+    harm: OAK.each, kind: 'crush', poiseHarm: 20, knockback: 30, knocksDown: true, hold: 9,
   },
 ]);
