@@ -6,6 +6,7 @@ import { ROAD, VIEW } from '../../data/tuning';
 import { livesNow, sizeNow } from '../../sim';
 import type { Patch } from '../../sim/types';
 import { ring } from '../fx/shapes';
+import { draggedBough, limb } from '../giants/harrowroot/limbs';
 import { sweepingTail } from '../giants/skarn/tail';
 import { drawFlame, glow } from '../light';
 import { drawLine, fillPolygon } from '../pixels';
@@ -376,7 +377,73 @@ const thorns: PatchLook = {
   },
 };
 
-const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth };
+const CRACKS = Array.from({ length: 7 }, (_, i) => ({ turn: i * 0.9 + (i % 2) * 0.35, long: 0.75 + ((i * 7) % 5) / 14 }));
+/** The road cracks from the middle out, with light in the cracks. Then a root as thick as a man breaks out of it. */
+const root: PatchLook = {
+  ground({ frame: { ctx, options, time }, size, live, t, x, y }) {
+    const r = radiusOf(size);
+    const grown = live ? 1 : Math.min(1, t * 1.25);
+    const lit = options.lessFlashing || t < 0.6 || Math.floor(time / 4) % 2 === 0;
+    if (!live) {
+      glow(ctx, x, y, r * 1.3, '#86e04a', 0.12 + 0.4 * t, 0.8);
+      ring(ctx, x, y, r, r, lit ? '#c4ff7a' : '#5a9a34', 2);
+    }
+    for (const { turn, long } of CRACKS) {
+      const at = (s: number, bend: number): [number, number] => [x + Math.cos(turn + bend) * r * s * long, y + Math.sin(turn + bend) * r * s * long * 0.8];
+      const [a, b, c] = [at(0.06, 0), at(0.5 * grown, 0.22), at(grown, -0.1)];
+      drawLine(ctx, a, b, '#060705', 4);
+      drawLine(ctx, b, c, '#060705', 3);
+      if (!live) drawLine(ctx, a, b, lit ? '#c4ff7a' : '#5a9a34');
+      if (!live && t > 0.4) drawLine(ctx, b, c, '#5a9a34');
+    }
+    if (live) for (const { turn } of CRACKS) {
+      ctx.fillStyle = '#4a3c32';
+      ctx.fillRect(Math.round(x + Math.cos(turn) * r * 0.8) - 3, Math.round(y + Math.sin(turn) * r * 0.6) - 2, 7, 4);
+    }
+  },
+  flames({ frame: { ctx }, p, live, t, x, y }) {
+    if (!live) return [];
+    // Up at once, and slowly down again.
+    const high = 70 * Math.min(1, t * 9 + 0.45, (1 - t) * 2.6);
+    return [{ z: p.z, draw() {
+      limb(ctx, [x - 11, y + 2], [x - 16, y - high * 0.6], [x + 5, y - high], [10, 4]);
+      limb(ctx, [x + 12, y + 3], [x + 18, y - high * 0.3], [x + 9, y - high * 0.58], [7, 4]);
+    } }];
+  },
+};
+
+/** The half of the road that the bough will be dragged along lies in its shadow first, and leaves blow over it the way it will go. */
+const bough: PatchLook = {
+  ground({ frame: { ctx, camera, time }, p, size, live, t, x, y }) {
+    if (size.is !== 'strip') return;
+    const [top, high] = [Math.round(NEAR_Y - ROAD.depth + camera.shakeY), ROAD.depth];
+    if (live) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      return ctx.fillRect(Math.round(x - size.width / 2) - 6, Math.round(y - size.depth / 2), size.width + 12, size.depth);
+    }
+    const { moves = 0, lives } = patches.get(p.patch);
+    const to = x + p.dir * moves * lives;
+    const [left, right] = [Math.max(0, Math.min(x, to) - size.width / 2), Math.min(VIEW.width, Math.max(x, to) + size.width / 2)];
+    ctx.fillStyle = `rgba(6, 14, 6, ${(0.2 + 0.35 * t).toFixed(2)})`;
+    ctx.fillRect(left, top, right - left, high);
+    // Its edge, where one is safe.
+    const edge = Math.round(to + (p.dir * size.width) / 2);
+    ctx.fillStyle = '#c4ff7a';
+    for (let row = (time >> 1) % 8; row < high; row += 8) ctx.fillRect(edge, top + row, 2, 4);
+    ctx.globalAlpha = 0.35 + 0.5 * t;
+    for (let i = 0; i < 15; i++) {
+      const along = (((i * 37 + time * (1.4 + 2 * t) * p.dir) % (right - left)) + (right - left)) % (right - left);
+      const tip = Math.round(left + along);
+      const row = top + 5 + ((i * 23) % (high - 8));
+      ctx.fillStyle = i % 3 ? '#7ab04a' : '#c4ff7a';
+      for (let k = 0; k < 4; k++) for (const side of [-1, 1]) ctx.fillRect(tip - p.dir * k * 2, row + side * k, 3, 1);
+    }
+    ctx.globalAlpha = 1;
+  },
+  flames: ({ frame, p, live }) => draggedBough(frame, p, live),
+};
+
+const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth, root, bough };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

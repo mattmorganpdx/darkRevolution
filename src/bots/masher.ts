@@ -2,7 +2,7 @@ import { NO_INPUT, type Axis } from '../core/types';
 import { fighters } from '../data/fighters';
 import { elfOf } from '../sim';
 import { bait } from './baiting';
-import { aimAt, canHurt, errand, foesOf } from './errands';
+import { aimAt, canHurt, errand, foesOf, podBy } from './errands';
 import type { BotEntry } from './types';
 
 /** Seldom thinks of the stones, and sees the line too late as often as not. */
@@ -17,7 +17,9 @@ export const masher: BotEntry = {
     const led = bait(state, player, BAITS, seed);
     if (led) return led;
     const all = foesOf(state);
-    const foes = (all.some(canHurt) ? all.filter(canHurt) : all).map((f) => aimAt(me, f));
+    // Whatever is near is hit, whether it is somebody or something he has thrown.
+    const pod = podBy(state, me);
+    const foes = [...(all.some(canHurt) ? all.filter(canHurt) : pod ? [] : all).map((f) => aimAt(me, f)), ...(pod ? [pod] : [])];
     // A swing roots the elf to the spot, so with nobody to hit it only walks.
     if (!foes.length) return errand(state, player);
     const nearest = foes.reduce((a, b) => (Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a));

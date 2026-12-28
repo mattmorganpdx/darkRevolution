@@ -20,6 +20,8 @@ export type Sight =
   /** A blow has struck the road, whoever it hit. */
   | (Seen & { type: 'slam'; size: number; dir: Side })
   | (Seen & { type: 'footfall'; heavy: boolean })
+  /** Something of a boss has come out of the ground (`FighterDef.roar.rips`), the last of them the largest. */
+  | (Seen & { type: 'ripped'; size: number })
   /** A horse's, one of the four. */
   | (Seen & { type: 'hoof'; hard: boolean })
   /** Came down: knocked off its feet, off a wall, or felled. */
@@ -67,6 +69,7 @@ interface Last {
   /** The step of its attack it was at. */
   at: number;
   y: number;
+  x: number;
   /** Strides, for a horse. */
   gait: number;
 }
@@ -99,7 +102,7 @@ export function createWatch(): Watch {
       for (const f of state.fighters) {
         const { action } = f;
         const attack = attackOf(f);
-        const is: Last = { action, kind: action.kind, attack: attack?.def.id ?? null, step: action.step, at: attack?.at ?? 0, y: f.y, gait: f.memory.gait ?? 0 };
+        const is: Last = { action, kind: action.kind, attack: attack?.def.id ?? null, step: action.step, at: attack?.at ?? 0, y: f.y, x: f.x, gait: f.memory.gait ?? 0 };
         now.set(f.id, is);
         const was = last.get(f.id);
         // Seen for the first time, it did whatever it is doing before.
@@ -157,10 +160,14 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
   }
   if (action.kind === 'move' || (action.kind === 'enter' && (action.from === 'left' || action.from === 'right'))) {
     // As `stride` in `render/rig/motion.ts`: a step is about half the height of whoever takes it.
+    const { strides } = def;
+    // One who goes by strides of his own puts a foot down each time he has gone so far.
+    const passed = strides && Math.floor(f.x / strides) !== Math.floor(was.x / strides);
     const speed = Math.max(0.5, Math.hypot(f.vx, f.vz * 1.4));
     const steps = (step: number) => Math.floor((step * speed * 2) / def.size.height);
-    if (steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
+    if (strides ? passed : steps(is.step) > steps(Math.max(0, before))) sights.push({ ...one, type: 'footfall', heavy });
   }
+  if (action.kind === 'roar') for (const [i, at] of (def.roar?.rips ?? []).entries()) if (before < at && is.step >= at) sights.push({ ...one, type: 'ripped', size: i === def.roar!.rips!.length - 1 ? 1 : 0.6, at: { x: f.x + (i === def.roar!.rips!.length - 1 ? 0 : (i % 2 ? 1 : -1) * (i < 2 ? 130 : 70)), y: 0, z: 58 } });
   if (def.mount) {
     // As `foot` in `render/rig/horse.ts`: at a trot two feet come down together, at a gallop one after another.
     const hard = action.kind === 'attack';

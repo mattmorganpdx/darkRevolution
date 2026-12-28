@@ -25,6 +25,8 @@ export const PHRASES = {
   tyrant: phrase(7, drum(0.9, 0.55), drum(1.32, 0.35), horns('D3:1.5 F#3:0.5 E3:1 A3:3 B3:1 A3:0.5 F#3:0.5 D4:4', 0.24, 1.3), horns('D2:3 A2:3 G2:2 D2:4', 0.2, 1.3), voices('D3 F#3 A3 D4 F#4', 4.6, 2.8, 0.09), drum(4.66, 0.55), toll('D4', 4.66, 0.16)),
   /** THE CROWN IS BROKEN. The King's own tune, which falls a step short every time; and then the step. */
   crown: phrase(8, drum(0, 0.6), horns('Bb2:2 A2:1 F2:1 Eb2:3', 0.22, 0.5), drum(1.6, 0.4), horns('D3:1 A3:1 D4:1 F#4:3 E4:1 F#4:1 A4:4', 0.21, 3.1), horns('D2:3 G2:3 A2:2 D2:4', 0.2, 3.1), voices('D3 A3 D4 F#4 A4', 5.8, 3.2, 0.09), drum(5.84, 0.55), toll('D3', 5.84, 0.2), toll('A3', 7, 0.1)),
+  /** THE OAK SLEEPS. Nobody has been beaten: a tune that comes down, slower and slower, to where it is at home. */
+  oak: phrase(8, horns('A3:1 F#3:1 E3:1 D3:3 B2:1 D3:1.5 A2:4', 0.2, 1.3), horns('D2:6 G2:2 D2:4', 0.16, 1.3), voices('D3 A3 D4 F#4', 4.2, 3.4, 0.08), toll('D4', 6, 0.12)),
   /** The last Beacon. As BEACON LIT, and it goes on up. */
   dawn: phrase(7, horns('D3:1 A3:1 E4:2 F#4:2 A4:5', 0.2, 0.25), horns('D2:4 G2:2 D2:5', 0.17, 0.25), toll('D4', 0.25, 0.22), toll('A4', 1.09, 0.16), voices('D3 A3 E4 F#4 A4', 1.6, 4.4, 0.085), toll('D5', 2.8, 0.1)),
   /** THE ROAD IS FREE. */

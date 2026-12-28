@@ -8,6 +8,7 @@ import { weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
 import { drawFlame } from '../../render/light';
+import { drawRoot } from '../../render/props/roots';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import type { Action } from '../../sim/types';
@@ -187,10 +188,14 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   ctx.fillRect(x + 6, y + height - 5, Math.round((wide - 12) * clamp01(me.held / HOLDS)), 3);
 }
 
-/** The fire a heavy sends along the ground, if one of the weapon's gifts makes it. */
+/** What a great blow leaves on the ground, if one of the weapon's gifts makes it: fire that runs, or roots. */
 function drawThrown(ctx: Ctx, x: number, y: number, held: readonly string[], action: Action, time: number): void {
   if (action.kind !== 'attack') return;
-  for (const made of gifted(attacks.get(action.attack), held).makes ?? []) {
+  const def = gifted(attacks.get(action.attack), held);
+  // Roots, where the blow lands.
+  const since = action.step - def.windup;
+  if (def.roots && since >= 0) for (const [dx, to, high] of [[92, 58, 46], [40, 74, 34], [66, 98, 26]]) drawRoot(ctx, x + dx, y - 2, x + to, high, Math.min(1, (since + 1) / 6, (def.steps - action.step) / 8));
+  for (const made of def.makes ?? []) {
     if (!('patch' in made) || action.step < made.at) continue;
     const { moves = 0, lives, kind } = patches.get(made.patch);
     const since = action.step - made.at;

@@ -107,6 +107,7 @@ export const overlays: Scene[] = [
   over('ending-2', 'ending', 2, { waits: 120, presses: [{ confirm: true }], settles: 150 }),
   over('ending-3', 'ending', 1, { waits: 120, presses: [{ confirm: true }], settles: 420 }),
   over('gift-charge', 'gift', 1, { travels: { ...owed(1), players: [{ name: 'BRAMBLE', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: ['charge'] }] }, waits: 100 }),
+  ...(['sword', 'twinhead', 'spear'] as const).map((weapon, i) => over(`gift-root-${weapon}`, 'gift', 1, { travels: owed(1, 'root', Object.fromEntries(['sword', 'twinhead'].slice(0, i).map((each) => [each, ['root']]))), waits: [84, 118, 114][i] })),
   over('results', 'results', 1),
   over('results-two', 'results', 2, { records: ['time', 'combo'] }),
 ];

@@ -4,13 +4,24 @@ import { FALLS, VIEW } from '../data/tuning';
 import { fighters } from '../data/fighters';
 import { coldBeaconBy, elfOf, hurtBoxes, isAlive, partBox, type WorldBox } from '../sim';
 import { rocksOf } from '../sim/rocks';
-import type { Fighter, SimState } from '../sim/types';
+import type { Fighter, Missile, SimState } from '../sim/types';
+import { missiles } from '../data/missiles';
+
+/** Higher than this nothing an elf swings can reach. */
+const REACH = 56;
+
+/** The nearest thing that flies back when it is hit, if it is low enough to be hit, or will be in a moment. */
+export function podBy(state: SimState, me: Fighter): Missile | undefined {
+  const far = (m: Missile) => Math.abs(m.x - me.x) + 2 * Math.abs(m.z - me.z);
+  return state.missiles.filter((m) => m.team !== me.team && missiles.get(m.missile).returns && (m.left !== undefined || (m.vy < 0 && m.y < 110))).sort((a, b) => far(a) - far(b))[0];
+}
 
 /** Where a blow would do anything to it now, or will in a moment: a giant's head that is on its way down. */
 const softPlaces = (f: Fighter): WorldBox[] =>
   f.action.kind === 'stoop' && f.action.step < f.action.length / 2
     ? f.parts.filter((p) => p.health === null).map((p) => partBox(f, p))
-    : hurtBoxes(f).filter(({ part }) => {
+    : hurtBoxes(f).filter(({ part, box }) => {
+      if (box.y0 > REACH) return false;
       const own = f.parts.find((p) => p.id === part);
       return !own?.warded && (!f.warded || own?.health != null);
     }).map(({ box }) => box);

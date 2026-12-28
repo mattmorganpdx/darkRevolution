@@ -1,17 +1,19 @@
-import { SKARN } from '../../data/fighters/skarn';
+import { fighters } from '../../data/fighters';
 import { idle } from '../fighter';
 import { bringPart, takePart } from '../parts';
 import type { ActionRule } from './types';
 
-const { comes, goes } = SKARN.stoop;
-/** A foot has given way. The head comes down, and while it lies there it can be hurt. `../systems/skarn.ts` begins it, and says where. */
+/** A giant has been brought down. The part that is there for it comes, and while it lies there it can be hurt. A system of the giant's own begins it, and says where (`../systems/skarn.ts`, `harrowroot.ts`). */
 export const stoop: ActionRule<'stoop'> = {
   kind: 'stoop',
   open: () => true,
   free: () => false,
   step(world, f, { step, length }) {
-    if (step === comes) bringPart(world, f, 'head');
-    if (step === length - goes) takePart(f, 'head');
+    // One who was walking stands still.
+    f.vx = 0;
+    const { part, comes, goes } = fighters.get(f.def).stoops!;
+    if (step === comes) bringPart(world, f, part);
+    if (step === length - goes) takePart(f, part);
     if (step >= length) idle(f);
   },
 };

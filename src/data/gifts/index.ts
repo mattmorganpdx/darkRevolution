@@ -4,13 +4,14 @@ import type { GiftChange, GiftDef } from '../types';
 import { weaponFor } from '../weapons';
 import { crown } from './crown';
 import { charge } from './charge';
+import { root } from './root';
 import { skyfire } from './skyfire';
 import { toll } from './toll';
 
 /** Gifts by weapon id: what a player's weapons hold, oldest first. */
 export type Gifts = Record<string, string[]>;
 
-export const gifts = registry<GiftDef>('gift', [toll, charge, skyfire, crown]);
+export const gifts = registry<GiftDef>('gift', [toll, charge, skyfire, crown, root]);
 
 /** The gift a boss leaves, if he has one yet. */
 export const giftFrom = (boss: string | undefined): GiftDef | undefined => gifts.all.find((g) => g.from === boss);

@@ -5,7 +5,7 @@ import type { Ctx, Layer } from '../types';
 import { project } from '../view';
 import type { Pulse } from './pulse';
 
-export type BitKind = 'spark' | 'bone' | 'wood' | 'straw' | 'dirt' | 'dust' | 'ember' | 'mote' | 'cold';
+export type BitKind = 'spark' | 'bone' | 'wood' | 'straw' | 'dirt' | 'dust' | 'ember' | 'mote' | 'cold' | 'leaf';
 
 export interface Bit {
   kind: BitKind;
@@ -45,6 +45,7 @@ const WAYS: Record<BitKind, Way> = {
   ember: { falls: -0.012, keeps: 0.965, bounces: 0 },
   mote: { falls: -0.012, keeps: 0.95, bounces: 0 },
   cold: { falls: -0.01, keeps: 0.95, bounces: 0 },
+  leaf: { falls: 0.035, keeps: 0.95, bounces: 0 },
 };
 /** Old ones go first. */
 const MOST = 420;
@@ -57,6 +58,7 @@ const SHARDS: Partial<Record<BitKind, readonly [dark: string, light: string]>> =
   wood: ['#4a3020', '#b98757'],
   straw: ['#8a6a30', '#e8c774'],
   dirt: ['#2c2429', '#6e5e60'],
+  leaf: ['#1c3a1a', '#7fae48'],
 };
 
 export interface Bits extends Layer {

@@ -85,7 +85,7 @@ export type Action =
   | ({ kind: 'trot'; line: Way['line']; pace: number } & Timed)
   /** A horse shaking off the Marrow. */
   | ({ kind: 'shakes' } & Lasting)
-  /** A giant whose foot has given way: its head comes down, lies there and goes up again. See `src/sim/systems/skarn.ts`. */
+  /** A giant that has been brought down (`FighterDef.stoops`): Skarn's head comes down, or Harrowroot sags. See the file in `src/sim/systems` with its name. */
   | ({ kind: 'stoop' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
   /** Holding on to somebody, by fighter id: `systems/clinging.ts`. `attack` is the one it jumped with. */
@@ -154,6 +154,8 @@ export interface Fighter extends Point {
   /** Empty for all but a boss made of parts. */
   parts: PartState[];
   burn: (BurnDef & { by: number | null }) | null;
+  /** Steps it is still held to the ground (`StrikeDef.roots`). Left out, it is not. */
+  rooted?: number;
   /** A press waiting until the fighter is free. */
   waiting: { button: Button; steps: number } | null;
   /** Mind id, or null for a player's and for one that only stands. */
@@ -304,6 +306,10 @@ export interface Missile extends Point {
   step: number;
   /** Fighters it has hit already, or who have rolled through it. */
   passed: number[];
+  /** Whom it was thrown at, if it `follows`. */
+  after?: number;
+  /** It lies on the road, and has so many steps left until it opens (`MissileDef.lies`). */
+  left?: number;
 }
 
 /** A patch of ground that harms. How large it is now is in `patches.ts`. */
@@ -440,7 +446,13 @@ export type SimEvent =
   // In the air and on the ground
   | { type: 'missileThrown'; id: number; missile: string; who: number | null; at: Point }
   /** `struck` is out of the air, by an attack. */
-  | { type: 'missileEnded'; id: number; missile: string; how: 'hit' | 'rock' | 'ground' | 'struck'; at: Point }
+  | { type: 'missileEnded'; id: number; missile: string; how: 'hit' | 'rock' | 'ground' | 'struck' | /** It has lain there long enough. */ 'opened'; at: Point }
+  /** One that `lies` has come down. */
+  | { type: 'missileLanded'; id: number; missile: string; at: Point }
+  /** A blow of `who` has sent it back at `whom`, who threw it. */
+  | { type: 'missileSentBack'; id: number; missile: string; who: number; whom: number | null; at: Point; dir: Side }
+  /** Held to the ground, for so many steps. */
+  | { type: 'rooted'; who: number; steps: number; at: Point }
   | { type: 'patchLaid'; id: number; patch: string; warns: number; at: Point }
   /** It has begun to harm. */
   | { type: 'patchLit'; id: number; patch: string; at: Point }

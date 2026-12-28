@@ -7,7 +7,7 @@ import type { Fighter, SimState } from '../sim/types';
 import { burnsUnder, reachesIn, wayOut } from './dangers';
 import { bait } from './baiting';
 import { chanceOf } from './chance';
-import { aimAt, canHurt, errand, foesOf } from './errands';
+import { aimAt, canHurt, errand, foesOf, podBy } from './errands';
 import { blowIn } from './fighting';
 import type { BotEntry } from './types';
 
@@ -25,6 +25,8 @@ const CHILD = {
   flees: 0.7, slow: { from: 10, to: 50 },
   /** Looks at the meter, and at the flasks, every so often, and then sometimes does something about it. */
   looks: 120, power: 0.5, flask: 0.3,
+  /** The share of pods that a child sees and goes to hit. */
+  pods: 0.7,
   /** Things to break that are this near are broken first. */
   breaks: 110,
   /** Knows that the stones are the thing, but not always which way round, and is often slow to get off the line. */
@@ -75,7 +77,10 @@ export const child: BotEntry = {
 
     const kind = luck(7);
     if (kind < CHILD.stands) return { ...NO_INPUT };
-    const near = (foes.some(canHurt) ? foes.filter(canHurt) : foes).map((f) => aimAt(me, f)).reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
+    // Something that lies there and wobbles is there to be hit, most of the time.
+    const lies = podBy(state, me);
+    const pod = lies && luck(10, lies.id) < CHILD.pods ? lies : null;
+    const near = [...(foes.some(canHurt) ? foes.filter(canHurt) : pod ? [] : foes).map((f) => aimAt(me, f)), ...(pod ? [pod] : [])].reduce((a, b) => (far(b, me) < far(a, me) ? b : a));
     const [dx, dz] = [near.x - me.x, near.z - me.z];
     // Lines up only roughly, and swings from too far off.
     const go = { ...NO_INPUT, moveX: Math.sign(dx) as Axis, moveZ: (Math.abs(dz) > 9 ? Math.sign(dz) : 0) as Axis };

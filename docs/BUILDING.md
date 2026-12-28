@@ -30,7 +30,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 ## A stage
 
-The Thornwood is waiting for its boss. One that is not made yet is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over, and the last stage of the road turns the wheel all the same.
+All five are made; the Thornwood is not offered yet. One that is not made yet is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over, and the last stage of the road turns the wheel all the same.
 
 **A new stage between two others** is a line in `ROAD_OF_STAGES` (`src/data/stages/index.ts`). Saves keep the stages finished by id: for somebody who has gone past its place it is simply not done yet. CONTINUE leads to it, and the later stages stay on the list.
 
@@ -50,7 +50,7 @@ The last screen of the Scorched Shore is measured from the end of its road (`SKA
 
 ## The Thornwood
 
-`?start&stage=thornwood`. It is `unfinished`, and not in `ROAD_OF_STAGES` yet: with an unfinished stage in that list the wheel would never turn (`nextOf` in `src/journey.ts`). Its place is between the Barrow Moor and the Scorched Shore. Its last screen (`OAK` in `src/data/stages/thornwood.ts`) is flat and empty, and nothing in the backdrop stands before it. The boss in it is a stand-in called `harrowroot`: a real fighter with that id takes its place by itself.
+`?start&stage=thornwood`. It is `unfinished`, and not in `ROAD_OF_STAGES` yet: with an unfinished stage in that list the wheel would never turn (`nextOf` in `src/journey.ts`). Its place is between the Barrow Moor and the Scorched Shore. Its last screen (`OAK` in `src/data/stages/thornwood.ts`) is flat and empty, and nothing in the backdrop stands before it: Harrowroot does.
 
 `twigling`, `briar` and `stumpback` are ordinary enemies: name them in a wave. They are of wood (`FighterDef.matter`), leave no pile, and take most from Cut and Fire and least from Crush. A Twigling may be `calls`ed from the ground by a boss's attack, as a Blackbone is.
 
@@ -298,6 +298,27 @@ A `GiantDef` gives `pieces`, each with a depth `z` of its own: more than `ROAD.d
 
 One who is both a giant and a rig, under one name, is drawn as both: the Marrow King is a figure, and his seat and reins are pieces that stay where he sat (`look.place` for a place on the road that is not his).
 
+## Harrowroot, and things that are hit back
+
+To put him at the end of a stage, name him in its last encounter, and that is all: `{ fighter: 'harrowroot', from: 'rooted', z: 64 }`, `boss: 'harrowroot'`. Whatever the spawn says, he stands in the middle of the locked screen, behind the far edge of the road, and is seen there, only an oak, as soon as that screen comes into view. His crown fills the top 60 px of the picture for all of the screen's width and some way past it, his roots the verge from 140 px to the left of the middle to 140 px to the right. Nothing solid may stand on that screen and no hazard fall on it. His music is `harrowroot`, by itself.
+
+`?start&stage=old-oak` is he alone; `pnpm balance --stage old-oak --beacon oak --tries 0` plays him; scenes `oak-*`, `speed-oak`. The numbers for his mind, his feet and his pods are `OAK` in `src/data/fighters/harrowroot.ts`. What comes out of a pod is `OAK.hatch`.
+
+What he stands on, for others to use:
+
+```ts
+// A missile that any attack at all sends back at whoever threw it, with room to spare all round. It becomes `pod-back`, and flies at the first
+// part of its thrower that can be hurt (or at their middle). `follows`: it drifts after whoever it was thrown at until it is over
+// their head. `lies`: it rests on the road for so long, longer on Squire, and then opens. `hatches`: into whom, and how many there may be.
+{ id: 'pod', follows: 1.2, returns: 'pod-back', lies: 130, hatches: { fighter: 'twigling', most: 3 }, ... }
+```
+
+- Events: `missileSentBack`, `missileLanded`, and `missileEnded` with `how: 'opened'`. `sendBack` in `src/sim/missiles.ts` does it from a rule. Bots find one with `podBy`.
+- `stoops` on a fighter is a giant that can be brought down, as Skarn is: which part comes, for how long. A system of its own begins the action `stoop`.
+- `from: 'rooted'` for a boss who has stood there all along. `roar.rips` for what tears loose while he shouts, and `strides` for how often a foot comes down.
+- What is said over his fight (`src/render/props/oak.ts`) goes by what he keeps in `memory`, each thing only the first time.
+- A limb of his is a chain of knots painted in coats, one coat after the other (`limb` in `src/render/giants/harrowroot/limbs.ts`): good for any root, bough or tentacle.
+
 ## The Marrow King
 
 Name him in a stage's last encounter, and that is all: `{ fighter: 'marrow-king', from: 'seat', z: 64 }`. Whatever `from` and `x` say, he sits in the middle of the locked screen, behind the far edge of the road. The room has to leave him these places, from the middle of that screen:
@@ -350,11 +371,13 @@ every: { gives: { burns: { harm: 2, every: 20, steps: 120 } } }, heavy: { makes:
 every: { gives: { forGood: true, feeds: 12, blesses: 5 } }   // Faith for a felling, and for each hit
 // Toll
 every: { times: { poiseHarm: 2 }, gives: { breaksGuard: true, wrecks: 1.5 } }       // `wrecks`: more harm to a part with health of its own
+// Root
+heavy: { gives: { roots: 90 } }
 // Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
 every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } }
 ```
 
-In a gift's `makes`, `at` counts from the step the blow lands (0 is that step), so one line does for every attack. `carries` is stopped by the first enemy's body, as any step forward is. `isCharge` in `src/data/gifts` is for the picture and the sound of a blow that carries far. `forGood` holds against a boss too: no roar and no king raises what such a weapon felled. `line` has six words at most, and room for 216 px. `src/data/gifts/gifts.test.ts` plays them all.
+In a gift's `makes`, `at` counts from the step the blow lands (0 is that step), so one line does for every attack. `carries` is stopped by the first enemy's body, as any step forward is. `roots: 90` holds whoever is hit to the ground for so many steps (`Fighter.rooted`): somebody small stands there staggered, with no push and no fall, and one who is `steady` only cannot walk. Both take more harm meanwhile (`ROOTED`). `isCharge` in `src/data/gifts` is for the picture and the sound of a blow that carries far. `forGood` holds against a boss too: no roar and no king raises what such a weapon felled. `line` has six words at most, and room for 216 px. `src/data/gifts/gifts.test.ts` plays them all.
 
 ## Touch
 

@@ -74,6 +74,7 @@ export const skarn: FighterDef = {
     { id: 'head', x: 90, y: 0, z: 0, size: { width: 130, height: 64, depth: 34 }, takes: { cut: 1.81, crush: 1.54, pierce: 1.53 }, away: true },
   ],
   bars: { poise: ['near-foot', 'far-foot'] },
+  stoops: { part: 'head', ...SKARN.stoop },
   attacks,
   weapons: [],
   mind: 'skarn',

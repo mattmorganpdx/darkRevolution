@@ -13,6 +13,7 @@ export function upkeep(state: SimState, f: Fighter): void {
   else f.poise = Math.min(poise, f.poise + (poiseReturns ? poise / poiseReturns : poise * POISE.refill));
   if (f.glow > 0) f.glow--;
   if (f.rolled > 0) f.rolled--;
+  if (f.rooted && --f.rooted <= 0) delete f.rooted;
 
   const { kind, step } = f.action;
   const rests = kind === 'idle' || kind === 'move';
