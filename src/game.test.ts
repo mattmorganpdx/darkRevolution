@@ -475,6 +475,27 @@ describe('the rack', () => {
     expect(hands(again)).toEqual({ hit: 'twinhead', big: 'spear' });
   });
 
+  it('does not open for somebody who mashes Power, nor shut and open again', () => {
+    const { game, run } = begun();
+    const at = game.state!.fighters[0];
+    const { x } = at;
+    // From before the rack, past it, and beyond.
+    at.x = x - 60;
+    run(1, { power: true });
+    for (let i = 0; i < 40; i++) {
+      at.x = x - 60 + i * 5;
+      run(4), run(4, { power: true });
+      expect(game.phase).toBe('stage');
+    }
+    at.x = x;
+    run(60);
+    run(1, { power: true });
+    expect(game.phase).toBe('rack');
+    run(20);
+    for (let i = 0; i < 20; i++) run(6, { power: true }), run(6);
+    expect(game.phase).toBe('stage');
+  });
+
   it('changes the class where a stage begins, and it is kept', () => {
     const made = begun();
     const { game, run, press, kept } = made;
@@ -536,6 +557,69 @@ describe('the rack', () => {
     made.game.setOut();
     expect(hands(made)).toEqual({ hit: 'sword', big: 'twinhead' });
     expect(made.game.giftsOf(0)).toEqual({ sword: ['toll'] });
+  });
+});
+
+describe('a save from the game of four stages (GDD §11.5)', () => {
+  const OLD = ['cinder-road', 'barrow-moor', 'scorched-shore', 'inside-the-mountain'];
+  const GIFTS = ['toll', 'charge', 'skyfire', 'crown'];
+  /** As that game wrote it: no hands, no tempers, no purse, nothing found. */
+  const from = (done: number, { stage, beacon, revolution = 1 }: { stage?: string; beacon?: string; revolution?: number } = {}) => {
+    const { found: _, ...base } = newSave();
+    const gifts = { sword: GIFTS.slice(0, done) };
+    return play(new Map([['dark-revolution:save', JSON.stringify({ version: 3, data: {
+      ...base, names: ['ASH'],
+      run: stage ? { stage, beacon, difficulty: 'squire', sparks: 340, players: [{ name: 'ASH', cls: 'cleric' }], steps: 900, tallies: [{ falls: 1, combo: 9, hits: { sword: 40 } }] } : null,
+      journey: { revolution, difficulty: 'squire', finished: OLD.slice(0, done), players: [{ name: 'ASH', cls: 'cleric', gifts, given: GIFTS.slice(0, done), owed: [] }], together: false },
+    } })]]));
+  };
+  /** Fells everything there is, and goes on as far as the next stage. */
+  const finishes = ({ game, press, run }: ReturnType<typeof play>) => {
+    const { id } = stages.get(game.state!.stage.id);
+    game.state!.outcome = 'cleared';
+    // The game hears of it as it does from the sim.
+    game.show({ phase: 'stage', state: game.state!, travels: { ...structuredClone(game.journey!), finished: [...new Set([...game.journey!.finished, id])] } });
+    game.go('results');
+    run(60);
+    press({ confirm: true });
+  };
+
+  it.each([0, 1, 2, 3, 4])('with %i of them finished goes on where there is still something to do, and the Thornwood is on the list', (done) => {
+    const { game } = from(done);
+    const next = [OLD[0], OLD[1], 'thornwood', 'thornwood', 'thornwood'][done];
+    expect(game.next).toBe(next);
+    expect(game.canContinue).toBe(done > 0);
+    if (done) {
+      game.draftSaved();
+      game.setOut();
+      expect(game.state!.stage.id).toBe(next);
+    }
+    expect(game.reached.includes('thornwood')).toBe(done >= 2);
+    if (done > 2) expect(game.reached).toContain(OLD[done - 1]);
+    expect(Object.values(game.journey!.players[0].gifts).flat()).toHaveLength(done);
+  });
+
+  it.each(OLD.flatMap((stage, done) => stages.get(stage).beacons.map((b) => [stage, b.id, done] as const)))('from a Beacon of %s (%s) goes on there, with its Sparks, and then to the Thornwood before the wheel', (stage, beacon, done) => {
+    const made = from(done, { stage, beacon });
+    made.game.draftSaved();
+    made.game.setOut();
+    const { state } = made.game;
+    expect(state!.stage).toMatchObject({ id: stage, beacon });
+    expect(state!.sparks).toBe(340);
+    finishes(made);
+    const then = [OLD[1], 'thornwood', 'thornwood', 'thornwood'][done];
+    expect(made.game.state!.stage.id).toBe(then);
+    if (done === 3) {
+      finishes(made);
+      expect(made.game.journey!.revolution).toBe(2);
+      expect(made.game.state!.stage.id).toBe(OLD[0]);
+    }
+  });
+
+  it('in the Second Revolution walks the Thornwood in its place', () => {
+    const { game } = from(2, { revolution: 2 });
+    expect(game.next).toBe('thornwood');
+    expect(game.journey!.revolution).toBe(2);
   });
 });
 

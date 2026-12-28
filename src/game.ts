@@ -74,6 +74,9 @@ export interface Moment {
   runs?: number;
 }
 
+/** Steps without Power before a press of it means the rack. Whoever mashes presses far sooner than that. */
+const CALM = 40;
+
 export function createGame({ ctx, renderer, input, audio, bus, store, seed, trial = {} }: Parts, first: Phase = 'title'): RunningGame {
   const save = loadSave(store);
   let options = loadOptions(store);
@@ -89,6 +92,8 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
   let journey: Journey | null = structuredClone(save.journey);
   /** Hidden weapons that have been found. */
   const found = [...save.found];
+  /** Steps since each has let go of Power. */
+  const sincePower = Array.from({ length: PLAYERS.most }, () => CALM);
   /** Whether the gifts lead to a stage, or were all there was to go on to. */
   let bound = true;
 
@@ -367,6 +372,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       keepJourney();
       unseen = [];
       records = [];
+      sincePower.fill(CALM);
       renderer.reset();
       hud.reset();
       if (began) {
@@ -379,8 +385,14 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     stepSim() {
       if (!state) return;
       const frames = input.frames();
-      // Beside a rack, with nobody to fight, Power opens it.
-      if (frames.some((frame, player) => frame.power && !state!.players[player]?.last.power && rackBy(state!, player))) return phases.go('rack');
+      // Beside a rack, with nobody to fight, Power opens it. Not for somebody who has been mashing it since the fight, or all along the road.
+      const opens = frames.some((frame, player) => {
+        const presses = frame.power && !state!.players[player]?.last.power;
+        const calm = sincePower[player]++ >= CALM;
+        if (frame.power) sincePower[player] = 0;
+        return presses && calm && !!rackBy(state!, player);
+      });
+      if (opens) return phases.go('rack');
       happened(step(state, frames));
       hud.step(state);
       if (state.outcome === 'fallen') phases.go('fallen');

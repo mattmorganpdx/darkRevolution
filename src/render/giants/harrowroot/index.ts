@@ -15,8 +15,8 @@ import { project } from '../../view';
 import { shadowOf, windOf } from '../skarn/common';
 import { clamp01, lay, noise } from '../skarn/paint';
 import type { GiantDef, GiantLook, Piece } from '../types';
-import { bent, hangingBough, limb } from './limbs';
-import { crownArt, FIRST, footArt, GREEN, holeArt, LIT, PAINTS, PLANTED, plantedArt, podArt, tornArt, trunkArt, type Crack } from './paint';
+import { hangingBough, limb } from './limbs';
+import { burrowArt, clodArt, crownArt, FIRST, GREEN, holeArt, LIT, PAINTS, PLANTED, plantedArt, podArt, tornArt, trunkArt, type Crack } from './paint';
 
 const { roar, stoops, falls } = fighters.get('harrowroot');
 /** The steps of his roar at which each of his roots comes out, in the order of `PLANTED`, and he with them. */
@@ -216,49 +216,84 @@ function strideOf(f: Fighter, i: number): { up: number; along: number } {
   return t < 0.5 ? { up: Math.sin(t * 2 * Math.PI) * 15, along: -13 + 52 * t } : { up: 0, along: 13 - 52 * (t - 0.5) };
 }
 
-/** The four roots he walks on: up out of his foot, over a knee, and down. The two in front are the sim's. */
+/**
+ * What he walks on: a mat of thin roots on either side, low and spread out flat, no two alike. Those in `holds` have a clod of
+ * earth in them: it is the sim's foot, and goes up with them into a stamp. The others only creep along the ground, and stay on it.
+ * Where each leaves him, from the middle of his foot and up; where it ends, from its clod or from his own place; and how thick it is.
+ */
+const MAT: { holds: ReadonlyArray<{ hip: Vec; end: Vec; thick: number }>; creeps: ReadonlyArray<{ hip: Vec; end: Vec; thick: number; high: number }>; behind: ReadonlyArray<{ hip: Vec; end: Vec; thick: number; high: number }> } = {
+  holds: [{ hip: [26, 6], end: [-15, 8], thick: 5 }, { hip: [30, 9], end: [-2, 12], thick: 6 }, { hip: [34, 12], end: [13, 9], thick: 5 }],
+  creeps: [{ hip: [30, 6], end: [112, -16], thick: 6, high: 4 }, { hip: [34, 2], end: [142, -9], thick: 5, high: 3 }, { hip: [26, 2], end: [48, -33], thick: 4, high: 1 }, { hip: [30, 0], end: [129, -28], thick: 4, high: 2 }],
+  behind: [{ hip: [36, 8], end: [158, -1], thick: 5, high: 5 }, { hip: [34, 4], end: [96, -4], thick: 4, high: 3 }],
+};
+
 function legs(look: GiantLook, { out, high }: Stance): Piece[] {
   const { ctx, fighter: f, time } = look;
   const now = windOf(f);
   const stamping = stampingFoot(f);
   const pieces: Piece[] = [];
   const root = look.at(null);
+  /** From behind the foot of him to a place: soon down, a dip, and then along the ground with a hump in it, as roots lie. */
+  const strand = (side: number, hip: Vec, end: Vec, thick: number, arch: number, half?: 'near him' | 'far') => {
+    const from: Vec = [root.x + side * hip[0], root.y - high - hip[1]];
+    const [dx, dy] = [end[0] - from[0], end[1] - from[1]];
+    const mid: Vec = [from[0] + dx * 0.52, from[1] + dy * 0.74];
+    const thin = Math.max(2, thick - 2);
+    if (half !== 'far') limb(ctx, from, [from[0] + dx * 0.34, from[1] + Math.min(0, dy) * 0.6 - arch], mid, [thick, thin]);
+    if (half !== 'near him') limb(ctx, mid, [mid[0] + dx * 0.26, mid[1] + Math.min(0, dy) * 0.3 - 3 - arch * 0.5], end, [thin, 2]);
+  };
   out.forEach((t, i) => {
     if (t <= 0) return;
     const side = i % 2 ? 1 : -1;
     const front = i > 1;
+    const come = Math.min(1, t);
+    // As they are torn out they come up from where they lay, and fall.
+    const tears = Math.sin(clamp01(t / 1.2) * Math.PI) * 26 * Number(t < 1 || f.action.kind === 'roar');
+    const creep = ({ hip, end, thick, high: arch }: (typeof MAT.creeps)[number], k: number) => {
+      // Each takes its own small step, one after another: he crawls, and does not stride.
+      const { up, along } = strideOf(f, i + k * 0.7);
+      const to: Vec = [root.x + side * (hip[0] + (end[0] - hip[0]) * come) + along * 0.6, root.y - end[1] - up * 0.35 - tears * (0.6 + 0.2 * k)];
+      strand(side, hip, to, thick, arch + up * 0.3);
+      if (up <= 0 && tears <= 0) lay(ctx, burrowArt(), Math.round(to[0]), Math.round(to[1]));
+    };
+    if (!front) {
+      pieces.push({ z: BACK + 0.3, draw: () => MAT.behind.forEach(creep) });
+      return;
+    }
     const id = side < 0 ? 'left-foot' : 'right-foot';
-    const { up, along } = strideOf(f, front ? i : i + 1);
     const part = partOf(f, id);
-    const stamps = front && stamping?.id === id && !!now;
-    let lifted = up;
+    const { up, along } = strideOf(f, i);
+    const stamps = stamping?.id === id && !!now;
+    let lifted = up * 0.7;
     if (stamps) lifted = 82 * Math.min(outward((now.at - 2) / (OAK.stamp.up + 10)), 1 - inward((now.at - now.windup + 6) / 6));
-    const place = front ? look.at(id, along) : look.at(null, side * 112 + along, 0, -4);
-    // As it is torn out it comes up in an arc from where it lay.
+    const place = look.at(id, along);
     const from = look.at(null, PLANTED[i].foot);
-    const foot: Vec = [from.x + (place.x - from.x) * Math.min(1, t), from.y + (place.y - from.y) * Math.min(1, t) - lifted - Math.sin(clamp01(t / 1.2) * Math.PI) * 46 * Number(t < 1 || f.action.kind === 'roar')];
-    const [x, y] = [Math.round(foot[0]), Math.round(foot[1])];
-    // Out of the very foot of him, low and wide: roots, and no limbs of a beast.
-    const hip: Vec = [root.x + side * (front ? 34 : 48), root.y - high - (front ? 7 : 13)];
-    const knee: Vec = [(hip[0] + x) / 2 + side * (front ? 16 : 24), Math.min(hip[1], y) - (front ? 34 : 38) - lifted * 0.35];
-    const z = front ? f.z + part.z : BACK - 0.6;
+    const x = Math.round(from.x + (place.x - from.x) * come);
+    const y = Math.round(from.y + (place.y - from.y) * come - lifted - tears);
     if (stamps && lifted > 0) {
       const t = clamp01((now.at - OAK.stamp.up) / (now.windup - OAK.stamp.up));
       const on = look.at(id);
       pieces.push({ z: ROAD.depth + 0.9, draw: () => shadowOf(ctx, on.x, on.y - 3, t * 0.72, now.at >= now.windup - OAK.stamp.locks, time, '#c4ff7a') });
     }
-    pieces.push({ z, draw() {
-      // Each has a lesser one that has grown out of it, and hangs or drags behind.
-      const [fx, fy] = bent(hip, knee, [x, y - 10], front ? 0.42 : 0.55);
-      const trails = Math.sin(time / 17 + i * 2) * 3;
-      limb(ctx, [fx, fy], [fx + side * 4, fy + 14], [fx - side * (front ? 13 : 9) + trails, Math.min(root.y + (front ? 14 : 3), fy + 46)], [6, 3]);
-      limb(ctx, hip, knee, [x, y - 10], front ? [13, 7] : [10, 4]);
-      if (front) lay(ctx, footArt(), x, y);
-      else limb(ctx, [x, y - 10], [x + side * 5, y - 2], [x + side * 24, y + 3], [4, 3]);
+    // They come out from behind him: nothing shows where one begins, or it would be a leg.
+    const held = MAT.holds.map(({ hip, end, thick }) => ({ hip, thick, to: [x + side * end[0], y - end[1]] as Vec }));
+    pieces.push({ z: BACK + 0.2, draw() {
+      MAT.creeps.forEach(creep);
+      for (const { hip, thick, to } of held) strand(side, hip, to, thick, 3 + lifted * 0.1, 'near him');
+    } });
+    pieces.push({ z: f.z + part.z, draw() {
+      const loose = lifted + tears > 3;
+      const sways = (k: number) => Math.round(Math.sin(time / 9 + k * 2) * 1.5);
+      if (loose) for (const [k, [dx, long]] of HANGS.entries()) limb(ctx, [x + dx, y - 6], [x + dx + sways(k), y + long / 2], [x + dx + sways(k + 1) * 2, y - 2 + long], [2, 2]);
+      lay(ctx, clodArt(), x, y);
+      // Over the earth, and into it: they have it in their grip as any tree's do that has been blown down.
+      for (const { hip, thick, to } of held) strand(side, hip, to, thick, 3 + lifted * 0.1, 'far');
     } });
   });
   return pieces;
 }
+/** What hangs out of the clod while it is off the ground: how far aside, and how long. */
+const HANGS: ReadonlyArray<Vec> = [[-22, 12], [-14, 24], [-5, 17], [4, 29], [12, 15], [20, 21]];
 
 /** The bough that is on its way down, before it is on the road. */
 function bough(look: GiantLook): Piece[] {

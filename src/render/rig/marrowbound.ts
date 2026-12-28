@@ -6,7 +6,7 @@ import { beside, onWeapon, solve, type Body, type Build, type Held, type Limb } 
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
 import { BONES_HURT, BONES_STAGGER } from './moves/blackbones';
 import { DOWN, RISE } from './moves/elf';
-import { HAULED, HUNG, MARROWBOUND, MARROWBOUND_STRIKES, MARROWBOUND_WALK, TEAR } from './moves/marrowbound';
+import { HAULED, MARROWBOUND, MARROWBOUND_STRIKES, MARROWBOUND_WALK, TEAR, WAITS } from './moves/marrowbound';
 import { ink, type Ink, type Plate } from './plate';
 import { pose, type Pose } from './pose';
 import { strikePose } from './timing';
@@ -88,7 +88,7 @@ function poseOf(look: Look): Pose {
     }
     case 'enter': {
       if (action.from !== 'bound') return stride(pose(MARROWBOUND, MARROWBOUND_WALK), (action.step * def.speed.along) / 40, 10, 3);
-      if (action.step === 0) return pose(HUNG, { nod: 44 + Math.sin(time / 50 + f.x) * 2, x: Math.sin(time / 70 + f.x) * 0.6 });
+      if (action.step === 0) return pose(WAITS, { nod: WAITS.nod! + Math.sin(time / 50 + f.x) * 5, lean: WAITS.lean! + Math.sin(time / 34 + f.x) * 2, x: Math.sin(time / 70 + f.x) * 0.8 });
       const p = keyed(TEAR, stance, t);
       return t < 0.64 ? { ...p, x: p.x + Math.sin(action.step * 1.8) * 1.4 } : p;
     }
@@ -144,13 +144,16 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const flash = !!now?.winding && now.step < (lessFlashing ? 10 : 8) && (lessFlashing || now.step % 4 < 3);
   if (now) paintTrail(plate, BUILD, f, strikeFor(MARROWBOUND_STRIKES, now.def.id, []), pose(MARROWBOUND), boundChain);
 
-  // Out when it is felled, and dim while it hangs.
+  // Out when it is felled. While it waits they are all there is to be seen of it from afar.
   const out = action.kind === 'dead' ? t > 0.16 : action.kind === 'pile';
   const flicker = Math.sin(time / 9 + f.id * 3) > 0.86 && !lessFlashing;
-  const eye = out ? null : now?.winding ? FLARE : flicker || (hangs && action.step === 0) ? GLOW_DIM : GLOW;
+  const eye = out ? null : now?.winding ? FLARE : flicker ? GLOW_DIM : GLOW;
   if (hangs) {
     const slack = action.kind === 'dead' ? 1 : Math.min(1, t * 1.2);
-    for (const [limb, x] of [[b.nearArm, -26], [b.farArm, 26]] as const) links(plate, [limb.end, [(limb.end[0] + x) / 2, (limb.end[1] + 84) / 2 - 4 + slack * 3], [x, 84]], LINK);
+    for (const [v, x] of [[5, -26], [-7, 26]] as const) {
+      const from = beside(b.neck, b.chestTurn, -10, v);
+      links(plate, [from, [(from[0] + x) / 2, (from[1] + 84) / 2 - 4 + slack * 3], [x, 84]], LINK);
+    }
   }
   slab(plate, b);
   limbBones(plate, b.farArm, BONE_FAR);

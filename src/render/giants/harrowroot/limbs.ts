@@ -21,7 +21,7 @@ const APART = 0.5;
 /** Room round a limb for its thickest knot. */
 const ROOM = 17;
 /** A limb is put together of a hundred knots, and then kept: it is bent the same way again in the next frame, or the next time he takes a step. */
-const KEPT = 72;
+const KEPT = 220;
 const kept = new Map<string, CanvasRenderingContext2D>();
 
 /** Knots from the thick end to the thin one. Places on the picture; how it is bent goes by steps of two pixels, so that there are not too many ways. */
@@ -53,8 +53,8 @@ function paintLimb(ctx: Ctx, from: Vec, by: Vec, to: Vec, thick: number, thin: n
     const t = i / many;
     const [x, y] = bent(from, by, to, t);
     // Not quite even, or it would be a pipe.
-    const size = thick + (thin - thick) * t + Math.sin(i * 1.3) * 0.7;
-    const r = Math.max(3, Math.min(13, Math.round(size)));
+    const size = thick + (thin - thick) * t + Math.sin(i * 1.3) * Math.min(0.7, thick * 0.1);
+    const r = Math.max(2, Math.min(13, Math.round(size)));
     const aside = coat === 'rim' ? RIMMED : share * r;
     lay(ctx, knotArt(coat, r), Math.round(x - aside), Math.round(y - aside));
   }

@@ -15,6 +15,7 @@ import { drawRack } from './rack';
 import { rootsHolding } from './roots';
 import { lureOf, standsOf } from './sides';
 import { drawSign, readerOf } from './signs';
+import { wayBy } from '../../watch';
 import { drawThing } from './things';
 
 /** Something that stands on the road, to be drawn in order of depth among the fighters. */
@@ -60,6 +61,12 @@ export function drawPrompts(frame: RoadFrame): void {
   }
   // Off the road, the way back is said wherever it is open.
   if (state.stage.side && !state.stage.encounter) drawPrompt(frame, ['THE ROAD'], 40, 150);
+  // A way off the road that still hides something is spoken of only to whoever stands before it. The light has shown it to them.
+  const way = wayBy(state);
+  if (way) {
+    const { x, y } = project(camera, way.x, 0, ROAD.depth);
+    drawPrompt(frame, [{ key: '↑' }, 'GO IN'], x, y - 92 - (state.step % 40 < 20 ? 2 : 0));
+  }
   // One prompt for one rack, whoever stands by it.
   const by = state.players.findIndex((_, player) => rackBy(state, player));
   const rack = by < 0 ? undefined : rackBy(state, by);

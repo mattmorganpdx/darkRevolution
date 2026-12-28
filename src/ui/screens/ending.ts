@@ -1,3 +1,4 @@
+import { stages } from '../../data/stages';
 import { VIEW } from '../../data/tuning';
 import { canvasOf } from '../../render/backdrop/sheet';
 import { drawFlame, glow } from '../../render/light';
@@ -60,6 +61,9 @@ export const ending = (): Screen => {
       // It is painted on canvases of its own, and where there is no page, as in tests, there are none.
       if (typeof document === 'undefined') return;
       const dawn = burning === null ? 0 : clamp01(burning / 160);
+      // Somebody whose game is older than one of the stages has still to walk that one.
+      const { next } = game;
+      const turns = !next || next === 'wheel';
       ctx.drawImage(shore(), 0, 0);
       paintSea(ctx, time);
       // Beacons far along the shore, one after another.
@@ -70,7 +74,7 @@ export const ending = (): Screen => {
         drawFlame(ctx, x, y, 5, time + i * 9, 'holy');
       });
       if (burning !== null) {
-        paintWheel(ctx, BEACON.x, VIEW.height - 12 - BEACON.z - 64, burning);
+        if (turns) paintWheel(ctx, BEACON.x, VIEW.height - 12 - BEACON.z - 64, burning);
         glow(ctx, BEACON.x, 170, 200, '#f0d596', 0.45 * dawn);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -90,7 +94,7 @@ export const ending = (): Screen => {
         else if (time > ASKS) drawPrompt(ctx, [{ key: game.label('light') }, 'LIGHT THE LAST BEACON'], MIDDLE, 42, { align: 'center', colour: PALETTE.gold, lit: Math.floor(time / 20) % 2 === 0 });
       } else {
         if (burning > LIT.says) line(ctx, 'The last Beacon burns. Nobody pays the Crown now.', 24, PALETTE.gold);
-        if (burning > LIT.wheel) line(ctx, 'But the road is a wheel, and the wheel turns.', 38);
+        if (burning > LIT.wheel) line(ctx, turns ? 'But the road is a wheel, and the wheel turns.' : `But one road is not free yet: ${stages.get(next).name}.`, 38);
         if (burning > LIT.asks && touch) drawButton(ctx, 'GO ON', VIEW.width - 102, 240, 96, 27, { confirm: true }, { picked: true });
         else if (burning > LIT.asks) drawPrompt(ctx, [{ key: game.label('confirm') }, 'go on'], MIDDLE, 254, { align: 'center', colour: PALETTE.mist });
       }
