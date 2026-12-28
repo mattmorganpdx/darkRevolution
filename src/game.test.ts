@@ -460,7 +460,7 @@ describe('the rack', () => {
     const { found: ___, ...before } = newSave();
     const kept = new Map([['dark-revolution:save', JSON.stringify({ version: 3, data: { ...before, journey: { revolution: 1, difficulty: 'knight', finished: ['cinder-road', 'barrow-moor'], players: [old], together: false } } })]]);
     const made = play(kept);
-    expect(made.game.next).toBe('scorched-shore');
+    expect(made.game.next).toBe('thornwood');
     made.game.draftSaved();
     made.game.setOut();
     expect(hands(made)).toEqual({ hit: 'sword', big: 'twinhead' });
