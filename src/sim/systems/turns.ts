@@ -5,6 +5,7 @@ import { attackOf, doneAt } from '../attack-clock';
 import { elfOf, paceOf } from '../fighter';
 import type { Fighter, SimState } from '../types';
 import type { System } from '.';
+import { encounterNow } from './sides';
 
 /** Down, getting up or gone: nobody begins an attack on them. */
 export const isLeftAlone = (f: Fighter): boolean => ['down', 'rise', 'dead'].includes(f.action.kind);
@@ -25,7 +26,7 @@ export function threatens(f: Fighter): boolean {
  * nobody else begins, so that a player never has to read two attacks at once.
  */
 export const turns: System = ({ state, stage, difficulty, rng }) => {
-  const attackers = Math.min(difficulty.attackers, stage.encounters.find((e) => e.id === state.stage.encounter?.id)?.attackers ?? Infinity);
+  const attackers = Math.min(difficulty.attackers, encounterNow({ state, stage })?.attackers ?? Infinity);
   const minded = state.fighters.filter((f) => f.team === 'crown' && f.mind);
   const isBoss = (f: Fighter) => !!fighters.get(f.def).boss;
   const [bosses, enemies] = [minded.filter(isBoss), minded.filter((f) => !isBoss(f))];

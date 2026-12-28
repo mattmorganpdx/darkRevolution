@@ -2,6 +2,7 @@
 //   pnpm balance [--bot masher] [--stage cinder-road] [--difficulty squire|knight] [--players 2] [--games 20] [--seed 1] [--tries 5]
 //   pnpm balance --foes knifer,knifer,blade [--bot masher] ...   one fight on an empty screen instead of a stage
 //   pnpm balance --beacon gate --tries 0 ...   from a Beacon on: this one is the boss alone, at full health and flasks
+//   pnpm balance --stage thornwood --side hollow --tries 0 ...   only the fight of a place off the road
 //   pnpm balance --revolution 2 ...   a later pass through the game
 //   pnpm balance --gifts sword:toll,spear:toll ...   weapons that hold gifts from the start
 //   pnpm balance --road [--gifts sword:toll] ...   the stages in a row; there --gifts says where each gift goes once it is won. --all takes in the unfinished ones
@@ -20,6 +21,7 @@ const { values } = parseArgs({
     games: { type: 'string', default: '20' },
     seed: { type: 'string', default: '1' },
     beacon: { type: 'string' },
+    side: { type: 'string' },
     revolution: { type: 'string', default: '1' },
     gifts: { type: 'string', default: '' },
     road: { type: 'boolean', default: false },
@@ -47,7 +49,7 @@ if (values.table) {
       let headed = false;
       for (const bot of some) {
         const setup = { stage, beacon: values.beacon, difficulty, revolution, players: party(many) };
-        const runs = Array.from({ length: games }, (_, i) => runStage({ ...setup, seed: seed + i }, bot, { tries }));
+        const runs = Array.from({ length: games }, (_, i) => runStage({ ...setup, seed: seed + i }, bot, { tries, side: values.side }));
         const share = (test) => `${Math.round((100 * runs.filter(test).length) / games)}%`;
         const cleared = runs.filter((r) => r.end === 'cleared');
         const parts = Object.keys(runs[0].parts);
@@ -95,7 +97,7 @@ if (values.road) {
 const bosses = stages.get(stage).encounters.flatMap((e) => e.boss ?? []);
 console.log(`${bot} on ${stage}, ${games} games, ${players.length} playing, ${tries} tries after the first`);
 for (const { id } of wanted) {
-  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, beacon: values.beacon, difficulty: id, revolution, seed: seed + i, players }, bot, { tries }));
+  const runs = Array.from({ length: games }, (_, i) => runStage({ stage, beacon: values.beacon, difficulty: id, revolution, seed: seed + i, players }, bot, { tries, side: values.side }));
   const ended = (end) => runs.filter((r) => r.end === end);
   console.log(
     `${id.padEnd(8)} cleared ${ended('cleared').length}, gave up ${ended('fallen').length}, stuck ${ended('stuck').length}` +

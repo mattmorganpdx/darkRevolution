@@ -16,6 +16,7 @@ import { STANCES } from './moves/elf';
 import { createPlate, ink } from './plate';
 import { strikeFor } from './motion';
 import { boundChain } from './marrowbound';
+import { briarTip, paintStump } from './timber';
 import { mix, pose, sample, settle, type Pose } from './pose';
 import { blowsOf, evenStep, strikePose, type Strike } from './timing';
 import type { Look } from './types';
@@ -392,5 +393,52 @@ describe('Emberlings’ teeth and tails', () => {
     const { makes: [gob] = [] } = fighters.get('emberling').attacks.find((a) => a.id === 'emberling.spit')!;
     const [x, y] = at(KINDS.emberling, 'emberling.spit', gob.at).snout;
     expect(Math.hypot(x - gob.x, y - ('y' in gob ? gob.y : 0))).toBeLessThan(9);
+  });
+});
+
+describe('those of the Thornwood', () => {
+  const poseAt = (id: string, step: number) => rigs.get(id.split('.')[0]).pose(lookAt(id.split('.')[0], inAttack(attacks.get(id), step)));
+
+  it('a Stumpback has a fist in the box as it hits', () => {
+    const { build: his } = rigs.get('stumpback');
+    for (const id of ['stumpback.slam', 'stumpback.round']) {
+      const { from, box } = attacks.get(id).spans[0];
+      const [x, y] = solve(his, poseAt(id, from)).nearArm.end;
+      // Its knuckles go on from there.
+      expect(x + 8, id).toBeGreaterThan(box.x1 * 0.6);
+      expect(x, id).toBeLessThan(box.x1);
+      expect(y + 6, id).toBeGreaterThan(box.y0);
+      expect(y, id).toBeLessThan(box.y1);
+    }
+  });
+
+  it('a Briar has its thorn where that flies from', () => {
+    const { at, x, y } = attacks.get('briar.throw').makes![0] as { at: number; x: number; y: number };
+    const [tx, ty] = briarTip(poseAt('briar.throw', at));
+    expect(tx).toBeGreaterThan(x);
+    expect(Math.abs(ty - y)).toBeLessThan(12);
+  });
+
+  it('a Stumpback that hides is a stump and nothing more, and has fallen when it is said to land', () => {
+    const stump = createPlate();
+    stump.begin(1);
+    stump.floor(0);
+    paintStump(stump, [0, 0], 0);
+    const hides = createPlate();
+    const look = lookAt('stumpback', { kind: 'enter', from: 'hidden', step: 0, length: 74 });
+    hides.begin(1);
+    rigs.get('stumpback').paint(hides, rigs.get('stumpback').pose(look), look);
+    const falls = createPlate();
+    const { steps, lands } = fighters.get('stumpback').falls!;
+    const down = lookAt('stumpback', { kind: 'dead', step: lands[0], length: steps });
+    falls.begin(1);
+    rigs.get('stumpback').paint(falls, rigs.get('stumpback').pose(down), down);
+    let high = 0;
+    for (let x = -60; x < 60; x++) for (let y = 0; y < 70; y++) {
+      expect(hides.solidAt(x, y), `${x}, ${y}`).toBe(stump.solidAt(x, y));
+      if (falls.solidAt(x, y) && x < -30) high = Math.max(high, y);
+    }
+    expect(high).toBeGreaterThan(4);
+    expect(high).toBeLessThan(40);
   });
 });

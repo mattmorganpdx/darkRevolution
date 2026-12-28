@@ -4,12 +4,13 @@ import { coldBeaconAhead, coldBeaconBy, elfOf, isComing } from '../../sim';
 import type { RoadFrame } from '../types';
 import { project } from '../view';
 import { drawBeacon } from './beacon';
-import { hangers, tethers } from './bound';
+import { hangers, hiders, tethers } from './bound';
 import { chainAcross } from './chain';
 import { drawMissile } from './missiles';
 import { flamesOf } from './patches';
 import { drawFlameOfSparks, drawPickup } from './pickups';
 import { drawPrompt, drawRaising } from './prompts';
+import { standsOf } from './sides';
 import { drawSign, readerOf } from './signs';
 import { drawThing } from './things';
 
@@ -29,6 +30,8 @@ export function standingProps(frame: RoadFrame): Standing[] {
     ...beacons.map((b) => ({ z: b.z, draw: () => drawBeacon(frame, b, state.stage.lit.includes(b.id)) })),
     ...state.things.flatMap((t) => (t.thing === 'chain' ? chainAcross(frame, t) : [{ z: t.z, draw: () => drawThing(frame, t) }])),
     ...hangers(frame),
+    ...hiders(frame),
+    ...standsOf(frame),
     ...tethers(frame),
     ...state.missiles.map((m) => ({ z: m.z, draw: () => drawMissile(frame, m) })),
     ...state.patches.flatMap((p) => flamesOf(frame, p)),
@@ -36,6 +39,9 @@ export function standingProps(frame: RoadFrame): Standing[] {
     ...(flame ? [{ z: flame.z, draw: () => drawFlameOfSparks(frame, project(camera, flame.x, 0, flame.z)) }] : []),
   ];
 }
+
+/** Steps somebody is held before they are told what to press. Who presses it by themselves is not told. */
+const SAYS = 24;
 
 /** What is said over the road and not on it: how to light a Beacon, how to raise a partner, how to hurry a boss. Drawn over the fighters. */
 export function drawPrompts(frame: RoadFrame): void {
@@ -46,9 +52,16 @@ export function drawPrompts(frame: RoadFrame): void {
     const { x, y } = project(camera, beacon.x, 0, beacon.z);
     drawPrompt(frame, [{ key: label('light', readerOf(state, beacon.x)) }, 'LIGHT THE BEACON'], x, y - (beacon.small ? 60 : 86));
   }
+  // Off the road, the way back is said wherever it is open.
+  if (state.stage.side && !state.stage.encounter) drawPrompt(frame, ['THE ROAD'], 40, 150);
   if (state.fighters.some(isComing)) drawPrompt(frame, ['HOLD', { key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'TO SKIP'], VIEW.width / 2, VIEW.height - 16);
   state.players.forEach((slot, player) => {
     const elf = elfOf(state, player);
+    // One that has hold of somebody: what shakes it off is said over them, for as long as it is there.
+    if (elf && state.fighters.some((f) => f.action.kind === 'cling' && f.action.to === elf.id && f.action.step > SAYS)) {
+      const { x, y } = project(camera, elf.x, elf.y, elf.z);
+      drawPrompt(frame, [{ key: label('light', player) }], x, y - 66 - (state.step % 30 < 15 ? 2 : 0));
+    }
     const other = state.players.findIndex((p, i) => i !== player && p.joined && !p.fallen);
     if (slot.fallen && elf && other >= 0) drawRaising(frame, elf, slot.raising, other);
   });

@@ -7,7 +7,8 @@ import { holdsRoad } from './encounters';
 
 /** Follows the foremost player to the right, never back, never past the next encounter or a cold Beacon, and never leaving anybody behind. */
 export const scroll: System = ({ state, stage }) => {
-  if (state.stage.locked) return;
+  // A side place is one screen, and stays where it is.
+  if (state.stage.locked || state.stage.side) return;
   const xs = state.players.flatMap((_, player) => {
     const elf = elfOf(state, player);
     return elf && isAlive(elf) ? [elf.x] : [];

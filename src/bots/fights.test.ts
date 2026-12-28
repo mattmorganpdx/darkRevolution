@@ -137,6 +137,25 @@ describe('the Marrow King, from the Beacon before his heart, on a first try', ()
   });
 });
 
+describe('the Thornwood, up to where the Old Oak will stand', () => {
+  const walk = (bot: string, difficulty: string, games: number) =>
+    Array.from({ length: games }, (_, i) => runStage({ stage: 'thornwood', difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot, { tries: 5 }));
+  const cleared = (runs: ReturnType<typeof walk>) => runs.filter((r) => r.end === 'cleared').length / runs.length;
+
+  it('is finished on Squire by a child, and by somebody who only presses Hit', { timeout: 240_000 }, () => {
+    for (const bot of ['child', 'masher']) {
+      const runs = walk(bot, 'squire', 16);
+      expect(cleared(runs), bot).toBeGreaterThan(0.9);
+      expect(runs.reduce((sum, r) => sum + r.falls, 0) / runs.length, bot).toBeLessThan(2);
+    }
+  });
+
+  it('is finished on Knight by somebody who has learned the game, and not by mashing', { timeout: 240_000 }, () => {
+    expect(cleared(walk('learner', 'knight', 16))).toBeGreaterThan(0.8);
+    expect(cleared(walk('masher', 'knight', 8))).toBe(0);
+  });
+});
+
 describe('a child who only presses Hit', () => {
   it.each(ROAD_OF_STAGES.map((s) => s.id))('finishes %s on Squire, going back to a Beacon now and then', { timeout: 240_000 }, (stage) => {
     const runs = Array.from({ length: 16 }, (_, i) => runStage({ stage, difficulty: 'squire', seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, 'masher', { tries: 5 }));

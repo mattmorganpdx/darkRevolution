@@ -4,8 +4,8 @@ import type { AttackDef, FighterDef, Matter } from './types';
 export type { Matter };
 
 /** What a fighter is made of, or one of its parts. */
-export const matterOf = (def: Pick<FighterDef, 'id' | 'leavesPile' | 'bones' | 'parts'>, part: string | null = null): Matter =>
-  def.parts?.find((p) => p.id === part)?.matter ?? (def.leavesPile || def.bones ? 'bone' : def.id === 'dummy' ? 'wood' : 'flesh');
+export const matterOf = (def: Pick<FighterDef, 'id' | 'leavesPile' | 'bones' | 'parts' | 'matter'>, part: string | null = null): Matter =>
+  def.parts?.find((p) => p.id === part)?.matter ?? def.matter ?? (def.leavesPile || def.bones ? 'bone' : def.id === 'dummy' ? 'wood' : 'flesh');
 
 /** An attack with this much harm, and one this long in coming, are each as large as they get. */
 const LARGEST = { harm: 34, windup: 62 };

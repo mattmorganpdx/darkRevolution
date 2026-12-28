@@ -48,7 +48,19 @@ const lance: Painter = ({ ctx }, x, y, m) => {
   fillPolygon(ctx, [at(8), at(-3, -5), at(-14, -2), at(-6)], '#4fa0a4');
 };
 
-const painters: Record<string, Painter> = { arrow, gob, lance };
+/** A Briar's: pale and thick at one end, and it turns about itself as it flies. */
+const thorn: Painter = ({ ctx, time }, x, y, m) => {
+  const fast = Math.hypot(m.vx, m.vz) || 1;
+  const [ux, uy] = [m.vx / fast, -m.vz / fast];
+  const at = (u: number, v = 0): [number, number] => [x + ux * u - uy * v, y + uy * u + ux * v];
+  drawLine(ctx, at(-20), at(-9), 'rgba(226, 214, 176, 0.35)');
+  fillPolygon(ctx, [at(-9, -3), at(10), at(-9, 3)], '#24140f');
+  fillPolygon(ctx, [at(-8, -2), at(8), at(-8, 2)], '#d9c8a0');
+  drawLine(ctx, at(-7, time % 8 < 4 ? -1 : 1), at(3), '#fff8e0');
+  drawLine(ctx, at(-9), at(-7), '#92465c', 3);
+};
+
+const painters: Record<string, Painter> = { arrow, gob, lance, thorn };
 
 /** Its shadow is on the road under it, so that one can see how deep it flies. */
 export function drawMissile(frame: RoadFrame, m: Missile): void {

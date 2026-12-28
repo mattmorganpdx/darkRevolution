@@ -2,7 +2,8 @@ import { fighters } from '../../data/fighters';
 import { DESCENT, ENTRANCE } from '../../data/crowd';
 import { THRONE } from '../../data/fighters/marrow-king';
 import { ROAD } from '../../data/tuning';
-import { at, idle, isAlive } from '../fighter';
+import { hurtBox, overlap, strikeBoxes } from '../boxes';
+import { at, idle, isAlive, stagger } from '../fighter';
 import { partOf, placeOfPart } from '../parts';
 import { layPatch } from '../patches';
 import { shout, throwBack } from '../roar';
@@ -92,6 +93,31 @@ function tearFree(world: World, f: Fighter, action: Extract<Action, { kind: 'ent
   else if (step >= length - steps) f.vz = -OUT / steps;
 }
 
+/** Struck where it hides, it is up in so much of the time it would take, */
+const FOUND = 0.5;
+
+/** Stands there like any stump, until somebody is past it, or strikes it, or it has waited long enough. Then it gets up. */
+function getUp(world: World, f: Fighter, action: Enter): void {
+  const { past, patience, long } = fighters.get(f.def).hides!;
+  const elves = world.state.fighters.filter((e) => e.team !== f.team && isAlive(e));
+  f.vx = f.vz = 0;
+  if (!f.memory.awake) {
+    f.memory.waits = (f.memory.waits ?? 0) + 1;
+    const found = elves.some((e) => strikeBoxes(e).some(({ box }) => overlap(box, hurtBox(f))));
+    const alone = !world.state.fighters.some((o) => o !== f && o.team === f.team && o.mind && isAlive(o) && !(o.action.kind === 'enter' && o.action.from === 'hidden' && !o.memory.awake));
+    if (!found && f.memory.waits < (alone ? patience : long) && !elves.some((e) => e.x - f.x >= past)) return void (action.step = 0);
+    Object.assign(f.memory, { awake: 1, found: found ? 1 : 0 });
+    if (found) action.step = Math.round(action.length * (1 - FOUND));
+    world.emit({ type: 'enemyEntered', who: f.id, def: f.def, from: 'hidden', at: at(f) });
+  }
+  const near = elves.toSorted((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+  if (near && action.step < action.length * 0.6) f.facing = near.x < f.x ? -1 : 1;
+  if (action.step < action.length) return;
+  // and stands there dazed: whoever looked twice has the first blows.
+  if (f.memory.found) stagger(world, f);
+  else idle(f);
+}
+
 /** Coming onto the road (`../arrive.ts`). Nothing can hurt it, and it can hurt nobody, until it is there. */
 export const enter: ActionRule<'enter'> = {
   kind: 'enter',
@@ -102,6 +128,7 @@ export const enter: ActionRule<'enter'> = {
     if (action.from === 'seat') return wake(world, f, action);
     if (action.from === 'above') return comeDown(world, f, action);
     if (action.from === 'bound') return tearFree(world, f, action);
+    if (action.from === 'hidden') return getUp(world, f, action);
     const { from, step, length } = action;
     f.vx = from === 'left' || from === 'right' ? f.facing * fighters.get(f.def).speed.along : 0;
     f.vz = 0;

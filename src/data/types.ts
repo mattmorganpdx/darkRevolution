@@ -74,6 +74,20 @@ export interface StrikeDef {
   mild?: number;
 }
 
+/** Jumps on whoever it hits and holds on (`src/sim/systems/clinging.ts`). It never holds them still: they only walk slower, and any swing or roll of theirs shakes it off. */
+export interface ClingDef {
+  /** Steps after which it lets go by itself. */
+  steps: number;
+  /** What is left of their walking speed. */
+  slows: number;
+  /** Harm it does every so many steps, which never interrupts them. */
+  harm: number;
+  every: number;
+  /** The most that may hold one elf at once, and where the difficulty is `mild`. */
+  most: number;
+  mildMost: number;
+}
+
 /**
  * Something an attack makes at step `at`: a thing that flies (id in `src/data/missiles`) or a patch of ground that harms
  * (id in `src/data/patches`). `x` is forward from the feet, `y` up, `z` across the road. With `aims: 'target'` a missile
@@ -114,6 +128,8 @@ export interface AttackDef extends StrikeDef {
   followsUntil?: number;
   /** Its weapon catches on a rock that stands between the hands and the end of its box: that is the end of it, and whoever holds it staggers. */
   catches?: boolean;
+  /** Whoever it hits and does not fell is held by whoever struck. */
+  clings?: ClingDef;
   /** Knocks things that fly out of the air, if they are `clearable`. */
   clears?: boolean;
   /** From this step the next action may cut it short. */
@@ -175,6 +191,8 @@ export interface PatchDef extends StrikeDef {
   moves?: number;
   /** While it is live, carries everybody who stands on it so many pixels a step, the way it was laid: a floor that tilts. */
   slides?: number;
+  /** While it is live, whoever walks on it has only this share of their speed. A roll is as quick as ever. Only for those it `harms`. */
+  slows?: number;
   /** Id in `src/render/props/patches.ts`. */
   look: string;
 }
@@ -255,6 +273,17 @@ export interface BoundDef {
   leash: number;
 }
 
+/** Stands among the scenery as if it were a part of it, until somebody is past it. It comes only by way of `hidden`. */
+export interface HideDef {
+  /** It wakes when a player is this far past it, along the road. Or is struck, and then it is found: it staggers. */
+  past: number;
+  /** Or after so many steps with nobody else left to fight, and `long` with somebody. */
+  patience: number;
+  long: number;
+  /** Steps it takes to get up. More where wind-ups are longer. */
+  rises: number;
+}
+
 export interface FighterDef {
   id: string;
   name: string;
@@ -289,6 +318,8 @@ export interface FighterDef {
   guard?: { stops: HarmKind[]; takes: number };
   /** Falls into a bone pile (GDD §4.3). */
   leavesPile?: boolean;
+  /** What it is made of, if that is not bone or flesh. */
+  matter?: Matter;
   /** Is bones, though it leaves no pile. */
   bones?: boolean;
   /** Comes in on the back of this fighter, by id, and gets up again when he can: `src/sim/systems/riding.ts`. */
@@ -297,6 +328,8 @@ export interface FighterDef {
   mount?: { beyond: number; seat: number };
   /** Grown into the wall by black chains. It comes only by way of `bound`, and is a Blackbone, but leaves no pile: felled, it is pulled back to where it hung. */
   bound?: BoundDef;
+  /** Hides as a piece of the scenery. */
+  hides?: HideDef;
   /** Has the long bar at the foot of the screen. */
   boss?: boolean;
   /** Nothing hurts it from the start: sets `Fighter.warded`, which its own rules may take away and give back. */
@@ -376,9 +409,10 @@ export interface DifficultyDef {
 /**
  * Up out of the ground, down from a wall, in from a side of the screen, or out of a gate behind the road: that is for a
  * boss, and takes a while. `seat` is for one who is `seated`, and `above` for one so large that only its feet come down (`DESCENT`). `bound`
- * hangs in the wall in plain sight until somebody comes near, and is for a fighter that is `bound`.
+ * hangs in the wall in plain sight until somebody comes near, and is for a fighter that is `bound`. `hidden` stands on the road
+ * at `x` and `z` in plain sight too, but nobody can tell what it is: for one that `hides`.
  */
-export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above' | 'bound';
+export type EntryWay = 'left' | 'right' | 'ground' | 'wall' | 'gate' | 'seat' | 'above' | 'bound' | 'hidden';
 
 export interface Spawn {
   /** Fighter id. */
@@ -461,6 +495,24 @@ export interface SignPlace {
   action?: Lesson;
 }
 
+/**
+ * A place off the road, one screen wide: a way in that is easy to miss, a hard fight that can be left alone, and a stand at
+ * the end of it (GDD §11.2). The rules are in `src/sim/systems/sides.ts`.
+ */
+export interface SidePlace {
+  id: string;
+  name: string;
+  /** The gap at the far edge of the road: its middle, and how far to either side of that it goes. Whoever walks on into it is there. */
+  way: { x: number; half: number };
+  /** The left edge of its screen, beyond the end of the road by a screen or more. The way back is at the left. */
+  at: number;
+  /** Begins when a player is `wakes` pixels inside, and not before: until then they can turn round. Its `at` is the same. */
+  wakes: number;
+  encounter: EncounterDef;
+  /** What the fight was for. `weapon` is the id of a weapon to be found there: `standReached` is sent when somebody walks up to it. `leaves` comes down before it when the fight is won. */
+  stand: { x: number; z: number; weapon: string | null; leaves: Array<{ kind: PickupKind; amount: number }> };
+}
+
 /** For a stage's road and its light. The backdrop `flat` is painted in these; a backdrop of its own may use them or not. */
 export interface StageColours {
   sky: string;
@@ -490,6 +542,7 @@ export interface StageDef {
   beacons: BeaconPlace[];
   signs: SignPlace[];
   hazards?: HazardPlace[];
+  sides?: SidePlace[];
   /** Where a horn is heard far off: each time the left edge of the screen passes one of these. Somebody may be seen there too, by the backdrop. */
   horns?: number[];
   /** Something vast walks far off: the road shakes with its steps. To be seen and heard only (`src/watch.ts`); no rule of the fight reads it. */

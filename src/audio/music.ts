@@ -89,6 +89,42 @@ const barrowMoor: Track = {
   },
 };
 
+// ---- The Thornwood. Locrian on D, in five slow beats: nothing in it comes home. Wood knocks on wood, never where the beat is,
+// something small answers from the other side, and a low reed goes round and round.
+
+const WOOD_BEAT = 0.98;
+const WOOD_TUNE = bars('D4:2 Eb4:1 C4:2 | Ab3:3 Bb3:2 | F4:1.5 Eb4:0.5 D4:1 C4:2 | -:5 | G4:2 F4:1 Eb4:2 | D4:1 Eb4:1 Ab3:3 | C4:2 Bb3:1 Ab3:2 | D4:4 -:1');
+const WOOD_CHORDS = ['D3 F3 Ab3', 'Bb2 D3 Ab3', 'F2 C3 Ab3', 'D3 Ab3 C4', 'G2 D3 Bb3', 'Ab2 Eb3 C4', 'Bb2 F3 Ab3', 'D3 F3 C4'];
+
+const thornwood: Track = {
+  id: 'thornwood',
+  write(bar, _, luck) {
+    const [long, at] = [WOOD_BEAT * 5, bar % 26];
+    const notes: Note[] = [];
+    if (bar % 2 === 0) {
+      notes.push(drone('D2', long * 2.1, 0.19));
+      // Leaves, when there is no wind.
+      const hz = 1500 + luck() * 900;
+      notes.push({ voice: 'noise', at: luck() * 2, length: long * 1.1, level: 0.03, attack: long * 0.5, held: long * 0.2, filter: { type: 'bandpass', hz, to: hz * 0.6, q: 0.9 }, wet: 0.6 });
+    }
+    const chord = WOOD_CHORDS[bar % 8].split(' ').map(pitch);
+    [0, 2, 3.5].forEach((beat, i) => {
+      if (i === 0 || luck() < 0.5) notes.push(...pluck(chord[i], beat * WOOD_BEAT, 0.15 - 0.02 * i, 2));
+    });
+    // A knock, and its answer from further off.
+    if (luck() < 0.6) {
+      const [when, hz] = [WOOD_BEAT * (1 + Math.floor(luck() * 3) + 0.33), 240 + luck() * 160];
+      for (const [i, wet] of [0.2, 0.9].entries()) for (const more of [0, 0.17]) notes.push({ voice: 'triangle', at: when + i * 1.1 + more, length: 0.09, level: i ? 0.06 : 0.12, hz: hz * (i ? 1.5 : 1), to: hz * 0.8, wet });
+    }
+    if (bar % 4 === 3) notes.push(...skin(0, 0.24, 48), ...skin(WOOD_BEAT * 2.5, 0.15, 48));
+    if (at >= 4 && at < 12) for (const n of barOf(WOOD_TUNE, at - 4)) notes.push(
+      { voice: 'horn', at: n.at * WOOD_BEAT, length: n.beats * WOOD_BEAT + 0.3, level: 0.11, hz: n.hz, attack: 0.12, held: 0.35, filter: { type: 'lowpass', hz: 1100 }, wet: 0.65 },
+      { voice: 'triangle', at: n.at * WOOD_BEAT, length: n.beats * WOOD_BEAT + 0.3, level: 0.06, hz: n.hz / 2, attack: 0.16, held: 0.35, wet: 0.65 });
+    if (at >= 15 && at < 23 && bar % 2 === 0) for (const hz of chord) notes.push({ voice: 'choir', at: 0, length: long * 1.8, level: 0.05, hz, attack: 2, held: 2, wet: 0.85 });
+    return { notes, seconds: long };
+  },
+};
+
 // ---- Inside the Mountain. No drum: the heart is that, and it is heard for itself (`heartbeat` in `cues.ts`). Two low voices a
 // half step apart that never settle, a slow tune far down, and now and then a chain that shifts in the wall.
 
@@ -347,7 +383,7 @@ const quiet: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, 'scorched-shore': scorchedShore, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
+export const TRACKS: Readonly<Record<string, Track>> = { 'cinder-road': cinderRoad, 'barrow-moor': barrowMoor, thornwood, 'scorched-shore': scorchedShore, 'inside-the-mountain': insideTheMountain, boss, rider, skarn: mountain, 'marrow-king': marrowKing, shore, menu, quiet };
 
 /** By the id a stage or an encounter gives. */
 const trackOf = (id: string, otherwise: Track): Track | null => (id === 'none' ? null : (TRACKS[id] ?? otherwise));

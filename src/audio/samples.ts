@@ -36,6 +36,9 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     partBroken: { type: 'partBroken', who: ids.boss, part: 'foot', at },
     partCame: { type: 'partCame', who: ids.boss, part: 'head', at },
     burned: { type: 'burned', who: bone, harm: 3, at },
+    clung: { type: 'clung', who: bone, whom: elf, at },
+    nipped: { type: 'nipped', who: bone, whom: elf, harm: 2, at },
+    letGo: { type: 'letGo', who: bone, whom: elf, shaken: true, at, dir: 1 },
     missileThrown: { type: 'missileThrown', id: 90, missile: 'arrow', who: bone, at },
     missileEnded: { type: 'missileEnded', id: 90, missile: 'arrow', how: 'rock', at },
     patchLaid: { type: 'patchLaid', id: 91, patch: 'skyfire', warns: 66, at },
@@ -72,6 +75,8 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     encounterBegan: { type: 'encounterBegan', encounter: 'first', boss: null },
     encounterCleared: { type: 'encounterCleared', encounter: 'first' },
     screenUnlocked: { type: 'screenUnlocked' },
+    wentAside: { type: 'wentAside', side: 'hollow', back: false },
+    standReached: { type: 'standReached', side: 'hollow', weapon: null, player: 0, at },
     beaconLit: { type: 'beaconLit', beacon: 'square', player: 0, at },
     roarStarted: { type: 'roarStarted', who: ids.boss, windup: 46, at },
     roared: { type: 'roared', who: ids.boss, radius: 170, at },
@@ -105,7 +110,10 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   // The rider's have luck of their own, so that they do not change how all those after them come out.
   const riders: Hearing = { luck: seeded(6), state };
   const RIDERS: ReadonlyArray<GameEvent['type']> = ['chargeSet', 'thrown', 'whistled', 'mounted', 'shookFree'];
-  const list: Array<{ name: string; sound: Sound | null }> = Object.values(all).map((event) => ({ name: event.type, sound: soundOf(event, RIDERS.includes(event.type) ? riders : hearing) }));
+  // Nor do those of the wood.
+  const wood: Hearing = { luck: seeded(8), state };
+  const WOOD: ReadonlyArray<GameEvent['type']> = ['clung', 'nipped', 'letGo', 'wentAside', 'standReached'];
+  const list: Array<{ name: string; sound: Sound | null }> = Object.values(all).map((event) => ({ name: event.type, sound: soundOf(event, RIDERS.includes(event.type) ? riders : WOOD.includes(event.type) ? wood : hearing) }));
   const add = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, hearing) });
 
   const addRider = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, riders) });
@@ -194,6 +202,14 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['swing, breath', { ...seen, type: 'swing', attack: attacks.get('emberling-brute.breath'), weapon: null, size: 0.9, dir: 1 }],
     ['tremor', { type: 'tremor', size: 1, at }],
   ] satisfies Array<[string, Sight]>) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, hearing) });
+  // And so do these.
+  const timber = { ...all.attackStarted, def: 'stumpback', attack: 'stumpback.slam', windup: 64 };
+  add('attackStarted, stumpback', timber);
+  add('attackStarted, twigling', { ...timber, def: 'twigling', attack: 'twigling.leap', windup: 38 });
+  for (const def of ['twigling', 'briar', 'stumpback']) add(`died, ${def}`, { ...all.died, def });
+  add('enemyEntered, stumpback', { ...all.enemyEntered, def: 'stumpback', from: 'hidden' });
+  add('missileThrown, thorn', { ...all.missileThrown, missile: 'thorn' });
+  add('patchLit, thorns', { ...all.patchLit, patch: 'thorns' });
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

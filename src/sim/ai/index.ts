@@ -1,6 +1,7 @@
 import { registry } from '../../core/registry';
 import { blade } from './blade';
 import { bowman } from './bowman';
+import { briar } from './briar';
 import { emberling } from './emberling';
 import { emberlingBrute } from './emberling-brute';
 import { knifer } from './knifer';
@@ -10,8 +11,10 @@ import { horse } from './horse';
 import { pikeman } from './pikeman';
 import { plain } from './plain';
 import { skarn } from './skarn';
+import { stumpback } from './stumpback';
+import { twigling } from './twigling';
 import { varn } from './varn';
 import { marrowbound } from './marrowbound';
 import type { MindEntry } from './types';
 
-export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, plain, bowman, pikeman, emberling, emberlingBrute]);
+export const minds = registry<MindEntry>('mind', [knifer, blade, grusk, varn, horse, skarn, marrowKing, marrowbound, plain, bowman, pikeman, emberling, emberlingBrute, twigling, briar, stumpback]);

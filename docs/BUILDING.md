@@ -15,6 +15,10 @@ What M2 stands on, and how to use each piece. The contracts are in `src/data/typ
 | A figure larger than a rig can be | `src/render/giants`; `FighterDef.rig` names it as it would a rig | `parts` |
 | A chain to cut, somebody bound in the wall, a heart that beats | `ThingPlace.id` and `HazardPlace.until`; `FighterDef.bound`; `beat` on a stage's `parts` | `mountain-6-chain`, `mountain-1-bound`, `mountain-8-heart` |
 | Something vast far off, whose steps shake the road | `StageDef.tremors`; seen and heard as the sight `tremor` (`src/watch.ts`), and `tremorNow` says where it is in its walk | `shore-1-beach` |
+| Somebody who hides as a piece of the scenery | `FighterDef.hides`, `from: 'hidden'` in the spawn | `wood-4-stumps`, `wood-4-wakes` |
+| One that jumps on and holds | `AttackDef.clings` | `wood-1-held` |
+| Ground that slows | `PatchDef.slows` | `wood-3-thorns` |
+| A place off the road | `StageDef.sides` | `wood-4-way`, `wood-hollow` |
 | A stage's colours and music | `StageDef.colours`, `music`; `EncounterDef.music` for a boss's own | `stage-barrow-moor` and the other two |
 | A boss's gift | `src/data/gifts` | `gift`, `gift-two`, `hud-gift` |
 | What a Revolution changes | `src/data/revolutions` | `title-revolution` |
@@ -26,7 +30,7 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 ## A stage
 
-All four are made. One that is not is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
+The first four are made, and the Thornwood is waiting for its boss. One that is not is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
 
 Every boss is made. A stage may still name an enemy that is not: a stand-in in `src/data/fighters/stand-ins.ts` is there until a real fighter with its id is in the list in `src/data/fighters/index.ts`, and then it is gone by itself, so the two merge in either order. A test refuses a finished stage whose boss is a stand-in. When you add the real one, delete its stand-in.
 
@@ -41,6 +45,38 @@ A rig that leaves no bones says how far it has gone to dust with `RigDef.gone`. 
 A backdrop with a sheet that is all dots can be filled at once with `pixelsOf` (`src/render/backdrop/shore/sky.ts`): many times quicker than a box for every pixel.
 
 The last screen of the Scorched Shore is measured from the end of its road (`SKARN` in `src/data/stages/scorched-shore.ts`), so its length can change without touching the boss's fight.
+
+## The Thornwood
+
+`?start&stage=thornwood`. It is `unfinished`, and not in `ROAD_OF_STAGES` yet: with an unfinished stage in that list the wheel would never turn (`nextOf` in `src/journey.ts`). Its place is between the Barrow Moor and the Scorched Shore. Its last screen (`OAK` in `src/data/stages/thornwood.ts`) is flat and empty, and nothing in the backdrop stands before it. The boss in it is a stand-in called `harrowroot`: a real fighter with that id takes its place by itself.
+
+`twigling`, `briar` and `stumpback` are ordinary enemies: name them in a wave. They are of wood (`FighterDef.matter`), leave no pile, and take most from Cut and Fire and least from Crush. A Twigling may be `calls`ed from the ground by a boss's attack, as a Blackbone is.
+
+**One that holds on.** `clings` on an attack: whoever it hits is held, walks at `slows` of their speed, and is nipped every so often. It must never trap anybody, so the rules are not in the table but in `src/sim/systems/clinging.ts`: any swing of the held elf shakes it off *whether it hits it or not*, so no new weapon has to think of it; so do a roll and any blow from either player; and it lets go by itself. One holds at a time on Squire, two on Knight.
+
+**One that hides.** It stands at its `x` and `z` from the time the place is seen, drawn by the same hand as the `stump` that is only a thing (`paintStump`). It gets up when a player is `past` it, or is struck (then it staggers), or after `patience` steps when nobody else is left, `long` otherwise. Nothing it does can hurt until it has got up, and then it has all of a wind-up still to go. Put more stumps than Stumpbacks on a road.
+
+**Ground that slows** goes for walking only. A roll is as quick as ever (`src/sim/drag.ts`).
+
+## A place off the road
+
+`StageDef.sides`: a gap at the far edge of the road, one screen beyond the end of it, a fight, and a stand. The rules are in `src/sim/systems/sides.ts`.
+
+```ts
+sides: [{
+  id: 'hollow', name: 'The hollow',
+  way: { x: 3390, half: 15 },          // clear of every encounter's screen (a test checks). Whoever walks on into it for half a second takes everybody along
+  at: LENGTH + 480,                    // the left edge of its screen: beyond the road by a screen or more
+  wakes: 190,                          // its fight begins this far in. Until then, and once it is won, the left edge leads back
+  encounter: { id: 'hollow', at: LENGTH + 480, waves: [...] },
+  stand: { x: 396, z: 54, weapon: null, leaves: [{ kind: 'sparks', amount: 60 }] },
+}]
+```
+
+- **To put a weapon on the stand** (the Reaper, in the Thornwood): set `stand.weapon` to its id, and give it once on the event `standReached` (`{ side, weapon, player }`), which is sent once in a game, when somebody walks up to the stand after the fight is won. The stand draws whatever `weaponArt` has under that id until then. Now it is `null`: the stand is empty, and the fight leaves Sparks and a loaf.
+- `StageState.side` says that they are in it, `sidesWon` that its fight is done. A fall goes back to the last Beacon on the road; what was dropped there waits beside the way in. It is no part of what has to be done for the stage, and no bot goes there by itself.
+- The way in and the place are the backdrop's to draw (`gap` and `paintHollow` in `src/render/backdrop/thorn/wood.ts`); a backdrop asks `sideOf(state.stage, stage)` whether the players are in it.
+- `pnpm balance --stage thornwood --side hollow --tries 0` plays its fight. `pnpm e2e hollow` walks in and out by the keys.
 
 ## Easier on Squire, and only there
 

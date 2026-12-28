@@ -9,6 +9,13 @@ export const missiles = registry<MissileDef>('missile', [
     speed: 5, lasts: 160, clearable: true, shows: true,
     harm: 15, mild: 0.48, kind: 'pierce', poiseHarm: 8, knockback: 14, knocksDown: false, hold: 3,
   },
+  // A Briar's, as long as a hand. Straight at whoever it was meant for, across the road too.
+  {
+    id: 'thorn', look: 'thorn',
+    size: { width: 14, height: 6, depth: 5 },
+    speed: 3.4, lasts: 160, clearable: true,
+    harm: 12, mild: 0.5, kind: 'pierce', poiseHarm: 8, knockback: 10, knocksDown: false, hold: 3,
+  },
   // Thrown high, and burns where it comes down.
   {
     id: 'gob', look: 'gob',
