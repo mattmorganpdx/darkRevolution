@@ -6,13 +6,14 @@ import { ROLL } from '../data/tuning';
 import { attacks } from '../data/attacks';
 import { movesOf } from '../data/weapons';
 import { finisherOf, hasCut, staminaFor } from '../sim/chain';
-import { attackOf, doneAt, elfOf, hurtBox, isAlive, spellOf } from '../sim';
+import { attackOf, doneAt, elfOf, hurtBox, isAlive } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
 import type { AttackDef } from '../data/types';
 import type { Fighter, SimState } from '../sim/types';
 import { isWall, keepOut, mindful, reachesIn, staysOut, wayOut } from './dangers';
 import { bait, type Baiting } from './baiting';
 import { aimAt, canHurt, cutChain, errand, foesOf } from './errands';
+import { casts } from './spells';
 import type { Bot } from './types';
 
 export interface Habits {
@@ -22,7 +23,7 @@ export interface Habits {
   big?: 'ends' | 'staggers';
   /** Hits out of his rolls, and holds Hit for whoever is on the way to him. */
   dashes?: boolean;
-  /** Casts the lesser spell too, when he is hurt. */
+  /** Casts the lesser spell too, as soon as it would do him good: he never waits for the great one. */
   lesser?: boolean;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
@@ -35,8 +36,6 @@ const KNOWS: Baiting = { tries: 1, late: 0, sloppy: 0 };
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
 const HURRY = 0.4;
-/** Of his health: below it a small heal is worth half a meter. */
-const HURT = 0.6;
 /** Steps of the same wave after which it swings anyway. A boss takes as long as it takes. */
 const IMPATIENT = 60 * 60;
 
@@ -127,9 +126,8 @@ export const fighting = ({ rolls, big, dashes, lesser, misses = 0, baits = KNOWS
   const led = rolls ? bait(state, player, baits, seed) : null;
   if (led) return led;
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
-  const spell = spellOf(state, player);
-  if (spell?.is === 'great' && far(foe) < 70) return press('power');
-  if (lesser && spell?.is === 'lesser' && me.health < me.maxHealth * HURT) return press('power');
+  const places = hurtable.map((f) => ({ f, at: aimAt(me, f) })).map(({ f, at }) => ({ f, dx: at.x - me.x, dz: at.z - me.z }));
+  if (casts({ state, me, places, beside: far(foe) < 70, soonest }, player, !!lesser)) return press('power');
   if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
 
   // What a chain holds open is worth shutting, if it is nearer than anybody and nobody is about to strike.

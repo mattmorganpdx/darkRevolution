@@ -39,6 +39,14 @@ export const patches = registry<PatchDef>('patch', [
   // What a weapon with Skyfire throws.
   { id: 'blaze', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 42, moves: 4.4, harm: 8, kind: 'fire', poiseHarm: 6, knockback: 14, knocksDown: false, hold: 2, harms: 'enemies' },
   { id: 'blaze-low', look: 'blaze', shape: { is: 'strip', width: 20, depth: 26 }, warns: 0, lives: 30, moves: 4.4, harm: 5, kind: 'fire', poiseHarm: 3, knockback: 10, knocksDown: false, hold: 1, harms: 'enemies' },
+  // ---- What the classes' spells lay
+  // The Warden's ring of shields: whoever comes to it is thrown back, and players in it take half.
+  { id: 'bulwark', look: 'shields', shape: { is: 'spot', radius: 78 }, warns: 0, lives: 300, every: 45, shelters: 0.5, harm: 6, kind: 'crush', poiseHarm: 26, knockback: 54, knocksDown: false, hold: 0, harms: 'enemies' },
+  // The Ranger's arrows, right across the road. Broad heads, that cut: they are of use against bones too.
+  { id: 'volley', look: 'volley', shape: { is: 'strip', width: 280, depth: 128 }, warns: 8, lives: 108, every: 12, harm: 24, kind: 'cut', poiseHarm: 38, knockback: 6, knocksDown: false, hold: 0, breaksGuard: true, harms: 'enemies' },
+  // The Cinderhand's fires. The great one burns him as well, but never throws him.
+  { ...burning, poiseHarm: 14, id: 'pyre', look: 'pyre', shape: { is: 'strip', width: 230, depth: 30 }, warns: 0, lives: 330, every: 24, harm: 26, own: 0.08, mild: 0.4, harms: 'enemies' },
+  { ...burning, id: 'cinders', look: 'flames', shape: { is: 'spot', radius: 15 }, warns: 0, lives: 130, every: 26, harm: 5, harms: 'enemies' },
   // Skarn's. His pillar is the road's own, called down by somebody. The line is two of three thirds, side by side.
   { id: 'skarn.fire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 60, lives: 16, harm: 38, mild: 0.53, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   { ...line, id: 'skarn.line', moves: 3 },

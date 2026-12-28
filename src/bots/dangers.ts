@@ -13,6 +13,9 @@ import type { Fighter, Patch, SimState } from '../sim/types';
 
 /** Ground that can harm an elf, and not one that only carries them along or is only for show. */
 const harmsElves = (p: Patch): boolean => patches.get(p.patch).harms !== 'enemies' && patches.get(p.patch).harm > 0 && patches.get(p.patch).lives > 0;
+const WELL = 0.25;
+/** The same for one elf: what he laid himself burns nobody else, and while he is well he fights on in it. */
+const harmsMe = (p: Patch, me: Fighter): boolean => harmsElves(p) || (p.by === me.id && !!patches.get(p.patch).own && me.health < me.maxHealth * WELL);
 /** A piece of the road from its near edge to its far one that burns where it lies: it is walked out of, along the road, and never rolled through. */
 export const isWall = (p: Patch): boolean => {
   const { shape, moves } = patches.get(p.patch);
@@ -53,7 +56,7 @@ function burns(state: SimState, { x, z }: { x: number; z: number }, me: Fighter)
   const wide: WorldBox = { ...at, x0: at.x0 - 3, x1: at.x1 + 3 };
   return state.patches.some((p) => {
     const { moves, shape } = patches.get(p.patch);
-    return harmsElves(p) && !moves && shape.is === 'spot' && isUnder(p, wide);
+    return harmsMe(p, me) && !moves && (shape.is === 'spot' || (p.by === me.id && shape.is === 'strip')) && isUnder(p, wide);
   });
 }
 
@@ -119,7 +122,7 @@ export function staysOut<T extends { moveX: Axis }>(state: SimState, me: Fighter
 }
 
 /** The first ground that somebody stands on, warning or burning, that can be walked out of. */
-export const burnsUnder = (state: SimState, me: Fighter): Patch | undefined => state.patches.find((p) => harmsElves(p) && !patches.get(p.patch).moves && !patches.get(p.patch).grows && isUnder(p, hurtBox(me)));
+export const burnsUnder = (state: SimState, me: Fighter): Patch | undefined => state.patches.find((p) => harmsMe(p, me) && !patches.get(p.patch).moves && !patches.get(p.patch).grows && isUnder(p, hurtBox(me)));
 
 /** Round whatever rock is in the way to `goal`, or to wherever one is going. */
 export const pastRocks = <T extends { moveX: Axis; moveZ: Axis }>(state: SimState, me: Fighter, want: T, goal?: { x: number; z: number } | null): T =>

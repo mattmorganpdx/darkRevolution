@@ -7,6 +7,7 @@ import { createInput } from './core/input';
 import { startLoop } from './core/loop';
 import { openStore } from './core/storage';
 import { layOutTouch, type ScreenShape } from './core/touch';
+import { classes } from './data/classes';
 import { readGifts } from './data/gifts';
 import { readHands } from './data/weapons';
 import { VIEW } from './data/tuning';
@@ -40,12 +41,13 @@ const game = createGame({
   bus,
   store: openStore(),
   seed: () => flags.seed ?? Math.floor(Math.random() * 2 ** 31),
-  trial: { gifts: readGifts(flags.gifts), hands: readHands(flags.hands), revolution: flags.revolution ?? undefined, all: flags.all, practice: flags.all || flags.start || !!flags.stage || !!flags.gifts || !!flags.hands || flags.revolution !== null },
+  trial: { gifts: readGifts(flags.gifts), hands: readHands(flags.hands), revolution: flags.revolution ?? undefined, all: flags.all, practice: flags.all || flags.start || !!flags.stage || !!flags.gifts || !!flags.hands || !!flags.classes.length || flags.revolution !== null },
 });
 
 if (flags.stage) game.draft.stage = flags.stage;
 if (flags.difficulty) game.draft.difficulty = flags.difficulty;
 if (flags.players === 2) game.join('keys');
+flags.classes.forEach((cls, player) => game.draft.players[player] && Object.assign(game.draft.players[player], { cls: classes.get(cls).id }));
 const scene = flags.scene ? scenes.get(flags.scene) : null;
 if (scene) {
   game.show(scene.make());

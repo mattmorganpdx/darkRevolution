@@ -17,6 +17,8 @@ export interface FightSetup {
   players?: number;
   gifts?: Gifts;
   hands?: Hands;
+  /** Class id. */
+  cls?: string;
   revolution?: number;
   /** Gives up after this many steps. */
   most?: number;
@@ -34,9 +36,9 @@ export interface FightResult {
 }
 
 /** One fight on an empty screen, without a stage round it: for balance, and for tests of the enemies. */
-export function runFight({ foes, difficulty, seed, bot, players = 1, gifts, hands, revolution, most = 60 * 120, watch }: FightSetup): FightResult {
+export function runFight({ foes, difficulty, seed, bot, players = 1, gifts, hands, cls = 'cleric', revolution, most = 60 * 120, watch }: FightSetup): FightResult {
   const { play } = bots.get(bot);
-  const state = createSim({ stage: 'yard', difficulty, revolution, seed, players: Array.from({ length: players }, (_, i) => ({ name: `BOT ${i + 1}`, cls: 'cleric', gifts, hands })) });
+  const state = createSim({ stage: 'yard', difficulty, revolution, seed, players: Array.from({ length: players }, (_, i) => ({ name: `BOT ${i + 1}`, cls, gifts, hands })) });
   state.stage.locked = true;
   let taken = 0;
   let come = 0;

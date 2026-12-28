@@ -1,5 +1,6 @@
 // What the enemies are meant to be worth, played out (issue #3). Wide enough to let numbers be tuned, not to let them drift.
 import { describe, expect, it } from 'vitest';
+import { classes } from '../data/classes';
 import { ROAD_OF_STAGES } from '../data/stages';
 import { runFights } from './fights';
 import { runStage } from './run';
@@ -158,6 +159,13 @@ describe('the Thornwood, up to where the Old Oak will stand', () => {
 });
 
 describe('a child who only presses Hit', () => {
+  it.each(classes.all.slice(1).map((c) => c.id))('finishes the first stage and the last as a %s too', { timeout: 240_000 }, (cls) => {
+    for (const stage of ['cinder-road', 'inside-the-mountain']) {
+      const runs = Array.from({ length: 5 }, (_, i) => runStage({ stage, difficulty: 'squire', seed: i + 1, players: [{ name: 'BOT', cls }] }, 'masher', { tries: 6 }));
+      expect(runs.filter((r) => r.end === 'cleared').length, stage).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it.each(ROAD_OF_STAGES.map((s) => s.id))('finishes %s on Squire, going back to a Beacon now and then', { timeout: 240_000 }, (stage) => {
     const runs = Array.from({ length: 16 }, (_, i) => runStage({ stage, difficulty: 'squire', seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, 'masher', { tries: 5 }));
     expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(13);

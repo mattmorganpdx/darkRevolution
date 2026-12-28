@@ -60,7 +60,19 @@ const thorn: Painter = ({ ctx, time }, x, y, m) => {
   drawLine(ctx, at(-9), at(-7), '#92465c', 3);
 };
 
-const painters: Record<string, Painter> = { arrow, gob, lance, thorn };
+/** The Ranger's: longer than a Bowman's, and it leaves a line of light behind it. */
+const shot: Painter = ({ ctx }, x, y, m) => {
+  const way = m.vx < 0 ? -1 : 1;
+  glow(ctx, x, y, 22, '#7fe0c0', 0.6);
+  for (const [v, long, colour] of [[-3, 40, 'rgba(127, 224, 192, 0.35)'], [0, 66, 'rgba(220, 255, 240, 0.7)'], [3, 40, 'rgba(127, 224, 192, 0.35)']] as const) drawLine(ctx, [x - way * long, y + v], [x - way * 16, y + v], colour);
+  drawLine(ctx, [x - way * 18, y], [x + way * 8, y], '#12201c', 3);
+  drawLine(ctx, [x - way * 18, y], [x + way * 8, y], '#e8c08a');
+  drawLine(ctx, [x - way * 20, y], [x - way * 14, y], '#7fe0c0', 5);
+  fillPolygon(ctx, [[x + way * 5, y - 5], [x + way * 18, y + 0.5], [x + way * 5, y + 6]], '#12201c');
+  fillPolygon(ctx, [[x + way * 7, y - 3], [x + way * 16, y + 0.5], [x + way * 7, y + 4]], '#f4fff8');
+};
+
+const painters: Record<string, Painter> = { arrow, gob, lance, thorn, shot };
 
 /** Its shadow is on the road under it, so that one can see how deep it flies. */
 export function drawMissile(frame: RoadFrame, m: Missile): void {

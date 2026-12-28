@@ -143,6 +143,10 @@ export interface Fighter extends Point {
   chain: { link: number; left: number; asked: number } | null;
   /** Steps its weapons still glow, after a Dawnburst. */
   glow: number;
+  /** Steps in which nothing staggers him yet: the Warden's Stand. */
+  stands: number;
+  /** Hits of his that still burn: the Cinderhand's Brand. */
+  brands: number;
   /** Steps in which a Hit is still out of a roll. */
   rolled: number;
   /** Steps Hit has been held. */

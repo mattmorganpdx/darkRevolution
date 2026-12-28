@@ -19,7 +19,7 @@ import { at } from './cinder';
 import { atSeat, floored, seated } from './king';
 import type { Scene } from './types';
 
-interface Strip {
+export interface Strip {
   id: string;
   make(): TestWorld;
   /** What the first player holds, by steps since the start. */
@@ -44,7 +44,7 @@ const is = (type: SimEvent['type']) => (e: SimEvent) => e.type === type;
 const mill = 4540;
 
 /** The elf on the road with enemies in front of it who only stand. */
-function meet(foes: Array<[def: string, ahead: number, beside: number, health?: number]>): TestWorld {
+export function meet(foes: Array<[def: string, ahead: number, beside: number, health?: number]>): TestWorld {
   const w = at(mill);
   w.state.stage.cleared = ['first', 'houses', 'lane', 'well', 'well-two', 'mill-yard', 'mill'];
   for (const [def, ahead, beside, health] of foes) w.put(def, { ahead, beside, mind: null, ...(health ? { health } : {}) });
@@ -171,7 +171,7 @@ const STRIPS: Strip[] = [
   { id: 'strip-king-falls', make: () => floored(46, (f) => (f.health = 1), 3), play: press('light'), from: is('died'), frames: [4, 40, 64, 110, 150, 230], grid: [2, 3] },
 ];
 
-function film({ make, play, from, after = 0, frames, grid: [across, down], shift = [0, 0], lessFlashing = false }: Strip, ctx: Ctx): void {
+function shoot({ make, play, from, after = 0, frames, grid: [across, down], shift = [0, 0], lessFlashing = false }: Strip, ctx: Ctx): void {
   const [width, height] = [Math.floor(VIEW.width / across), Math.floor(VIEW.height / down)];
   const canvas = Object.assign(document.createElement('canvas'), { width: VIEW.width, height: VIEW.height });
   const options = { ...defaultOptions(), lessFlashing };
@@ -210,7 +210,8 @@ const masher: Strip = {
   from: is('hit'), frames: Array.from({ length: 9 }, (_, i) => i * 14 + 1), grid: [3, 3], shift: [-20, -14],
 };
 
-export const strips: Scene[] = [...STRIPS, masher].map((strip) => {
+/** A strip as a scene of its own. */
+export function film(strip: Strip): Scene {
   let shown: HTMLCanvasElement | null = null;
   return {
     id: strip.id,
@@ -218,9 +219,11 @@ export const strips: Scene[] = [...STRIPS, masher].map((strip) => {
     paint(ctx) {
       if (!shown) {
         shown = Object.assign(document.createElement('canvas'), { width: VIEW.width, height: VIEW.height });
-        film(strip, shown.getContext('2d')!);
+        shoot(strip, shown.getContext('2d')!);
       }
       ctx.drawImage(shown, 0, 0);
     },
   };
-});
+}
+
+export const strips: Scene[] = [...STRIPS, masher].map(film);

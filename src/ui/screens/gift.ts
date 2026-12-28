@@ -148,7 +148,7 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   const held: Gifts = structuredClone(game.giftsOf(player));
   if (!done) (held[shows.weapon] ??= []).push(shows.gift.id);
   for (const r of done ? [66, 52, 38] : [48, 36, 24]) halo(ctx, Math.round(middle), y + 92, r, shows.gift.colour);
-  drawElf(ctx, Math.round(middle - 20), y + 132, { colour: game.state?.players[player]?.colour ?? player, time, hands, weapon: shows.weapon, gifts: held, action, scale: 2 });
+  drawElf(ctx, Math.round(middle - 20), y + 132, { colour: game.state?.players[player]?.colour ?? player, time, hands, weapon: shows.weapon, gifts: held, action, scale: 2, cls: game.state?.players[player]?.cls ?? game.draft.players[player]?.cls });
   drawThrown(ctx, Math.round(middle - 20), y + 132, held[shows.weapon] ?? [], action, time);
   ctx.restore();
   ctx.fillStyle = PALETTE.ash;

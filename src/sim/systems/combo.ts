@@ -27,7 +27,7 @@ export const combo: System = (world, events) => {
 
   for (const event of events) {
     if (event.type !== 'hit') continue;
-    const player = playerOf(state, event.who);
+    const player = event.who === event.whom ? -1 : playerOf(state, event.who);
     if (player >= 0) {
       const slot = state.players[player];
       const { combo: now, tally } = slot;
@@ -45,12 +45,12 @@ export const combo: System = (world, events) => {
     }
   }
   for (const event of events) {
-    const player = event.type === 'hit' ? playerOf(state, event.whom) : -1;
+    const player = event.type === 'hit' && event.who !== event.whom ? playerOf(state, event.whom) : -1;
     if (event.type === 'hit' && player >= 0) fill(state, player, ruleOf(state.players[player]).taken?.(world, player, event));
   }
   state.players.forEach((slot, player) => slot.joined && fill(state, player, ruleOf(slot).step?.(world, player)));
-  // Being hit ends it, even in the step of a hit of one's own.
-  const hit = new Set(events.flatMap((e) => (e.type === 'hit' ? [playerOf(state, e.whom)] : [])));
+  // Being hit ends it, even in the step of a hit of one's own. One's own fire does not.
+  const hit = new Set(events.flatMap((e) => (e.type === 'hit' && e.who !== e.whom ? [playerOf(state, e.whom)] : [])));
   state.players.forEach(({ combo: now }, player) => {
     if (now.count > 0 && (now.left <= 0 || hit.has(player))) end(world, player);
   });

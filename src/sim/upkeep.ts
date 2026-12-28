@@ -12,6 +12,7 @@ export function upkeep(state: SimState, f: Fighter): void {
   if (f.shaken > 0) f.shaken--;
   else f.poise = Math.min(poise, f.poise + (poiseReturns ? poise / poiseReturns : poise * POISE.refill));
   if (f.glow > 0) f.glow--;
+  if (f.stands > 0) f.stands--;
   if (f.rolled > 0) f.rolled--;
 
   const { kind, step } = f.action;

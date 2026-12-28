@@ -26,10 +26,10 @@ export const racksOf = ({ stage: { id, lit } }: SimState): RackPlace[] => {
   const { start, beacons } = stages.get(id);
   return [{ x: start, first: true }, ...beacons.filter((b) => lit.includes(b.id)).map(({ x }) => ({ x, first: false }))].map(({ x, first }) => ({ x: x + (first ? RACK.first : RACK.right), z: RACK.z, first }));
 };
-/** The rack a player stands by, if they may open it: nobody to fight, and nobody to be raised. Opening it is for the game, not the sim: it changes what the players are before the next step (`equip`). */
+/** The rack a player stands by, if they may open it: nobody to fight, and nobody to be raised. Nor while anybody's combo still runs: whoever presses Power as the last enemy falls meant a spell. Opening it is for the game, not the sim: it changes what the players are before the next step (`equip`). */
 export function rackBy(state: SimState, player: number): RackPlace | undefined {
   const elf = elfOf(state, player);
-  if (!elf || !isAlive(elf) || state.stage.locked || state.players.some((p) => p.fallen) || state.fighters.some(holdsRoad)) return undefined;
+  if (!elf || !isAlive(elf) || state.stage.locked || state.players.some((p) => p.fallen || p.combo.count > 0) || state.fighters.some(holdsRoad)) return undefined;
   const { x, z } = RACK.near;
   return racksOf(state).find((r) => Math.abs(r.x - elf.x) <= x && Math.abs(r.z - elf.z) <= z);
 }

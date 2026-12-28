@@ -212,6 +212,13 @@ export function samples(): Array<{ name: string; sound: Sound }> {
   add('enemyEntered, stumpback', { ...all.enemyEntered, def: 'stumpback', from: 'hidden' });
   add('missileThrown, thorn', { ...all.missileThrown, missile: 'thorn' });
   add('patchLit, thorns', { ...all.patchLit, patch: 'thorns' });
+  // The spells of the classes, with luck of their own too.
+  const spells: Hearing = { luck: seeded(9), state };
+  const addSpell = (name: string, event: GameEvent) => list.push({ name, sound: soundOf(event, spells) });
+  for (const power of ['stand', 'bulwark', 'shot', 'volley', 'brand', 'pyre']) addSpell(`powerCast, ${power}`, { ...all.powerCast, power });
+  addSpell('missileThrown, shot', { ...all.missileThrown, missile: 'shot' });
+  for (const patch of ['bulwark', 'volley', 'pyre', 'cinders']) addSpell(`patchLit, ${patch}`, { ...all.patchLit, patch });
+
   return list.flatMap(({ name, sound }) => (sound ? [{ name, sound }] : []));
 }
 

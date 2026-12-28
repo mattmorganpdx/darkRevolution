@@ -6,6 +6,7 @@
 //   ?revolution=N     that pass through the game
 //   ?gifts=LIST       weapons that hold gifts from the start: sword:toll,spear:toll
 //   ?hands=A,B        weapons in the Hit hand and the Big hand from the start: spear,twinhead
+//   ?class=ID         what the first player is; warden,ranger for two
 //   ?all              as if every stage were finished and offered
 //                     (with any of these and ?start, how far one has come is not saved)
 //   ?start            straight into the stage, past the menus
@@ -22,6 +23,7 @@ export interface Flags {
   revolution: number | null;
   gifts: string;
   hands: string | null;
+  classes: string[];
   all: boolean;
   start: boolean;
   debug: boolean;
@@ -42,6 +44,7 @@ export function readFlags(search: string): Flags {
     revolution: number('revolution'),
     gifts: query.get('gifts') ?? '',
     hands: query.get('hands'),
+    classes: query.get('class')?.split(',') ?? [],
     all: on('all'),
     start: on('start'),
     debug: on('debug'),

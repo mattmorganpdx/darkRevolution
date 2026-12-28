@@ -85,6 +85,12 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'burned':
         rise(e.at, 'ember', 5, 7, 30);
         break;
+      case 'powerCast':
+        if (e.power === 'mend') rise(e.at, 'mote', 16, 11);
+        if (e.power === 'stand' || e.power === 'bulwark') for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: e.power === 'stand' ? 7 : 16, speed: [1, 3], up: 62, spread: 26, life: [24, 46], size: [1.2, 3], wide: 12 });
+        if (e.power === 'shot' || e.power === 'volley') rise(e.at, 'cold', 8, 12);
+        if (e.power === 'brand' || e.power === 'pyre') rise(e.at, 'ember', e.power === 'brand' ? 18 : 30, 14, 44);
+        break;
       case 'missileEnded':
         if (e.how !== 'hit') spray(e.at, luck.chance(0.5) ? 1 : -1, { kind: e.missile === 'gob' ? 'ember' : 'wood', count: 5, speed: [0.8, 2.2], up: 70, spread: 60, life: [16, 30] });
         break;
@@ -243,6 +249,7 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
         const beat = (every: number) => (state.step + f.id * 5) % every < pulse.steps;
         if (f.action.kind === 'roll' && beat(4)) puff({ x: f.x, y: 0, z: f.z }, 2, 0.6, [1.5, 2.6]);
         // What a Dawnburst leaves on the weapons.
+        if (f.brands > 0 && beat(6)) rise({ x: f.x + f.facing * 14, y: 10, z: f.z }, 'ember', 1, 14, 34);
         if (f.glow > 0 && beat(7)) rise({ x: f.x + f.facing * 14, y: 0, z: f.z }, 'mote', 1, 14, 44);
       }
     },

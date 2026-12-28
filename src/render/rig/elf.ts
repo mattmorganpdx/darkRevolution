@@ -42,6 +42,30 @@ const WHITE = ink('#fdf6ea');
 const FIRE = ink('#4fa0ff', { light: '#6fb8ff', dark: '#2f6ad8', rim: '#a8d8ff', lined: false, glows: true });
 const FIRE_HEART = ink('#e4f6ff', { lined: false, glows: true });
 const GEM = ink('#7df0b0');
+const EMBER = ink('#e8783c', { light: '#ffa04a', dark: '#a83c24', rim: '#ffd07a', lined: false, glows: true });
+const EMBER_HEART = ink('#fff0c8', { lined: false, glows: true });
+const COAL = ink('#3a2a2c', { light: '#54383a', dark: '#241a1e', rim: '#8c4a3a' });
+const STEEL = ink('#6f8fb4', { light: '#a9c4dc', dark: '#46608a', rim: '#e4f0f8' });
+const STEEL_FAR = ink('#46608a', { dark: '#33476a', rim: '#7f9cc0' });
+const HIDE = ink('#8a6238', { light: '#b08450', dark: '#5f4226', rim: '#d8ac70' });
+const HIDE_FAR = ink('#5f4226', { dark: '#442f1c', rim: '#94703e' });
+const TEAL = ink('#3fa68c', { light: '#7fe0c0', dark: '#28705f', rim: '#dcfff0' });
+
+/** The marks of a class, on the same elf: what he wears over the cloth, which stays in the player's own colour. */
+interface Marks {
+  /** Breastplate and shoulder; arms; and a band along the hem of the cloak. */
+  chest: Ink;
+  arm: Ink;
+  farArm: Ink;
+  tunic?: Ink;
+  band?: Ink;
+}
+const PLAIN: Marks = { chest: SILVER, arm: SILVER, farArm: SILVER_FAR };
+const MARKS: Partial<Record<string, Marks>> = {
+  warden: { chest: STEEL, arm: STEEL, farArm: STEEL_FAR, band: STEEL },
+  ranger: { chest: HIDE, arm: HIDE, farArm: HIDE_FAR, band: TEAL },
+  cinderhand: { chest: COAL, arm: COAL, farArm: SILVER_FAR, tunic: COAL, band: EMBER },
+};
 const GOLD = ink('#f0c860', { light: '#ffe9a8', dark: '#b88a30', rim: '#fff4cc' });
 const GLASS = ink('#58c8c0', { light: '#a8f0e4', dark: '#2f8a8c', rim: '#e0fff8' });
 
@@ -116,9 +140,11 @@ function stowed(id: string, b: Body): Held {
 }
 
 function paint(plate: Plate, p: Pose, look: Look): void {
-  const { fighter: f, time, colour } = look;
+  const { fighter: f, time, colour, cls = '' } = look;
   const b = solve(BUILD, p);
-  const c = CLOTHS[colour ?? 0] ?? CLOTHS[0];
+  const marks = MARKS[cls] ?? PLAIN;
+  const own = CLOTHS[colour ?? 0] ?? CLOTHS[0];
+  const c = { ...own, tunic: marks.tunic ?? own.tunic };
   const now = strikeNow(f);
   const weapon = f.weapon ?? 'sword';
   const art = weaponArt[weapon] ?? weaponArt.sword;
@@ -134,12 +160,13 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const other = weapon === hit ? big : hit;
   if (other !== 'sword' && weaponArt[other]) paintWeapon(plate, weaponArt[other], tucked(stowed(other, b)), 'dull');
   const casting = f.action.kind === 'cast';
-  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - drawsOf(weapon) - 1) < 2) ? 'flash' : 'bright';
+  const sheen = (casting && !(cls in MARKS) && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - drawsOf(weapon) - 1) < 2) ? 'flash' : 'bright';
   const behind = p.under > 0.5;
   const held = look.gifts?.[weapon];
   const wield = () => {
     paintWeapon(plate, art, b.weapon, sheen, held);
-    if (held?.some((id) => gifts.get(id).aflame)) paintFlames(plate, art, b.weapon, time);
+    if (f.brands > 0) paintFlames(plate, art, b.weapon, time, EMBER, EMBER_HEART);
+    else if (held?.some((id) => gifts.get(id).aflame)) paintFlames(plate, art, b.weapon, time);
   };
   if (behind) wield();
 
@@ -147,9 +174,10 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const going = f.facing * f.vx;
   const wave = Math.sin(time / 7) * (2 + Math.abs(going) * 3);
   const sway = clamp(20 + p.trail + p.lean * 0.5 + going * 24 + wave, -20, 100);
-  paintCloak(plate, b, c, lying ? 20 : sway, wave, lying);
+  paintCloak(plate, b, c, lying ? 20 : sway, wave, lying, marks.band);
+  if (cls === 'ranger' && !lying) paintQuiver(plate, b);
 
-  paintArm(plate, b, 'farArm', SILVER_FAR, SKIN_FAR, c.lining);
+  paintArm(plate, b, 'farArm', marks.farArm, SKIN_FAR, c.lining);
   paintLeg(plate, b.farLeg, HOSE_FAR, BOOT_FAR, p.spin);
   if (other === 'sword') paintWeapon(plate, weaponArt.sword, tucked(stowed('sword', b)), 'dull');
   paintLeg(plate, b.nearLeg, HOSE, BOOT, p.spin);
@@ -158,36 +186,64 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const chest = (x: number, y: number) => beside(b.neck, b.chestTurn, x, y);
   const hip = (x: number, y: number) => beside(b.hips, b.hipTurn * 0.6, x, y);
   plate.polygon([hip(-4.2, 4), hip(4.2, 4), hip(5.6, -5), hip(2.4, -4), hip(0.4, -6.6), hip(-2.2, -4), hip(-5.6, -5.4)], c.tunic);
-  plate.polygon([chest(-4.4, 0), chest(3.6, 0.4), chest(5.8, -4.4), hip(4, 3), hip(-4, 3), chest(-5, -4)], SILVER);
+  plate.polygon([chest(-4.4, 0), chest(3.6, 0.4), chest(5.8, -4.4), hip(4, 3), hip(-4, 3), chest(-5, -4)], marks.chest);
   plate.polygon([hip(-4.3, 4.2), hip(4.3, 4.2), hip(4.3, 1.8), hip(-4.3, 1.8)], LEATHER);
   plate.inlay(() => plate.disc(hip(2.8, 3), 1.1, GOLD));
 
-  paintHead(plate, b, clamp(p.trail * 0.7 + going * 16 + wave, -10, 70), lying);
+  paintHead(plate, b, clamp(p.trail * 0.7 + going * 16 + wave, -10, 70), lying, cls === 'ranger' ? c.cloak : undefined);
 
   if (f.action.kind === 'drink' && through(f) > 0.12 && through(f) < 0.88) paintFlask(plate, b);
   if (!behind) wield();
-  paintArm(plate, b, 'nearArm', SILVER, SKIN, c.tunic);
+  paintArm(plate, b, 'nearArm', marks.arm, cls === 'cinderhand' ? EMBER : SKIN, c.tunic);
+  if (cls === 'cinderhand') paintBurningHand(plate, b, time);
   // The hood, down about his neck, and the shoulder-plate.
   plate.polygon([chest(-6.6, -2.4), chest(-5.8, 1.6), chest(-2, 2.6), chest(3.4, 1.6), chest(4.6, -1.2), chest(0.5, -3.4)], c.cloak);
   const { root, joint } = b.nearArm;
-  plate.limb(root, [root[0] + (joint[0] - root[0]) * 0.3, root[1] + (joint[1] - root[1]) * 0.3], 3.1, 2.6, SILVER);
+  const guard = (t: number): Vec => [root[0] + (joint[0] - root[0]) * t, root[1] + (joint[1] - root[1]) * t];
+  plate.limb(root, guard(0.3), 3.1, 2.6, marks.arm);
+  // Twice the size, and in two plates.
+  if (cls === 'warden') {
+    plate.limb(guard(0.1), guard(0.5), 4.4, 3.6, STEEL_FAR);
+    plate.limb([root[0], root[1] + 0.8], guard(0.22), 4.8, 4.2, STEEL);
+    plate.inlay(() => plate.disc(guard(0.08), 1.3, GOLD));
+  }
   plate.bend(null);
 }
 
 /** Small flames all along the striking part of a weapon. They stand up, however it is held. */
-function paintFlames(plate: Plate, art: WeaponArt, held: Held, time: number): void {
+function paintFlames(plate: Plate, art: WeaponArt, held: Held, time: number, outer = FIRE, heart = FIRE_HEART): void {
   const [low, high] = art.sweep;
   for (let i = 0; i < 6; i++) {
     const t = (i + 0.5) / 6;
     const [x, y] = onWeapon(held, low[0] + (high[0] - low[0]) * t, low[1] + (high[1] - low[1]) * t);
     const tall = 4.2 + 2.6 * Math.sin(time / 5 + i * 2.1);
     const lick = Math.sin(time / 7 + i) * 1.4;
-    plate.polygon([[x - 1.9, y - 0.6], [x + lick, y + tall], [x + 1.9, y - 0.6]], FIRE);
-    plate.polygon([[x - 0.9, y - 0.4], [x + lick * 0.6, y + tall * 0.55], [x + 0.9, y - 0.4]], FIRE_HEART);
+    plate.polygon([[x - 1.9, y - 0.6], [x + lick, y + tall], [x + 1.9, y - 0.6]], outer);
+    plate.polygon([[x - 0.9, y - 0.4], [x + lick * 0.6, y + tall * 0.55], [x + 0.9, y - 0.4]], heart);
   }
 }
 
-function paintCloak(plate: Plate, b: Body, c: Cloth, sway: number, wave: number, lying: boolean): void {
+/** Arrows over his far shoulder. */
+function paintQuiver(plate: Plate, b: Body): void {
+  const at = (x: number, y: number) => beside(b.neck, b.chestTurn, x, y);
+  for (const x of [-8.4, -6.6, -4.8]) {
+    plate.line(at(x + 0.6, -2), at(x, 5), LEATHER);
+    plate.polygon([at(x - 1, 3.4), at(x, 7), at(x + 1, 3.4)], TEAL);
+  }
+  plate.polygon([at(-9.4, 1.6), at(-4, 1.6), at(-2.4, -11), at(-6.6, -11.6)], HIDE);
+}
+
+/** The hand he holds it in burns, and he does not seem to mind. */
+function paintBurningHand(plate: Plate, b: Body, time: number): void {
+  const [x, y] = b.nearArm.end;
+  for (const [dx, tall, turn] of [[-1.6, 4.6, 0], [1.4, 5.6, 2.2]] as const) {
+    const high = tall + Math.sin(time / 5 + turn) * 1.4;
+    plate.polygon([[x + dx - 1.6, y + 0.6], [x + dx - 0.8, y + high], [x + dx + 1.6, y + 0.6]], EMBER);
+  }
+  plate.disc([x, y], 1.1, EMBER_HEART);
+}
+
+function paintCloak(plate: Plate, b: Body, c: Cloth, sway: number, wave: number, lying: boolean, band?: Ink): void {
   const back = beside(b.neck, b.chestTurn, -6, 0.5);
   const front = beside(b.neck, b.chestTurn, 2, -1);
   const hang = (from: Vec, by: number, lengths: readonly number[]): Vec[] => {
@@ -201,6 +257,10 @@ function paintCloak(plate: Plate, b: Body, c: Cloth, sway: number, wave: number,
   const mid = (t: number, by: number): Vec => towards([o[0] + (i[0] - o[0]) * t, o[1] + (i[1] - o[1]) * t], -90 - sway, by);
   // Its hem is cut into points, like leaves.
   plate.polygon([...outer, mid(0.25, -2.2), mid(0.42, 1.6), mid(0.62, -2), mid(0.8, 1), ...inner.toReversed()], c.cloak);
+  if (band === undefined) return;
+  // Along the hem, following its points.
+  const up = (from: readonly Vec[], t: number): Vec => [from.at(-1)![0] + (from.at(-2)![0] - from.at(-1)![0]) * t, from.at(-1)![1] + (from.at(-2)![1] - from.at(-1)![1]) * t];
+  plate.inlay(() => plate.polygon([o, mid(0.25, -2.2), mid(0.42, 1.6), mid(0.62, -2), mid(0.8, 1), i, up(inner, 0.42), up(outer, 0.42)], band));
 }
 
 function paintArm(plate: Plate, b: Body, which: 'nearArm' | 'farArm', plateInk: Ink, skin: Ink, sleeve: Ink): void {
@@ -223,7 +283,7 @@ function paintLeg(plate: Plate, { root, joint, end }: Body['nearLeg'], hose: Ink
   });
 }
 
-function paintHead(plate: Plate, b: Body, stream: number, lying: boolean): void {
+function paintHead(plate: Plate, b: Body, stream: number, lying: boolean, hood?: Ink): void {
   const h = (x: number, y: number): Vec => beside(b.head, b.headTurn, x, y);
   // Long hair, down the back.
   const fall = lying ? b.headTurn - 100 : -104 - stream;
@@ -246,6 +306,8 @@ function paintHead(plate: Plate, b: Body, stream: number, lying: boolean): void 
     plate.line(h(4.6, 2.6), h(-5, 3), SILVER);
     plate.disc(h(4, 2.8), 0.8, GEM);
   });
+  // Up, over his hair, with only the ear out of it.
+  if (hood !== undefined) plate.polygon([h(5.4, 2.6), h(4.4, 5.8), h(0.6, 7.6), h(-4.6, 6.6), h(-7.4, 2), h(-6.6, -4.6), h(-2.4, -5.4), h(-0.8, -1), h(-0.2, 2.6), h(2.6, 3.4)], hood);
   // The ear is what makes him an elf: longer than his face, and over everything.
   plate.polygon([h(-0.2, -2), h(0.9, 0.8), h(-4, 3), h(-13.4, 7), h(-6, 0.4), h(-2.2, -2.4)], SKIN);
   plate.inlay(() => plate.line(h(-1.4, -0.6), h(-6, 2), SKIN_FAR));

@@ -53,7 +53,7 @@ const attacks: AttackDef[] = [
   ...[0, 1, 2].map((gap) => calls(`skarn.lines-${gap}`, 230, [...line(gap, false), ...line((gap + 1) % 3, true, 96)])),
 ];
 
-const foot = { y: 0, size: { width: 84, height: 44, depth: 24 }, health: 215, takes: { cut: 1.12, crush: 1.2, pierce: 0.85 } };
+const foot = { y: 0, size: { width: 84, height: 44, depth: 24 }, health: 215, takes: { cut: 1.12, crush: 1.2, pierce: 0.85, fire: 0.4 } };
 
 /** GDD §7.4. All that is ever seen of him is two legs, a tail and, when a foot gives way, his head. */
 export const skarn: FighterDef = {
@@ -71,7 +71,7 @@ export const skarn: FighterDef = {
   parts: [
     { ...foot, id: 'near-foot', x: 112, z: -14 },
     { ...foot, id: 'far-foot', x: 6, z: 18, warded: true },
-    { id: 'head', x: 90, y: 0, z: 0, size: { width: 130, height: 64, depth: 34 }, takes: { cut: 1.81, crush: 1.54, pierce: 1.53 }, away: true },
+    { id: 'head', x: 90, y: 0, z: 0, size: { width: 130, height: 64, depth: 34 }, takes: { cut: 1.81, crush: 1.54, pierce: 1.53, fire: 0.4 }, away: true },
   ],
   bars: { poise: ['near-foot', 'far-foot'] },
   attacks,

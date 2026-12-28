@@ -24,7 +24,7 @@ const CHILD = {
   /** The share of burning ground, or ground about to burn, that a child walks out of, and how long it takes to see it. */
   flees: 0.7, slow: { from: 10, to: 50 },
   /** Looks at the meter, and at the flasks, every so often, and then sometimes does something about it. */
-  looks: 120, power: 0.5, flask: 0.3,
+  looks: 120, power: 0.5, small: 0.25, flask: 0.3,
   /** Things to break that are this near are broken first. */
   breaks: 110,
   /** Knows that the stones are the thing, but not always which way round, and is often slow to get off the line. */
@@ -70,7 +70,9 @@ export const child: BotEntry = {
     if (coming) return { ...NO_INPUT, roll: press, moveX: coming.from };
     const look = Math.floor(now / CHILD.looks);
     const slot = state.players[player];
-    if (spellOf(state, player)?.is === 'great' && luck(5, look) < CHILD.power) return { ...NO_INPUT, power: press };
+    const ready = spellOf(state, player);
+    // A small one that is always good for something is spent sooner than it should be.
+    if (ready && luck(5, look) < (ready.is === 'great' ? CHILD.power : ready.spell.heals ? 0 : CHILD.small)) return { ...NO_INPUT, power: press };
     if (me.health < me.maxHealth * 0.35 && slot.flasks > 0 && luck(6, look) < CHILD.flask) return { ...NO_INPUT, flask: press };
 
     const kind = luck(7);

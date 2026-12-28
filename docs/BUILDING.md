@@ -154,23 +154,27 @@ Kept: `Traveller.hands` (null until somebody changes them) and `tempers` in the 
 
 ## A class
 
-A file in `src/data/classes` and a line in its `index.ts`; the Cleric is the pattern.
+A file in `src/data/classes` and a line in its `index.ts`. There are four (`cleric`, `warden`, `ranger`, `cinderhand`), and the first is for whoever has not chosen.
 
 ```ts
-meter: { name: 'Faith', full: 100, rule: 'faith' },          // `colours` for the four rows of its bar
-spells: { lesser: { id: 'mend', name: 'Mend', about: '...' }, great: { id: 'dawnburst', ... } },
-knack: { id: 'shared-flask', about: '...' },                  // read where it matters: `drinkers` in `actions/drink.ts`
-cost: null,                                                   // or what it costs, in words
-body: { health: 1.3, roll: 0.8, refill: 0.8 },                // the numbers of knack and cost: also `speed` and `flask`
+meter: { name: 'Resolve', full: 100, rule: 'resolve', colours: [...] },   // `colours` for the four rows of its bar; the second is the class's own colour
+fills: 'Fills as you hit, and more as you are hit.',          // the class screen
+spells: { lesser: { id: 'stand', name: 'Stand', about: '...' }, great: { id: 'bulwark', ... } },   // `heals` for one the HUD speaks of only to the hurt
+knack: { id: 'stout', about: '...' },                         // read where it matters: `drinkers` in `actions/drink.ts`, `leaveFire` in `making.ts`
+cost: '...',                                                  // in words, or null
+body: { health: 1.15, roll: 0.75, refill: 0.75 },             // the numbers of knack and cost: also `speed` and `flask`
 ```
 
-- **The meter** is `PlayerSlot.meter`, whatever the class calls it. Its rule is a file in `src/sim/meters`: `landed` for each hit on an enemy (`worth` is what the combo makes of it), `taken` for each hit the player takes, `step` once a step. Each gives back how much. `fill(state, player, by)` in `src/sim/spells.ts` for anything else.
-- **A spell** is a file in `src/sim/powers` (`PowerRule`): how long he casts, when it goes off, how far it reaches, what it does. `helps` says whether a lesser one would do anything now; if not, Power does nothing and costs nothing. `dusts` turns bone piles to dust. While he casts, nothing hurts him.
-- **Power casts what is ready** (`spellOf`): the great one with a full meter; the lesser with half (`SPELLS.lesser`), which it costs. Beside a fallen friend Power, held, raises him, and no lesser spell is cast.
+- **The meter** is `PlayerSlot.meter`, whatever the class calls it. Its rule is a file in `src/sim/meters`: `landed` for each hit on an enemy (`worth` is what the combo makes of it; `hit.weapon` is null for what a spell or a gift threw or laid, and that fills nothing but Faith), `taken` for each hit the player takes, `step` once a step. Each gives back how much. `fill(state, player, by)` in `src/sim/spells.ts` for anything else.
+- **A spell** is a file in `src/sim/powers` (`PowerRule`): how long he casts, when it goes off, how far it reaches, what it does. `helps` says whether it would do anything now; if not, Power does nothing and costs nothing (`foesInSight` in `powers/foes.ts`). `raises` is for one that raises a fallen friend by itself: any other is not cast beside him. `dusts` turns bone piles to dust. While he casts, nothing hurts him.
+- **What a spell leaves** is a missile (`shot`) or a patch (`bulwark`, `volley`, `pyre`, `cinders`), or a number on the elf that runs out: `Fighter.stands` in steps, `Fighter.brands` in hits. Both are read in `src/sim/hits.ts`. `PatchDef.shelters` is what is left of any harm to a player who stands in it, `PatchDef.own` the share of its harm that whoever laid it takes too.
+- **Power casts what is ready** (`spellOf`): the great one with a full meter; the lesser with half (`SPELLS.lesser`), which it costs. Beside a rack, with nobody to fight, it opens that instead, but not while anybody's combo still runs (`rackBy`): so nobody who casts at the last enemy finds himself at the rack.
 - `bodyOf(state, f, what)` in `src/sim/body.ts` reads `body`.
-- Its sound is by spell id in `powerCast` (`src/audio/cues.ts`), its light in `src/render/fx/light.ts`: only what `dusts` lights the whole road.
-- **Changing it**: up and down at the rack where a stage begins, as soon as there is a second class (`game.beClass`). The class screen of a new game (`src/ui/screens/class.ts`) shows the Cleric and three cloths: it is still to be made a choice.
-- Bots cast the great spell. `Habits.lesser` casts the other when hurt, which suits Mend and maybe no other.
+- **Its look** is `MARKS` in `src/render/rig/elf.ts`: over the cloth, which keeps the player's colour. A spell's moment is in `src/render/fx/spells.ts` and `sprays.ts`, its patch in `src/render/props/spells.ts`, its sound in `SPELLS` and `GROUND` in `src/audio/cues.ts`. Only what `dusts` lights the whole road.
+- **Changing it**: up and down at the rack where a stage begins (`game.beClass`). A sign may say `{meter}` and `{great}`: the reader's own.
+- **Bots**: `src/bots/spells.ts` says when each spell is worth casting. `learner` waits for the great one, `mender` spends as soon as the lesser would do him good, and the great one should win. `pnpm balance --class warden ...`, `--class warden,ranger --players 2`, and `--classes` for every class on every stage and against its boss. In the address: `?class=warden`.
+- Hold it to `--classes`: none more than about ten points from the Cleric against any boss, and `masher` on Squire finishes with every one.
+- Scenes: `classes`, `class-ID`, `class-second`, `hud-ID`, `hud-ID-half`, and a film of every spell, `spell-ID`.
 
 ## Things that fly
 
@@ -182,7 +186,7 @@ makes: [{ at: 50, missile: 'gob', x: 24, y: 60, aims: 'target' }]      // comes 
 throwMissile(world, 'arrow', { from: { x, y, z }, dir: -1, by: f });
 ```
 
-It hits whoever is not on its thrower's side, ends on them, on a rock or on the ground, and may leave a patch (`leaves`). Whoever is in the safe half of a roll is through it for good. `clearable` ones are knocked down by an attack that `clears`: all of the Twinhead's, and every blow of a Big hand. Events: `missileThrown`, `missileEnded`; a hit is an ordinary `hit` whose `attack` is the missile's id (`strikeOf` finds it).
+It hits whoever is not on its thrower's side, ends on them, on a rock or on the ground, and may leave a patch (`leaves`). Whoever is in the safe half of a roll is through it for good. `clearable` ones are knocked down by an attack that `clears`: all of the Twinhead's, and every blow of a Big hand. Events: `missileThrown`, `missileEnded`; a hit is an ordinary `hit` whose `attack` is the missile's id (`strikeOf` finds it). Of a boss's parts it finds one that can be hurt before one that cannot.
 
 `shows: true` draws its way on the road while an attack makes it ready, as far as the first rock, and white for the last moment. It is for one that flies level and is not aimed (`src/render/props/aims.ts`). The arrow has it.
 

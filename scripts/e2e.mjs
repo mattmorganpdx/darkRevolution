@@ -90,6 +90,8 @@ const runs = {
     await keyboard.press('Enter');
     await inPhase(game, 'class');
     await keyboard.press('Enter');
+    await until(game, 'the second to choose', (g) => g.phase === 'class');
+    await keyboard.press('Enter');
     await inPhase(game, 'difficulty');
     await keyboard.press('ArrowRight');
     await keyboard.press('Enter');
@@ -375,6 +377,8 @@ const runs = {
   'whole-knight': (open) => whole(open, 'knight', 1),
   'whole-squire-two': (open) => whole(open, 'squire', 2),
   'whole-knight-two': (open) => whole(open, 'knight', 2),
+  /** Two players of two classes that are not the first. */
+  'whole-classes': (open) => whole(open, 'squire', 2, ['warden', 'cinderhand']),
 
   /** The Barrow Moor with two at the keys on Knight: each of its parts, both who are new on it, and out at the other end. */
   async moor(open) {
@@ -614,6 +618,11 @@ const runs = {
     await press('KeyD');
     await press('KeyG');
     await page.screenshot({ path: 'shots/whole/rack.png' });
+    // Down is the next class.
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await page.screenshot({ path: 'shots/whole/rack-class.png' });
+    assert.equal((await game.look()).state.players[0].cls, 'ranger');
     await press('Enter');
     assert.equal((await game.look()).phase, 'stage');
     assert.deepEqual(await handsOf(game), { hit: 'spear', big: 'sword' });
@@ -878,7 +887,7 @@ async function drive(game, { many, seed, hands, until: enough = () => false, bot
  * A bot looks at the game and holds the keys of each player; the page's clock runs as fast as it can. A picture of every
  * screen goes into `shots/whole/`.
  */
-async function whole(open, difficulty, many) {
+async function whole(open, difficulty, many, kinds = ['cleric', 'cleric'].slice(0, many)) {
   const { stages } = await loadModule('src/data/stages/index.ts');
   const { parts, encounters } = stages.get('cinder-road');
   const seed = 4;
@@ -890,7 +899,7 @@ async function whole(open, difficulty, many) {
   const picture = async (name) => {
     if (taken.has(name)) return;
     taken.add(name);
-    await page.screenshot({ path: `shots/whole/${difficulty}-${many}/${String(taken.size).padStart(2, '0')}-${name}.png` });
+    await page.screenshot({ path: `shots/whole/${difficulty}-${many}${kinds.some((k) => k !== 'cleric') ? '-classes' : ''}/${String(taken.size).padStart(2, '0')}-${name}.png` });
   };
   const press = async (key) => {
     await keyboard.press(key);
@@ -919,8 +928,16 @@ async function whole(open, difficulty, many) {
     await picture(`name-${name}`);
     await press('Enter');
   }
+  const { classes } = await loadModule('src/data/classes/index.ts');
   await on('class');
-  await press('Enter');
+  let at = 0;
+  for (const cls of kinds) {
+    for (const to = classes.all.findIndex((c) => c.id === cls); at < to; at++) await press('ArrowRight');
+    await picture(`class-${cls}`);
+    await press('Enter');
+    // The next begins at the first.
+    at = 0;
+  }
   await on('difficulty');
   if (difficulty === 'knight') await press('ArrowRight');
   await picture('difficulty-picked');
@@ -928,7 +945,7 @@ async function whole(open, difficulty, many) {
   const began = await game.look();
   assert.equal(began.phase, 'stage');
   assert.equal(began.state.difficulty, difficulty);
-  assert.deepEqual(began.state.players.filter((p) => p.joined).map((p) => p.name), ['ASH', 'OAK'].slice(0, many));
+  assert.deepEqual(began.state.players.filter((p) => p.joined).map((p) => [p.name, p.cls]), ['ASH', 'OAK'].slice(0, many).map((name, i) => [name, kinds[i]]));
   await press('Escape');
   await on('paused');
   await press('ArrowDown');

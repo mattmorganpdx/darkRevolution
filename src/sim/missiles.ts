@@ -3,7 +3,7 @@ import { missiles } from '../data/missiles';
 import { ROAD, VIEW } from '../data/tuning';
 import { isOpen } from './actions';
 import { attackOf } from './attack-clock';
-import { hurtBoxes, overlap, strikeBoxes, type WorldBox } from './boxes';
+import { overlap, placeUnder, strikeBoxes, type WorldBox } from './boxes';
 import { fighterOf } from './fighter';
 import { awayFrom, deal } from './hits';
 import { layPatch } from './patches';
@@ -71,7 +71,7 @@ function endOf(world: World, m: Missile): SimEventOf<'missileEnded'>['how'] | nu
   const dir: Side = m.vx < 0 ? -1 : 1;
   for (const whom of state.fighters) {
     if (whom.team === m.team || m.passed.includes(whom.id)) continue;
-    const place = hurtBoxes(whom).find((each) => overlap(each.box, box));
+    const place = placeUnder(whom, (each) => overlap(each, box));
     if (!place) continue;
     // Whoever rolls through it is through it, even if the roll ends inside.
     if (whom.action.kind === 'roll' && !isOpen(whom)) m.passed.push(whom.id);

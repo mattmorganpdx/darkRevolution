@@ -80,7 +80,7 @@ export const ending = (): Screen => {
       }
       drawBeacon({ ctx, camera: { x: 0, shakeX: 0, shakeY: 0 }, time }, BEACON, burning !== null);
       [0, 1].filter((player) => game.hasPlayer(player)).forEach((player) =>
-        drawElf(ctx, player ? BEACON.x + 46 : BEACON.x - 46, 246 - player * 4, { colour: game.state?.players[player]?.colour ?? player, time, scale: 1, facing: player ? -1 : 1, weapon: 'sword', gifts: game.giftsOf(player) }));
+        drawElf(ctx, player ? BEACON.x + 46 : BEACON.x - 46, 246 - player * 4, { colour: game.state?.players[player]?.colour ?? player, time, scale: 1, facing: player ? -1 : 1, weapon: 'sword', gifts: game.giftsOf(player), cls: game.state?.players[player]?.cls }));
       // By touch, anywhere will do, and a button says what for.
       spot(ctx, { x: 0, y: 0, width: VIEW.width, height: VIEW.height }, { confirm: true });
       const touch = isTouched(ctx);

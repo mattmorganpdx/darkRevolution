@@ -1,5 +1,6 @@
 import type { Button, PromptAction } from '../../core/types';
-import type { SignPlace } from '../../data/types';
+import { classes } from '../../data/classes';
+import type { ClassDef, SignPlace } from '../../data/types';
 import { ROAD, SIGNS, VIEW } from '../../data/tuning';
 import { elfOf, isAlive } from '../../sim';
 import type { SimState } from '../../sim/types';
@@ -23,6 +24,12 @@ interface Spelled {
 }
 interface Word extends Spelled {
   width: number;
+}
+
+/** `{meter}` and `{great}` are the reader's own: what his class calls its meter, and its great spell. With two readers of two classes, both. */
+export function wordsFor(text: string, readers: ReadonlyArray<string>): string {
+  const own = (of: (cls: ClassDef) => string) => [...new Set(readers.map((id) => of(classes.get(id))))].join(' OR ').toUpperCase();
+  return text.replace('{meter}', own((c) => c.meter.name)).replace('{great}', own((c) => c.spells.great.name));
 }
 
 /** Puts each reader's keys into a sign's words: all of a move's for one reader, then for the other. Punctuation after a key is dropped: the key's own box is enough. */
@@ -74,7 +81,7 @@ export function drawSign({ ctx, state, camera, label }: RoadFrame, sign: SignPla
   const gone = heeded === null ? 0 : (state.step - heeded) / SIGNS.fade;
   if (gone >= 1 || x < -80 || x > VIEW.width + 80) return;
   const readers = state.players.flatMap((p, player) => (p.joined ? [player] : []));
-  const lines = layOut(spellSign(sign.text, readers.map((player) => (action) => label(action, player))));
+  const lines = layOut(spellSign(wordsFor(sign.text, readers.map((player) => state.players[player].cls)), readers.map((player) => (action) => label(action, player))));
   const wide = Math.max(...lines.map(widthOf)) + 14;
   const high = lines.length * LINE + 7;
   const [left, top] = [Math.round(x - wide / 2), y - 58 - high];

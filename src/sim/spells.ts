@@ -21,14 +21,17 @@ export function besideFallen(state: SimState, player: number): boolean {
   });
 }
 
-/** What Power would cast now, and what of the meter it costs; or null. For the rule, the HUD and the bots. The lesser is not wasted where it would do nothing, nor cast by somebody who holds Power for a friend. */
+/** What Power would cast now, and what of the meter it costs; or null. For the rule, the HUD and the bots. None is wasted where it would do nothing, nor cast by somebody who holds Power for a friend, unless it raises him. */
 export function spellOf(state: SimState, player: number): { is: 'lesser' | 'great'; spell: SpellDef; costs: number } | null {
   const slot = state.players[player];
   const elf = elfOf(state, player);
   if (!slot || !elf) return null;
   const { meter: { full }, spells } = classes.get(slot.cls);
-  if (slot.meter >= full) return { is: 'great', spell: spells.great, costs: full };
-  const costs = full * SPELLS.lesser;
-  if (slot.meter < costs || besideFallen(state, player) || powers.get(spells.lesser.id).helps?.(state, elf) === false) return null;
-  return { is: 'lesser', spell: spells.lesser, costs };
+  const is = slot.meter >= full ? 'great' : 'lesser';
+  const costs = is === 'great' ? full : full * SPELLS.lesser;
+  if (slot.meter < costs) return null;
+  const spell = spells[is];
+  const { raises, helps } = powers.get(spell.id);
+  if ((!raises && besideFallen(state, player)) || helps?.(state, elf) === false) return null;
+  return { is, spell, costs };
 }

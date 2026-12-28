@@ -61,7 +61,7 @@ export function drawPrompts(frame: RoadFrame): void {
   const rack = by < 0 ? undefined : rackBy(state, by);
   if (rack) {
     const { x, y } = project(camera, rack.x, 0, rack.z);
-    drawPrompt(frame, [{ key: label('power', by) }, 'CHANGE WEAPONS'], x, y - 70);
+    drawPrompt(frame, [{ key: label('power', by) }, rack.first ? 'WEAPONS AND CLASS' : 'CHANGE WEAPONS'], x, y - 70);
   }
   if (state.fighters.some(isComing)) drawPrompt(frame, ['HOLD', { key: label('roll', readerOf(state, state.stage.scroll + VIEW.width / 2)) }, 'TO SKIP'], VIEW.width / 2, VIEW.height - 16);
   state.players.forEach((slot, player) => {

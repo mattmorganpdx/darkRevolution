@@ -3,7 +3,8 @@ import { KEYS, keyName, labelFor } from '../core/bindings';
 import { stages } from '../data/stages';
 import { canDraw, measureText, wrapText } from './font';
 import { fillPolygon } from './pixels';
-import { spellSign } from './props/signs';
+import { spellSign, wordsFor } from './props/signs';
+import { classes } from '../data/classes';
 import type { Ctx } from './types';
 import { fitScreen } from './view';
 
@@ -42,7 +43,7 @@ describe('the font', () => {
 
 it('spells every sign with the keys of whoever reads it, in letters there are', () => {
   for (const { text } of stages.all.flatMap((s) => s.signs)) {
-    const words = spellSign(text, [(action) => labelFor(action, 'left'), (action) => labelFor(action, 'right')]);
+    const words = spellSign(wordsFor(text, classes.all.map((c) => c.id)), [(action) => labelFor(action, 'left'), (action) => labelFor(action, 'right')]);
     const keys = (key: number) => words.filter((w) => w.key === key).length;
     expect(keys(0)).toBeGreaterThan(0);
     expect(keys(1)).toBe(keys(0));
