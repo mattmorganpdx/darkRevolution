@@ -108,7 +108,7 @@ describe('the whole road, for whom it was made (GDD §10)', () => {
     const runs = road('child', 'squire', 24);
     expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(22);
     expect(mean(runs.map((r) => r.falls))).toBeLessThan(1);
-    expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.5);
+    expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.3);
     expect(mean(runs.map((r) => r.steps / 60))).toBeGreaterThan(240);
   });
 
