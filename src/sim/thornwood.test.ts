@@ -252,7 +252,7 @@ describe('a place off the road', () => {
   const before = thornwood.encounters.filter((e) => e.at < hollow.way.x).map((e) => e.id);
   /** By the way in, with all that comes before it done. */
   function by(players = 1): TestWorld {
-    const w = makeWorld({ stage: 'thornwood', beacon: 'lamps', players, difficulty: 'squire' });
+    const w = makeWorld({ stage: 'thornwood', beacon: 'stumps', players, difficulty: 'squire' });
     Object.assign(w.state.stage, { scroll: hollow.way.x - 230, cleared: before });
     w.state.players.forEach((p, i) => p.joined && Object.assign(w.elf(i), { x: hollow.way.x - i * 40, z: ROAD.depth - 20, health: 1e6, maxHealth: 1e6 }));
     return w;
@@ -293,7 +293,7 @@ describe('a place off the road', () => {
     expect(w.count('wentAside')).toBe(2);
     // And the road goes on as if nothing had been.
     w.both([{ moveX: 1 }, { moveX: 1 }], 320);
-    expect(w.state.stage.encounter?.id).toBe('stumpback');
+    expect(w.state.stage.encounter?.id).toBe(thornwood.encounters[before.length].id);
   });
 
   it('is a fight like any other once somebody has gone in, and then its stand is reached, once', () => {

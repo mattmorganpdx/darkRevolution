@@ -48,6 +48,21 @@ const SWISHES: Record<string, (by: number) => Note[]> = {
     { voice: 'noise', at: 0, length: 0.3, level: 0.3, attack: 0.05, filter: { type: 'bandpass', hz: 1900 * by, to: 780 * by, q: 3.4 } },
     { voice: 'sine', at: 0, length: 0.28, level: 0.045, attack: 0.04, hz: 1250 * by, to: 690 * by },
   ],
+  // Thinner and shorter than any other.
+  fangs: (by) => [
+    { voice: 'noise', at: 0, length: 0.08, level: 0.36, attack: 0.02, filter: { type: 'bandpass', hz: 4200 * by, to: 9200 * by, q: 3.2 } },
+    { voice: 'sine', at: 0, length: 0.06, level: 0.03, attack: 0.015, hz: 4100 * by, to: 5600 * by },
+  ],
+  // A long breath that opens and shuts.
+  reaper: (by) => [
+    { voice: 'noise', at: 0, length: 0.42, level: 0.4, attack: 0.16, filter: { type: 'bandpass', hz: 620 * by, to: 2300 * by, q: 1.9 } },
+    { voice: 'sine', at: 0.04, length: 0.36, level: 0.05, attack: 0.16, hz: 392 * by, to: 587 * by },
+  ],
+  // The chain, link after link, and something heavy at the end of it.
+  chainstar: (by) => [
+    { voice: 'noise', at: 0, length: 0.3, level: 0.34, attack: 0.12, filter: { type: 'bandpass', hz: 300 * by, to: 760 * by, q: 1.7 } },
+    ...[0, 0.045, 0.085, 0.12, 0.15].map((at, i): Note => ({ voice: 'triangle', at, length: 0.035, level: 0.07 + i * 0.012, hz: (1750 + (i % 2) * 520) * by, to: 1500 * by })),
+  ],
 };
 
 export function swish(weapon: string | null, size: number, luck: () => number): Sound {

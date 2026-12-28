@@ -8,8 +8,8 @@ import { isFree } from './actions';
 import { attackOf } from './attack-clock';
 import { drinkers } from './actions/drink';
 import { raiseGuard } from './actions/guard';
-import { cutWith, finisherOf, hasCut, hasLanded, staminaFor } from './chain';
-import { at, begin, beginAttack, isAlive, playerOf } from './fighter';
+import { cutWith, finisherOf, hasCut, hasLanded, isBehindOnly, staminaFor } from './chain';
+import { at, begin, beginAttack, playerOf } from './fighter';
 import { powers } from './powers';
 import { spellOf } from './spells';
 import type { Fighter, Intent, World } from './types';
@@ -31,8 +31,7 @@ function pay({ emit }: World, f: Fighter, cost: number): boolean {
 
 /** Out of a roll there is no time to look: with nobody in front of him, he turns to whoever is behind. */
 function seek({ state }: World, f: Fighter): void {
-  const near = (way: 1 | -1) => state.fighters.some((e) => e.team !== f.team && isAlive(e) && (e.x - f.x) * way * f.facing > 0 && Math.abs(e.x - f.x) < ROLL.seeks);
-  if (!near(1) && near(-1)) f.facing = f.facing === 1 ? -1 : 1;
+  if (isBehindOnly(state, f, ROLL.seeks)) f.facing = f.facing === 1 ? -1 : 1;
 }
 
 /** Hit: the dash blow out of a roll, and otherwise the next of the chain. Holding it is in `command`. */

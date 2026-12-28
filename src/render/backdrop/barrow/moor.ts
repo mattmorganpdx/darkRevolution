@@ -155,6 +155,12 @@ export const paintRoad = (stage: StageDef): Sheet =>
       rect(x, at(0) - 2, 3, 1 + rng.int(4), M.verge);
       rect(x, at(ROAD.depth) + 3 - rng.int(4), 3, 5, M.verge);
     }
+    // Small flat stones across the road to where one can leave it.
+    for (const { way } of stage.sides ?? []) for (const [dx, z] of [[-40, 40], [-27, 29], [-15, 19], [-6, 9], [-2, 1]]) {
+      rect(way.x + dx, at(z), 10, 4, M.slab);
+      rect(way.x + dx, at(z), 10, 1, M.slabLit);
+      rect(way.x + dx, at(z) + 4, 11, 1, M.roadDark);
+    }
     for (let x = 0; x < width; x += 6 + rng.int(16)) tuft(b, x, at(0) + 1, 8, rng.chance(0.3) ? M.heather : M.verge);
     rim(b, '#2d4050', 0.4);
   });
@@ -166,8 +172,10 @@ export function paintRoadside(stage: StageDef): { sheet: Sheet; lights: Light[] 
   const painted = sheet({ length: stage.length, speed: 1, y: top, height: 124, seed: 23 }, (b) => {
     const { rng } = b;
     const ring = stage.length - 480;
-    const taken = [...stage.signs.map((s) => s.x), ...stage.beacons.map((s) => s.x)];
+    const ways = (stage.sides ?? []).map((s) => s.way.x);
+    const taken = [...stage.signs.map((s) => s.x), ...stage.beacons.map((s) => s.x), ...ways];
     const free = (x: number, by: number) => taken.every((t) => Math.abs(t - x) > by);
+    for (const x of ways) openBarrow(b, x, foot + 3);
     for (let x = 90; x < ring - 60; x += 250 + rng.int(60)) if (free(x, 80)) crook(b, lights, top, x, foot, rng.chance(0.5) ? 1 : -1);
     for (let x = 200; x < ring - 60; x += 130 + rng.int(190)) if (free(x, 80)) menhir(b, x, foot + 2, 10 + rng.int(5), 16 + rng.int(20), rng.int(7) - 3, [M.stoneDark, M.stone, M.black]);
     // Behind the ring: taller ones, two of them with a third across their tops, and lanterns between.
@@ -179,6 +187,25 @@ export function paintRoadside(stage: StageDef): { sheet: Sheet; lights: Light[] 
     rim(b, M.rim, 0.85);
   });
   return { sheet: painted, lights };
+}
+
+/** One that stands right by the road, with its door open: the stone that shut it lies beside it, and there is no light inside. */
+function openBarrow(b: Brush, x: number, foot: number): void {
+  const { rect, poly, rng } = b;
+  barrow(b, x, foot, 150, 66);
+  poly([[x - 27, foot], [x - 25, foot - 44], [x - 16, foot - 50], [x + 18, foot - 50], [x + 26, foot - 43], [x + 27, foot]], M.stoneDark);
+  rect(x - 16, foot - 40, 32, 41, M.door);
+  for (const side of [-1, 1]) {
+    rect(x + side * 20 - 5, foot - 41, 10, 42, M.stone);
+    rect(x + side * 20 - 5, foot - 41, 2, 41, M.stoneLit);
+    rect(x + side * 20 + 3, foot - 41, 2, 42, M.stoneDark);
+  }
+  poly([[x - 31, foot - 41], [x - 28, foot - 51], [x + 27, foot - 53], [x + 32, foot - 42]], M.stone);
+  rect(x - 28, foot - 51, 56, 2, M.stoneLit);
+  // The door, thrown down.
+  poly([[x + 34, foot + 1], [x + 38, foot - 9], [x + 70, foot - 7], [x + 74, foot + 1]], M.stone);
+  rect(x + 39, foot - 9, 30, 1, M.stoneLit);
+  for (let i = 0; i < 14; i++) rect(x - 70 + rng.int(46), foot - 3 - rng.int(5), 1, 4 + rng.int(4), M.moundLit);
 }
 
 /** A shepherd's crook as tall as two men, and what hangs from it. */

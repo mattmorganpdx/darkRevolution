@@ -14,7 +14,7 @@ export interface Draft {
   beacon: string | null;
   sparks: number;
   /** What was done before that Beacon, if the game goes on from one. */
-  before: { steps: number; tallies: Tally[] };
+  before: { steps: number; tallies: Tally[]; /** Sparks brought to the stage, less what has been spent in it. */ sparks: number };
   /** By player. Null for one who is not there. */
   players: Array<PlayerSetup | null>;
   /** A new game, that begins a new journey. Otherwise it goes on with the one there is. */
@@ -61,6 +61,10 @@ export interface Game {
   tempersOf(player: number): Readonly<Record<string, number>>;
   /** Puts a weapon in one hand of a player on the road, and keeps it. If the other hand has it, they change over. */
   hold(player: number, hand: keyof Hands, weapon: string): void;
+  /** One more step for a weapon, for the Sparks they have (`temperCost`). */
+  temper(player: number, weapon: string): void;
+  /** Whether a stage still has a weapon that nobody has found. */
+  hides(stage: StageDef): boolean;
   /** Makes him another class. Where a stage begins. */
   beClass(player: number, cls: string): void;
   /** On from the gifts, once nobody has any to give. */

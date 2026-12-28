@@ -15,6 +15,7 @@ export function upkeep(state: SimState, f: Fighter): void {
   if (f.stands > 0) f.stands--;
   if (f.rolled > 0) f.rolled--;
   if (f.rooted && --f.rooted <= 0) delete f.rooted;
+  if (f.dragged && --f.dragged <= 0) delete f.dragged;
 
   const { kind, step } = f.action;
   const rests = kind === 'idle' || kind === 'move';

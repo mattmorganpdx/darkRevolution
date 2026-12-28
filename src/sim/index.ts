@@ -16,3 +16,4 @@ export { layPatch, livesNow, sizeNow } from './patches';
 export { throwMissile } from './missiles';
 export { rocksOf } from './rocks';
 export { runsUntil } from './actions/attack';
+export { temper, temperCost } from './temper';

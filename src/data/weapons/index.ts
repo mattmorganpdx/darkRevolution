@@ -1,10 +1,13 @@
 import { registry } from '../../core/registry';
 import type { Hands, WeaponDef } from '../types';
+import { chainstar } from './chainstar';
+import { fangs } from './fangs';
+import { reaper } from './reaper';
 import { spear } from './spear';
 import { sword } from './sword';
 import { twinhead } from './twinhead';
 
-export const weapons = registry<WeaponDef>('weapon', [sword, twinhead, spear]);
+export const weapons = registry<WeaponDef>('weapon', [sword, twinhead, spear, fangs, reaper, chainstar]);
 
 /** What is in whose hands before anybody has been to the rack. */
 export const FIRST_HANDS: Readonly<Hands> = { hit: sword.id, big: twinhead.id };

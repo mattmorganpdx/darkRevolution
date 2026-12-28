@@ -26,7 +26,8 @@ export function threatens(f: Fighter): boolean {
  * nobody else begins, so that a player never has to read two attacks at once.
  */
 export const turns: System = ({ state, stage, difficulty, rng }) => {
-  const attackers = Math.min(difficulty.attackers, encounterNow({ state, stage })?.attackers ?? Infinity);
+  const { attackers: most = Infinity, bold = 0 } = encounterNow({ state, stage }) ?? {};
+  const attackers = Math.min(difficulty.attackers + (difficulty.mild ? 0 : bold), most);
   const minded = state.fighters.filter((f) => f.team === 'crown' && f.mind);
   const isBoss = (f: Fighter) => !!fighters.get(f.def).boss;
   const [bosses, enemies] = [minded.filter(isBoss), minded.filter((f) => !isBoss(f))];

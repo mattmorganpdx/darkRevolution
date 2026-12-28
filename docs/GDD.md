@@ -378,13 +378,19 @@ The buttons do not change: **Hit** and **Big**. What changes is that they are **
 
 Three more weapons lie off the road. Each is in a **side place**: a way in that is easy to miss, a hard fight that can be left alone, and the weapon on a stand at the end of it. Found once, it is kept for good, in every later game. The stage list shows which stages still hide one.
 
+A place that is missed is still fair. Its way in is a few steps past a Beacon, so that a fall there costs little. Something on the road leads to it: flat stones, pale caps, dropped links of chain. A small light comes out, waits, and goes back in, until the weapon has been found. And once the stage is finished, the stage list says in a line where to look.
+
 | Weapon | Where | In the Hit hand | In the Big hand |
 |---|---|---|---|
 | **Fangs** (two long knives) | Barrow Moor | Six very fast cuts with little reach; the dash goes through and behind | A flurry, then a leaping stab; little poise broken, a long combo |
-| **Reaper** (a war scythe) | The Thornwood | Three wide slow sweeps that hit everything in front | A full circle; a pull that drags far enemies in |
+| **Reaper** (a war scythe) | The Thornwood | Three wide slow sweeps that hit everything in front. Best on a crowd, worst on a rider | A full circle; a pull that drags far enemies in |
 | **Chainstar** (a flail) | Inside the Mountain | Odd timing: the star lands a beat after the press, behind a guard | A whirl that keeps going while Big is held, eating stamina; a far overhead throw |
 
 **Tempering.** At the rack, Sparks temper a weapon: three steps, each a little more harm, each dearer. It is the first thing Sparks buy, and on Knight it is why going back for a fallen flame matters.
+
+- The steps cost 1000, 2400 and 5000 Sparks. A first game on Squire pays for about two before the last stage. Nobody needs them.
+- Sparks are carried from stage to stage, and through the wheel. All of them are in hand on the road: on Knight a fall leaves all of them where one fell.
+- They are shared, so a step tempers that weapon for both who play.
 
 ### 11.3 Classes
 

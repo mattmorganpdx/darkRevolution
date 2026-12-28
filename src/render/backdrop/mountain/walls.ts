@@ -11,6 +11,8 @@ export const FOOT = NEAR_Y - ROAD.depth;
 export const partOf = (stage: StageDef, id: string): number => stage.parts.find((p) => p.id === id)!.from;
 /** Where on the road each of those who are bound hangs. */
 export const boundIn = (stage: StageDef): number[] => stage.encounters.flatMap((e) => e.waves.flatMap((w) => w.spawns.filter((s) => s.from === 'bound').map((s) => e.at + s.x!)));
+/** Where there is a way off the road. */
+const splitsIn = (stage: StageDef): number[] => (stage.sides ?? []).map((s) => s.way.x);
 /** Where the walls breathe. */
 export const mouthsIn = (stage: StageDef): number[] => (stage.hazards ?? []).filter((h) => h.patch === 'breath').map((h) => h.x!);
 
@@ -129,7 +131,7 @@ export const paintWall = (stage: StageDef): Sheet =>
     // The first of them stands where the mouth ends.
     bone(b, { x: THROAT, foot: 20, top: 26, bow: -10, from: 0, to: FOOT + 3 }, [C.rib, C.ribLit, C.ribDark, C.ribEdge]);
     for (let x = THROAT + 190; x < chamber; x += 236 + rng.int(60)) {
-      if ([...boundIn(stage), ...mouthsIn(stage)].some((at) => Math.abs(at - x) < 70) || stage.signs.some((s) => Math.abs(s.x - x) < 80)) continue;
+      if ([...boundIn(stage), ...mouthsIn(stage), ...splitsIn(stage)].some((at) => Math.abs(at - x) < 70) || stage.signs.some((s) => Math.abs(s.x - x) < 80)) continue;
       bone(b, { x, foot: 13, top: 9, bow: rng.chance(0.5) ? 26 : -26, from: 0, to: FOOT + 3 }, [C.rib, C.ribLit, C.ribDark, C.ribEdge]);
     }
     ctx.clearRect(0, 0, THROAT - 22, FOOT + 4);
@@ -137,6 +139,7 @@ export const paintWall = (stage: StageDef): Sheet =>
     for (const x of mouthsIn(stage)) mouth(b, x);
     for (const x of gratesIn(stage)) grate(b, x);
     wallChains(b, stage);
+    for (const x of splitsIn(stage)) split(b, x);
     // Loose stone at its foot.
     for (let x = 0; x < width; x += 5 + rng.int(16)) {
       const w = 3 + rng.int(8);
@@ -145,7 +148,7 @@ export const paintWall = (stage: StageDef): Sheet =>
   });
 
 /** A hollow the shape of whoever was in it, with the two rings that hold them. */
-function niche({ poly, rect }: Brush, x: number): void {
+export function niche({ poly, rect }: Brush, x: number): void {
   poly([[x - 26, FOOT - 6], [x - 30, FOOT - 46], [x - 22, FOOT - 78], [x, FOOT - 90], [x + 22, FOOT - 78], [x + 30, FOOT - 46], [x + 26, FOOT - 6], [x, FOOT - 1]], C.wallDark);
   poly([[x - 21, FOOT - 8], [x - 24, FOOT - 46], [x - 17, FOOT - 74], [x, FOOT - 84], [x + 17, FOOT - 74], [x + 24, FOOT - 46], [x + 21, FOOT - 8], [x, FOOT - 3]], C.black);
   for (const side of [-1, 1]) {
@@ -153,6 +156,22 @@ function niche({ poly, rect }: Brush, x: number): void {
     rect(at - 5, FOOT - 90, 10, 11, C.ironDark);
     rect(at - 4, FOOT - 89, 8, 8, C.iron);
     rect(at - 4, FOOT - 89, 8, 1, C.ironLit);
+  }
+}
+
+/** Torn open from the floor up, and warm a long way in. The chains that ran across it are broken. */
+function split({ poly, rect, ctx }: Brush, x: number): void {
+  poly([[x - 24, FOOT + 4], [x - 21, FOOT - 24], [x - 25, FOOT - 46], [x - 12, FOOT - 70], [x - 4, FOOT - 98], [x + 6, FOOT - 74], [x + 19, FOOT - 52], [x + 17, FOOT - 26], [x + 25, FOOT + 4]], C.wallDark);
+  poly([[x - 17, FOOT + 4], [x - 15, FOOT - 24], [x - 18, FOOT - 44], [x - 8, FOOT - 64], [x - 3, FOOT - 86], [x + 3, FOOT - 68], [x + 13, FOOT - 48], [x + 11, FOOT - 24], [x + 17, FOOT + 4]], C.black);
+  for (const [a, c] of [[[x - 25, FOOT - 46], [x - 12, FOOT - 70]], [[x - 12, FOOT - 70], [x - 4, FOOT - 98]], [[x - 24, FOOT + 2], [x - 21, FOOT - 24]]] as const) drawLine(ctx, [...a], [...c], C.wallEdge);
+  // The fire of what is behind it, on one edge.
+  drawLine(ctx, [x + 10, FOOT - 24], [x + 12, FOOT - 46], C.emberDim);
+  drawLine(ctx, [x + 12, FOOT - 46], [x + 3, FOOT - 66], C.emberDim);
+  drawLine(ctx, [x + 15, FOOT + 1], [x + 10, FOOT - 24], C.ember);
+  for (const [side, up] of [[-1, 66], [1, 60]] as const) {
+    rect(x + side * 33 - 4, FOOT - up - 4, 9, 9, C.ironDark);
+    rect(x + side * 33 - 3, FOOT - up - 3, 7, 6, C.iron);
+    hangChain(ctx, [x + side * 33, FOOT - up], [x + side * 27, FOOT - 22], 0, 1);
   }
 }
 
@@ -182,7 +201,7 @@ function grate({ poly, rect }: Brush, x: number): void {
 }
 export const gratesIn = (stage: StageDef): number[] => {
   const all: number[] = [];
-  const taken = [...mouthsIn(stage), ...boundIn(stage), ...stage.signs.map((s) => s.x)];
+  const taken = [...mouthsIn(stage), ...boundIn(stage), ...splitsIn(stage), ...stage.signs.map((s) => s.x)];
   for (let x = partOf(stage, 'furnace') + 90; x < partOf(stage, 'vein'); x += 190) if (!taken.some((at) => Math.abs(at - x) < 84)) all.push(x);
   return all;
 };
@@ -190,7 +209,7 @@ export const gratesIn = (stage: StageDef): number[] => {
 /** Black chains along every wall, from ring to ring, and more of them the nearer the heart. */
 function wallChains({ ctx, rect, rng }: Brush, stage: StageDef): void {
   const chamber = stage.length - VIEW.width;
-  const free = (x: number) => ![...boundIn(stage), ...mouthsIn(stage)].some((at) => Math.abs(at - x) < 48);
+  const free = (x: number) => ![...boundIn(stage), ...mouthsIn(stage), ...splitsIn(stage)].some((at) => Math.abs(at - x) < 48);
   const lines = [[84, 0], [60, 2160], [106, 4240], [40, 6420]] as const;
   for (const [up, from] of lines) {
     for (let x = Math.max(300, from); x < chamber - 40; ) {

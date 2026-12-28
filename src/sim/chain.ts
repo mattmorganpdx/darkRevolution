@@ -3,8 +3,8 @@
 import { attacks } from '../data/attacks';
 import { movesOf } from '../data/weapons';
 import { attackOf } from './attack-clock';
-import { beginAttack } from './fighter';
-import type { Fighter, World } from './types';
+import { beginAttack, isAlive } from './fighter';
+import type { Fighter, SimState, World } from './types';
 
 /** Begins a cut, or something that counts as one, as the next link of the chain. */
 export function cutWith(world: World, f: Fighter, attack: string): void {
@@ -33,6 +33,12 @@ export function hasCut(f: Fighter): boolean {
 export function hasLanded(f: Fighter): boolean {
   const now = attackOf(f);
   return !!now && f.action.kind === 'attack' && f.action.struck.length > 0 && now.at >= (now.def.returns ?? Infinity);
+}
+
+/** With nobody in front of him so near, and somebody behind. */
+export function isBehindOnly({ fighters }: Pick<SimState, 'fighters'>, f: Fighter, within: number): boolean {
+  const near = (way: 1 | -1) => fighters.some((e) => e.team !== f.team && isAlive(e) && (e.x - f.x) * way * f.facing > 0 && Math.abs(e.x - f.x) < within);
+  return !near(1) && near(-1);
 }
 
 export const staminaFor = (attack: string): number => attacks.get(attack).stamina;

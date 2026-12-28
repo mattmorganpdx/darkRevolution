@@ -1,4 +1,4 @@
-import type { StageDef, ThingPlace } from '../types';
+import type { SidePlace, StageDef, ThingPlace } from '../types';
 
 /**
  * The five stones of the ring, where Varn waits. Their ids, and their places from the left of its screen (`RING`), are
@@ -14,11 +14,37 @@ const RING_STONES: ThingPlace[] = [
   { id: 'ring-5', thing: 'stone', x: RING + 396, z: 44 },
 ];
 
+const LENGTH = RING + 480;
+
+/**
+ * The open barrow, off the road: one of the mounds has its door open. It is a few steps past the last Beacon, so that whoever
+ * falls in it is soon there again, and whoever wins has the rack beside him before the rider. Fangs hang in it (GDD §11.2).
+ */
+const OPEN_BARROW: SidePlace = {
+  id: 'open-barrow',
+  name: 'The open barrow',
+  way: { x: 6450, half: 15 },
+  at: LENGTH + 480,
+  hint: 'Past the last Beacon one barrow stands open.',
+  lure: '#7fe0a4',
+  wakes: 180,
+  encounter: {
+    id: 'open-barrow', at: LENGTH + 480, bold: 1,
+    waves: [
+      { spawns: [{ fighter: 'blade', from: 'ground', x: 330, z: 40 }, { fighter: 'knifer', from: 'ground', x: 400, z: 16, at: 30 }, { fighter: 'knifer', from: 'ground', x: 90, z: 48, at: 70 }, { fighter: 'bowman', from: 'right', z: 30, at: 90, hard: true }, { fighter: 'pikeman', from: 'left', z: 34, at: 120, hard: true }, { fighter: 'bowman', from: 'left', z: 10, at: 150, hard: true }] },
+      { spawns: [{ fighter: 'pikeman', from: 'right', z: 36 }, { fighter: 'knifer', from: 'left', z: 14, at: 40 }, { fighter: 'blade', from: 'ground', x: 120, z: 26, at: 70 }, { fighter: 'pikeman', from: 'left', z: 50, at: 90, hard: true }, { fighter: 'blade', from: 'ground', x: 380, z: 12, at: 120, hard: true }, { fighter: 'bowman', from: 'right', z: 20, at: 150, hard: true }], whenLeft: 4 },
+      { spawns: [{ fighter: 'blade', from: 'ground', x: 370, z: 20 }, { fighter: 'blade', from: 'ground', x: 110, z: 44, at: 40 }, { fighter: 'knifer', from: 'right', z: 52, at: 80 }, { fighter: 'pikeman', from: 'left', z: 30, at: 100 }, { fighter: 'pikeman', from: 'right', z: 40, at: 130, hard: true }, { fighter: 'knifer', from: 'left', z: 12, at: 150, more: 2 }, { fighter: 'bowman', from: 'left', z: 10, at: 170, hard: true }], whenLeft: 4 },
+      { spawns: [{ fighter: 'blade', from: 'ground', x: 240, z: 50, hard: true }, { fighter: 'pikeman', from: 'ground', x: 350, z: 24, at: 40, hard: true }, { fighter: 'blade', from: 'ground', x: 110, z: 16, at: 70, hard: true }, { fighter: 'pikeman', from: 'left', z: 40, at: 100, hard: true }, { fighter: 'bowman', from: 'right', z: 48, at: 130, hard: true }, { fighter: 'knifer', from: 'right', z: 18, at: 150, hard: true }], whenLeft: 4 },
+    ],
+  },
+  stand: { x: 396, z: 54, weapon: 'fangs', leaves: [{ kind: 'sparks', amount: 60 }, { kind: 'health', amount: 60 }, { kind: 'sparks', amount: 60 }] },
+};
+
 /** GDD §7.3. The stones on the way teach what the ring asks: get one between you and trouble. See `cinder-road.ts` for how a Beacon and `more` work. */
 export const barrowMoor: StageDef = {
   id: 'barrow-moor',
   name: 'The Barrow Moor',
-  length: RING + 480,
+  length: LENGTH,
   start: 60,
   parts: [
     { id: 'lanterns', name: 'The lantern road', from: 0 },
@@ -132,6 +158,7 @@ export const barrowMoor: StageDef = {
     { x: 1330, text: '{move}: HIDE BEHIND A STONE' },
     { x: 2790, text: '{move}: WALK ROUND THE PIKE' },
   ],
+  sides: [OPEN_BARROW],
   horns: [2190, 6010],
   backdrop: 'barrow-moor',
   colours: { sky: '#101a2c', far: '#24344a', verge: '#0a0f16', road: '#2c3842', roadLit: '#3a4854', light: '#c6d4e4' },

@@ -29,6 +29,8 @@ function readRun(raw: unknown): SavedRun | null {
   return {
     stage: raw.stage, beacon: raw.beacon, difficulty: raw.difficulty, players,
     sparks: count(raw.sparks) ? raw.sparks : 0,
+    // It may be less than nothing: spent, of what the stage itself has given.
+    brought: typeof raw.brought === 'number' && Number.isFinite(raw.brought) ? raw.brought : 0,
     steps: count(raw.steps) ? raw.steps : 0,
     tallies: players.map((_, player) => readTally(tallies[player])),
   };
@@ -50,7 +52,7 @@ function readJourney(raw: unknown): Journey | null {
   const players = list(raw.players).filter(isRecord).map(readTraveller);
   if (!players.length) return null;
   const revolution = count(raw.revolution) ? Math.max(1, Math.floor(raw.revolution)) : 1;
-  return { revolution, difficulty: word(raw.difficulty, newSave().difficulty), finished: words(raw.finished), players, together: raw.together === true };
+  return { revolution, difficulty: word(raw.difficulty, newSave().difficulty), sparks: count(raw.sparks) ? raw.sparks : 0, finished: words(raw.finished), players, together: raw.together === true };
 }
 
 /** From whatever was stored. What is missing or makes no sense is as in a new one. Ids are not checked against the game's data. */

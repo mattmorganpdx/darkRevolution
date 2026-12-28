@@ -40,6 +40,15 @@ export interface AttackMove {
   speed: number;
 }
 
+/** A blow that goes round again for as long as Big is held: from its step `to` back to `from`, for so much stamina each time. */
+export interface WhirlDef {
+  from: number;
+  to: number;
+  stamina: number;
+  /** How fast the elf may walk meanwhile, as a share. */
+  walks: number;
+}
+
 /** Harm that goes on after a hit, `harm` every so many steps for `steps` in all. It never interrupts anybody. */
 export interface BurnDef {
   harm: number;
@@ -57,6 +66,8 @@ export interface StrikeDef {
   knockback: number;
   /** Knocks down somebody whose poise it breaks, or who staggers already. */
   knocksDown: boolean;
+  /** Drags whoever it hits, unless they are `steady`, to this far in front of whoever struck. It interrupts them. */
+  pulls?: number;
   /** Steps the whole game holds still when it hits. */
   hold: number;
   /** No guard stops it. */
@@ -124,6 +135,9 @@ export interface AttackDef extends StrikeDef {
   moves: AttackMove[];
   /** Its moves carry it through whoever is in the way. Otherwise they stop at the first enemy's body. */
   passes?: boolean;
+  /** At this step he turns round, if there is an enemy near behind him and none in front: for a blow that goes through them. */
+  turnsAt?: number;
+  whirls?: WhirlDef;
   /** A charge: when there is no more road in front of it, it goes straight on to what follows its moves. */
   charges?: boolean;
   /** What a charge does when it runs into a rock: goes on to what follows its moves, as at the end of the road, or staggers. `stops` if left out. */
@@ -530,6 +544,8 @@ export interface EncounterDef {
   music?: string;
   /** Enemies that may attack one player at once here, where the difficulty would allow more: for the first fights. */
   attackers?: number;
+  /** So many more than the difficulty allows may attack one player at once here, unless it is `mild`: for the hard fights off the road. */
+  bold?: number;
   /** On a difficulty where bone piles stay down, how many knit back together here all the same, so that everybody meets it. */
   knits?: number;
 }
@@ -588,6 +604,10 @@ export interface SidePlace {
   way: { x: number; half: number };
   /** The left edge of its screen, beyond the end of the road by a screen or more. The way back is at the left. */
   at: number;
+  /** Where it is, for the list of stages once the stage has been finished: a riddle a child can solve. */
+  hint: string;
+  /** The colour of the small light that goes in there and comes out again while there is something to be found. */
+  lure: string;
   /** Begins when a player is `wakes` pixels inside, and not before: until then they can turn round. Its `at` is the same. */
   wakes: number;
   encounter: EncounterDef;

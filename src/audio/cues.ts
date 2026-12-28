@@ -162,7 +162,7 @@ const bends = (luck: () => number, seconds: number, level: number, low = 1): Not
   }).flat();
 };
 /** The pitch each weapon rings at. */
-const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880 };
+const STEEL: Record<string, number> = { sword: 1320, twinhead: 440, spear: 880, fangs: 1760, reaper: 587, chainstar: 349 };
 
 /** What is heard of a weapon being made ready, besides the warning: by attack, for so many seconds. */
 const READIED: Record<string, (seconds: number) => Note[]> = {
@@ -438,6 +438,9 @@ export const CUES: Cues<GameEvent> = {
   // The music changes with it.
   phaseChanged: null,
   handChanged: ({ weapon }) => one(ring(STEEL[weapon] ?? 700, 0.5, 0.2, 0, 0.3), { family: 'swap' }),
+  // Hammer on steel, three times, and it rings a little higher for each step.
+  weaponTempered: ({ weapon, times }) => one([0, 0.16, 0.34].flatMap((at, i) => [...ring((STEEL[weapon] ?? 700) * (1 + 0.06 * times) * (i === 2 ? 1.5 : 1), i === 2 ? 1.2 : 0.3, 0.2, at, 0.4), { voice: 'noise', at, length: 0.04, level: 0.4, filter: { type: 'highpass', hz: 3000 } } satisfies Note]), { hush: 1 }),
+  sparksWanted: () => one([{ voice: 'triangle', at: 0, length: 0.16, level: 0.28, hz: 196, to: 147 }], { family: 'menu' }),
   giftGiven: ({ weapon }) => one([...ring((STEEL[weapon] ?? 700) / 2, 1.4, 0.16, 0, 0.5), ...bell(pitch('D4'), 2, 0.2, 0.08), ...choir(['D4', 'F#4', 'A4'], 0.15, 1.5, 0.1)], { hush: 1.5 }),
   lastBeaconLit: () => PHRASES.dawn,
   wheelTurned: () => one([...bell(pitch('D3'), 3, 0.28), ...bell(pitch('A3'), 2.6, 0.18, 0.7), ...choir(['D3', 'A3', 'E4'], 0.5, 2.4, 0.1)], { hush: 2.5 }),
@@ -482,6 +485,8 @@ export const SIGHTS: Cues<Sight> = {
     ...(team === 'crown' && !heavy && !isBeast(state, who) ? clatter(luck, 4, 0.12, 0.22) : []),
   ], { family: 'landed' })),
   // Two calls, the second higher and longer. Nobody on this road has a horn.
+  // Three small bells, as somebody might hum to themselves.
+  lured: () => one(chime('E6 B5 D6', 0.16, 0.05, { long: 0.9 }), { family: 'pickup' }),
   farHorn: () => one([
     ...([[0, 1.1, 'D3', 0.16], [1.0, 2.6, 'A3', 0.2]] as const).flatMap(([at, length, name, level]): Note[] => [
       { voice: 'horn', at, length, level, hz: pitch(name) * 0.985, to: pitch(name), attack: 0.3, held: length * 0.4, filter: { type: 'lowpass', hz: 900 }, wet: 0.9 },

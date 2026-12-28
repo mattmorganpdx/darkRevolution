@@ -79,8 +79,8 @@ export interface Results {
   players: Array<{ name: string; colour: number; falls: number; combo: number; /** Used most. */ weapon: string | null }>;
 }
 
-/** `before` is what was done before the Beacon the game went on from. */
-export function resultsOf(state: SimState, before: { steps: number; tallies: readonly Tally[] }): Results {
+/** `before` is what was done before the Beacon the game went on from, and `sparks` what they brought to the stage, less what they have spent in it. */
+export function resultsOf(state: SimState, before: { steps: number; tallies: readonly Tally[]; sparks: number }): Results {
   const players = state.players.flatMap((slot, player) => {
     if (!slot.joined) return [];
     const { falls, combo, hits } = addTallies(before.tallies[player], tallyOf(state, player));
@@ -89,7 +89,8 @@ export function resultsOf(state: SimState, before: { steps: number; tallies: rea
   });
   return {
     time: before.steps + state.step,
-    sparks: state.sparks,
+    // What this stage has given, not what they came with.
+    sparks: Math.max(0, state.sparks - before.sparks),
     falls: players.reduce((sum, p) => sum + p.falls, 0),
     combo: Math.max(0, ...players.map((p) => p.combo)),
     players,

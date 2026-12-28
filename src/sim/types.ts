@@ -51,6 +51,8 @@ export type Action =
       struck: Array<{ id: number; blow: number }>;
       /** How many of the things it `makes` it has made. None if left out. */
       made?: number;
+      /** How often a whirl has gone round again (`AttackDef.whirls`). */
+      rounds?: number;
       /** Gifts of the weapon it was begun with. `attackOf` gives the attack as they make it. */
       gifts?: string[];
       /** For a charge that is shown first (`AttackDef.followsUntil`). */
@@ -160,6 +162,8 @@ export interface Fighter extends Point {
   burn: (BurnDef & { by: number | null }) | null;
   /** Steps it is still held to the ground (`StrikeDef.roots`). Left out, it is not. */
   rooted?: number;
+  /** Steps in which it is still being dragged, though it is held (`StrikeDef.pulls` and `roots` at once). */
+  dragged?: number;
   /** A press waiting until the fighter is free. */
   waiting: { button: Button; steps: number } | null;
   /** Mind id, or null for a player's and for one that only stands. */

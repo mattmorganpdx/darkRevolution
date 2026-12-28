@@ -41,6 +41,14 @@ export const paintFloor = (stage: StageDef): Sheet =>
       rect(x, y - 1, size + 1, 1, C.roadEdge);
     }
     // Chains that were let fall. They hold nothing.
+    // And links, one after another, to where one can leave the road.
+    for (const { way } of stage.sides ?? []) for (const [dx, z] of [[-46, 42], [-36, 33], [-25, 25], [-16, 16], [-8, 8], [-3, 1]]) {
+      rect(way.x + dx, at(FOOT) + z, 7, 4, C.black);
+      rect(way.x + dx, at(FOOT) + z, 7, 1, C.ironLit);
+      rect(way.x + dx, at(FOOT) + z + 1, 1, 2, C.iron);
+      rect(way.x + dx + 6, at(FOOT) + z + 1, 1, 2, C.iron);
+      rect(way.x + dx, at(FOOT) + z + 3, 7, 1, C.iron);
+    }
     for (const x of [1330, 2560, 3700, 6780]) hangChain(ctx, [x, at(FOOT) + 6], [x + 46, at(NEAR_Y) - 8], 10);
     for (const { patch, x, z } of stage.hazards ?? []) if (patch === 'vent') vent(b, x!, at(NEAR_Y - z!));
     // Scorched where the walls breathe.
@@ -95,7 +103,7 @@ function chamber({ rect }: Brush, at: (y: number) => number): void {
 export const paintVeins = (stage: StageDef): Sheet =>
   sheet({ length: stage.length, speed: 1, y: FOOT - 76, height: 76 + ROAD.depth, seed: 71 }, (b, width) => {
     const { ctx, rng } = b;
-    const holes = [...boundIn(stage), ...mouthsIn(stage), ...gratesIn(stage)];
+    const holes = [...boundIn(stage), ...mouthsIn(stage), ...gratesIn(stage), ...(stage.sides ?? []).map((s) => s.way.x)];
     const crack = (from: Vec, steps: number, down: number, colour: string) => {
       let was = from;
       for (let i = 0; i < steps; i++) {

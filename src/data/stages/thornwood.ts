@@ -5,25 +5,28 @@ export const OAK = 6480;
 const LENGTH = OAK + 480;
 
 /**
- * The hollow, off the road: a gap between two trunks that nobody is told of, a hard fight that can be left alone, and what
- * hangs on the stand behind it (GDD §11.2). `stand.weapon` is for the Reaper: see "A place off the road" in `docs/BUILDING.md`.
+ * The hollow, off the road: a gap between two trunks a few steps past the second Beacon, a hard fight that can be left alone, and what
+ * hangs on the stand behind it: the Reaper (GDD §11.2).
  */
 const HOLLOW: SidePlace = {
   id: 'hollow',
   name: 'The hollow',
-  way: { x: 3390, half: 15 },
+  way: { x: 4590, half: 15 },
   at: LENGTH + 480,
+  hint: 'Past the second Beacon pale caps grow in a line.',
+  lure: '#a8e06a',
   wakes: 190,
   encounter: {
-    id: 'hollow', at: LENGTH + 480,
+    id: 'hollow', at: LENGTH + 480, bold: 1,
     waves: [
       { spawns: [{ fighter: 'stumpback', from: 'hidden', x: 292, z: 44 }, { fighter: 'briar', from: 'ground', x: 430, z: 22, at: 40 }, { fighter: 'pikeman', from: 'right', z: 40, at: 90, hard: true }, { fighter: 'bowman', from: 'left', z: 14, at: 130, hard: true }] },
       { spawns: [{ fighter: 'blade', from: 'ground', x: 350, z: 34 }, { fighter: 'twigling', from: 'left', z: 40, at: 20 }, { fighter: 'twigling', from: 'right', z: 14, at: 50 }, { fighter: 'blade', from: 'ground', x: 130, z: 18, at: 80 }, { fighter: 'bowman', from: 'right', z: 52, at: 110, hard: true }], whenLeft: 3 },
       { spawns: [{ fighter: 'stumpback', from: 'hidden', x: 96, z: 50 }, { fighter: 'briar', from: 'right', z: 20, at: 40 }, { fighter: 'twigling', from: 'right', z: 50, at: 90 }, { fighter: 'pikeman', from: 'left', z: 30, at: 120, hard: true }, { fighter: 'twigling', from: 'left', z: 18, at: 150 }, { fighter: 'blade', from: 'ground', x: 380, z: 34, at: 180, hard: true }], whenLeft: 3 },
-      { spawns: [{ fighter: 'stumpback', from: 'ground', x: 340, z: 30 }, { fighter: 'stumpback', from: 'ground', x: 120, z: 40, at: 60, hard: true }, { fighter: 'knifer', from: 'left', z: 14, at: 100 }, { fighter: 'briar', from: 'right', z: 48, at: 120, more: 2 }, { fighter: 'knifer', from: 'right', z: 50, at: 140, hard: true }, { fighter: 'pikeman', from: 'right', z: 32, at: 180, hard: true }], whenLeft: 3 },
+      { spawns: [{ fighter: 'stumpback', from: 'ground', x: 340, z: 30 }, { fighter: 'stumpback', from: 'ground', x: 120, z: 40, at: 60, hard: true }, { fighter: 'knifer', from: 'left', z: 14, at: 100 }, { fighter: 'briar', from: 'right', z: 48, at: 120, more: 2 }, { fighter: 'knifer', from: 'right', z: 50, at: 140, hard: true }, { fighter: 'pikeman', from: 'right', z: 32, at: 180, hard: true }, { fighter: 'bowman', from: 'left', z: 52, at: 200, hard: true }], whenLeft: 3 },
+      { spawns: [{ fighter: 'blade', from: 'ground', x: 240, z: 48, hard: true }, { fighter: 'briar', from: 'left', z: 12, at: 40, hard: true }, { fighter: 'twigling', from: 'right', z: 30, at: 70, hard: true }, { fighter: 'pikeman', from: 'left', z: 40, at: 100, hard: true }, { fighter: 'stumpback', from: 'ground', x: 360, z: 24, at: 120, hard: true }], whenLeft: 4 },
     ],
   },
-  stand: { x: 396, z: 54, weapon: null, leaves: [{ kind: 'sparks', amount: 60 }, { kind: 'health', amount: 50 }, { kind: 'sparks', amount: 60 }] },
+  stand: { x: 396, z: 54, weapon: 'reaper', leaves: [{ kind: 'sparks', amount: 60 }, { kind: 'health', amount: 50 }, { kind: 'sparks', amount: 60 }] },
 };
 
 /**

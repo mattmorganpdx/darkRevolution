@@ -3,10 +3,10 @@ import { FIRST_STAGE, stages } from '../../data/stages';
 import type { Scene } from './types';
 
 const best = { 'cinder-road:squire': { time: 23_400, falls: 2, combo: 31, sparks: 540 } };
-const run = (): SavedRun => ({ stage: FIRST_STAGE, beacon: stages.get(FIRST_STAGE).beacons[0]?.id ?? '', difficulty: 'squire', sparks: 120, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9000, tallies: [] });
+const run = (): SavedRun => ({ stage: FIRST_STAGE, beacon: stages.get(FIRST_STAGE).beacons[0]?.id ?? '', difficulty: 'squire', sparks: 120, brought: 0, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9000, tallies: [] });
 
 const travels = (more: Partial<Journey> = {}): Journey => ({
-  revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: false,
+  revolution: 1, difficulty: 'squire', sparks: 860, finished: [FIRST_STAGE], together: false,
   players: [{ name: 'BRAMBLE', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }],
   ...more,
 });
@@ -16,6 +16,8 @@ export const menus: Scene[] = [
   { id: 'title-revolution', make: () => ({ phase: 'title', run: run(), travels: travels({ revolution: 2 }) }) },
   { id: 'title-again', make: () => ({ phase: 'title', travels: travels(), presses: [{ down: true }, { down: true }, { confirm: true }] }) },
   { id: 'stages', make: () => ({ phase: 'stages', travels: travels(), best }) },
+  // One of them walked, and one still to be: only the first tells where to look.
+  { id: 'stages-hint', make: () => ({ phase: 'stages', travels: travels({ finished: [FIRST_STAGE, 'barrow-moor'] }), best, presses: [{ up: true }] }) },
   { id: 'title', make: () => ({ phase: 'title' }) },
   { id: 'title-continue', make: () => ({ phase: 'title', run: run() }) },
   { id: 'options', make: () => ({ phase: 'options' }) },

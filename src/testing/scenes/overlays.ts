@@ -52,6 +52,7 @@ function boss(): SimState {
 /** Grusk has just fallen. The second player has a gift from another time. */
 const owed = (players: number, gift = 'toll', held: Gifts = {}): Journey => ({
   revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: players > 1,
+  sparks: 900,
   players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', hands: null, tempers: {}, gifts: (i ? { sword: ['toll'] } : held) as Gifts, given: [], owed: [gift] })),
 });
 
@@ -106,6 +107,7 @@ export const overlays: Scene[] = [
   over('ending-1', 'ending', 1, { waits: 240 }),
   over('ending-2', 'ending', 2, { waits: 120, presses: [{ confirm: true }], settles: 150 }),
   over('ending-3', 'ending', 1, { waits: 120, presses: [{ confirm: true }], settles: 420 }),
+  over('gift-full', 'gift', 2, { travels: owed(2), found: ['fangs', 'reaper', 'chainstar'], waits: 100 }),
   over('gift-charge', 'gift', 1, { travels: { ...owed(1), players: [{ name: 'BRAMBLE', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: ['charge'] }] }, waits: 100 }),
   ...(['sword', 'twinhead', 'spear'] as const).map((weapon, i) => over(`gift-root-${weapon}`, 'gift', 1, { travels: owed(1, 'root', Object.fromEntries(['sword', 'twinhead'].slice(0, i).map((each) => [each, ['root']]))), waits: [84, 118, 114][i] })),
   over('results', 'results', 1),

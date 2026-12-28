@@ -8,8 +8,8 @@ import { drawForged, METALS } from '../../render/forge';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import { drawElf } from '../elf';
-import { rackBy } from '../../sim';
-import { drawWeapon, WEAPON_SIZE } from '../icons';
+import { rackBy, temperCost } from '../../sim';
+import { drawSpark, drawWeapon, WEAPON_SIZE } from '../icons';
 import { backing, drawButton, drawKey, footer, heading, keyWidth, MIDDLE, plate } from '../kit';
 import { showing } from '../showing';
 import { isTouched, spot } from '../spots';
@@ -21,7 +21,10 @@ const LISTENS = 12;
 const PANEL = { y: 46, height: 200 };
 /** Weapons side by side in a panel, and rows of them. */
 const ACROSS = 3;
-const CARD = { height: 26, gap: 3 };
+/** By touch they are as high as a finger needs. */
+const cardFor = (touch: boolean) => (touch ? { height: 26, gap: 3 } : { height: 22, gap: 2 });
+/** Steps a mark shines after it has been struck, or the price after there were too few Sparks for it. */
+const SHINES = 50;
 
 interface Choosing {
   /** Which of all the weapons there are. */
@@ -31,14 +34,17 @@ interface Choosing {
   done: boolean;
   /** The class was changed last, and that is what there are words about. */
   cls: boolean;
+  /** Steps since he tempered something, and since he wanted to and could not. */
+  struck: number;
+  short: number;
   was: InputFrame | null;
 }
 const HANDS = [['hit', 'light', 'HIT'], ['big', 'heavy', 'BIG']] as const;
 
 /**
  * Weapons and hands (GDD §11.1). Each player looks along the rack with their own keys; Hit puts what they are at in the Hit
- * hand, and Big in the Big hand. The buttons are the hands, here as on the road. Where a stage begins, up and down change the
- * class.
+ * hand, and Big in the Big hand. The buttons are the hands, here as on the road. The flask's button tempers it, for Sparks
+ * (GDD §11.2). Where a stage begins, up and down change the class.
  */
 export const rack = (): Screen => {
   let time = 0;
@@ -74,7 +80,7 @@ export const rack = (): Screen => {
     enter(game) {
       time = 0;
       first = [0, 1].some((player) => game.state && rackBy(game.state, player)?.first);
-      choosing = [0, 1].map((player) => ({ picked: Math.max(0, all().indexOf(game.handsOf(player).hit)), hand: 'hit', done: false, cls: false, was: null }));
+      choosing = [0, 1].map((player) => ({ picked: Math.max(0, all().indexOf(game.handsOf(player).hit)), hand: 'hit', done: false, cls: false, struck: SHINES, short: SHINES, was: null }));
     },
     input(game, menu) {
       const frames = game.held();
@@ -94,7 +100,7 @@ export const rack = (): Screen => {
           if (menu.up || menu.down) change(game, player, menu.up ? -1 : 1);
         }
         if (!now) continue;
-        const pressed = (button: 'light' | 'heavy' | 'roll' | 'power') => now[button] && !was?.[button];
+        const pressed = (button: 'light' | 'heavy' | 'roll' | 'power' | 'flask') => now[button] && !was?.[button];
         if (now.moveX && now.moveX !== was?.moveX) move(game, me, me.picked + now.moveX);
         if (now.moveZ && now.moveZ !== was?.moveZ) change(game, player, -now.moveZ);
         for (const [hand, button] of HANDS) {
@@ -102,6 +108,12 @@ export const rack = (): Screen => {
           if (!pressed(button) || !game.armoury.includes(weapon)) continue;
           game.hold(player, hand, weapon);
           Object.assign(me, { hand, done: false, cls: false });
+        }
+        const at = all()[me.picked];
+        if (pressed('flask') && game.state && game.armoury.includes(at) && temperCost(game.state, player, at) !== null) {
+          const { sparks } = game.state;
+          game.temper(player, at);
+          Object.assign(me, game.state.sparks < sparks ? { struck: 0 } : { short: 0 }, { done: false, cls: false });
         }
         // What opened it shuts it, and so does Roll. For two, Roll is only that he is ready.
         if (alone && (pressed('power') || pressed('roll'))) return leave(game);
@@ -114,10 +126,14 @@ export const rack = (): Screen => {
     },
     update() {
       time++;
+      for (const me of choosing) me.struck++, me.short++;
     },
     draw(game, ctx) {
       backing(game, ctx, time);
       heading(ctx, 'THE RACK', 14, { height: 22 });
+      // What there is to spend, of all who play.
+      drawSpark(ctx, 14, 19);
+      drawForged(ctx, String(game.state?.sparks ?? 0), 26, 16, { height: 13, metal: METALS.ember });
       const players = there(game);
       const wide = players.length > 1 ? 228 : 356;
       players.forEach((player, i) => {
@@ -162,7 +178,8 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   drawElf(ctx, Math.round(x + figure / 2 - (alone ? 14 : 12)), y + 102, { colour: slot.colour, time, hands, gifts: game.giftsOf(player), action: showing(me.hand === 'hit' ? moves.chain : [moves.early, moves.late], time, me.hand === 'hit'), scale: alone ? 2 : 1, cls: slot.cls });
   ctx.restore();
 
-  drawText(ctx, slot.name, x + 10, y + 7, { colour: PLAYER_COLOURS[player] });
+  // Something tall on his back may reach as high as this.
+  drawText(ctx, slot.name, x + 10, y + 7, { colour: PLAYER_COLOURS[player], shadow: PALETTE.soot });
 
   // The two hands.
   const left = x + figure + 6;
@@ -176,11 +193,12 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
     if (touch) drawText(ctx, word, left + 7, top + 6, { colour: PALETTE.gold });
     else drawText(ctx, word, left + 11 + drawKey(ctx, key, left + 6, top + 4, on), top + 6, { colour: PALETTE.gold });
     drawWeapon(ctx, hands[hand], left + width - WEAPON_SIZE.large.width - 6, top + 2, 'large', { gifts: game.giftsOf(player)[hands[hand]] });
-    const name = weapons.get(hands[hand]).name;
-    drawText(ctx, name, left + 7, top + 23, { colour: PALETTE.bone });
+    // By touch there is no room at the foot to say what a weapon does, so it is said here, once it is in the hand.
+    drawText(ctx, touch && alone ? lineOf(hands[hand], hand) : weapons.get(hands[hand]).name, left + 7, top + (touch && alone ? 25 : 23), { colour: PALETTE.bone });
   });
 
   // All there is to choose from, and a cloth over what is still to be found.
+  const CARD = cardFor(touch);
   const card = Math.floor((wide - 16 - CARD.gap * (ACROSS - 1)) / ACROSS);
   const top = y + 110;
   weapons.all.forEach(({ id, name }, i) => {
@@ -190,16 +208,20 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
     const cy = top + Math.floor(i / ACROSS) * (CARD.height + CARD.gap);
     if (touch) spot(ctx, { x: cx, y: cy, width: card, height: CARD.height }, { pick: i });
     plate(ctx, cx, cy, card, CARD.height, on ? PALETTE.ember : '#3a3541', on ? '#2b2330' : '#100d14');
-    if (!has) return drawForged(ctx, '?', cx + card / 2, cy + 6, { align: 'center', height: 14, metal: METALS.dull });
+    if (!has) return drawForged(ctx, '?', cx + card / 2, cy + (CARD.height - 14) / 2, { align: 'center', height: 14, metal: METALS.dull });
     // Alone there is room for the name too.
-    drawWeapon(ctx, id, alone ? cx + 6 : Math.round(cx + (card - WEAPON_SIZE.small.width) / 2), cy + (alone ? 7 : 5), 'small', { gifts: game.giftsOf(player)[id] });
-    if (alone) drawText(ctx, name, cx + 37, cy + 6, { colour: on ? PALETTE.gold : PALETTE.bone });
-    drawTemper(ctx, alone ? cx + 37 : cx + card - 6, cy + 18, game.tempersOf(player)[id] ?? 0, !alone);
+    drawWeapon(ctx, id, alone ? cx + 6 : Math.round(cx + (card - WEAPON_SIZE.small.width) / 2), cy + (CARD.height - WEAPON_SIZE.small.height) / 2, 'small', { gifts: game.giftsOf(player)[id] });
+    if (alone) drawText(ctx, name, cx + 37, cy + (touch ? 6 : 4), { colour: on ? PALETTE.gold : PALETTE.bone });
+    drawTemper(ctx, alone ? cx + 37 : cx + card - 6, cy + CARD.height - (touch ? 8 : alone ? 7 : 6), game.tempersOf(player)[id] ?? 0, !alone, on && me.struck < SHINES && me.struck % 8 < 5);
   });
 
   // What the one he looks at would be in each hand, and how to put it there.
   const at = weapons.all[me.picked];
-  const foot = top + Math.ceil(weapons.all.length / ACROSS) * (CARD.height + CARD.gap) + 4;
+  const foot = top + Math.ceil(weapons.all.length / ACROSS) * (CARD.height + CARD.gap) + (touch ? 1 : 3);
+  const cost = game.state && temperCost(game.state, player, at.id);
+  const can = cost !== null && game.state!.sparks >= cost;
+  // White for a moment when there is too little, for that is where to look.
+  const price = me.short < SHINES && me.short % 12 < 6 ? PALETTE.ember : can ? PALETTE.gold : PALETTE.mist;
   /** In place of what the weapon would do: what he has just become. */
   const tellClass = (from: number, step: number) => {
     drawText(ctx, `Half: ${cls.spells.lesser.name}. Full: ${cls.spells.great.name}.`, alone ? x + 12 : x + wide / 2, from, { align: alone ? 'left' : 'center', colour: colourOf(cls) });
@@ -208,34 +230,64 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   if (!me.cls && !game.armoury.includes(at.id)) return drawText(ctx, 'Not found yet.', x + wide / 2, foot + 6, { align: 'center', colour: PALETTE.mist });
   if (!alone) {
     if (me.cls) tellClass(foot, 0);
-    else drawText(ctx, at.name, x + wide / 2, foot, { align: 'center', colour: PALETTE.gold });
+    else if (!touch) drawText(ctx, at.name, x + wide / 2, foot, { align: 'center', colour: PALETTE.gold });
+    if (!touch && !me.cls) {
+      if (cost === null) drawText(ctx, 'Tempered to the full', x + wide / 2, foot + 13, { align: 'center', colour: PALETTE.mist });
+      else drawPrice(ctx, game.label('flask', player), 'Temper', cost, x + wide / 2, foot + 13, price, me.struck < 6);
+    }
     const [key, word] = [game.label('roll', player), me.done ? 'READY!' : 'when ready'];
     const width = keyWidth(key) + 5 + measureText(word).width;
     const from = Math.round(x + (wide - width) / 2);
-    if (touch) return drawButton(ctx, me.done ? 'READY!' : 'READY', x + 50, foot + 14, wide - 100, 26, { hold: 'roll' }, { picked: me.done });
-    drawKey(ctx, key, from, foot + 15, me.done);
-    return drawText(ctx, word, from + keyWidth(key) + 5, foot + 17, { colour: me.done ? PALETTE.gold : PALETTE.bone });
+    if (touch && me.cls) return drawButton(ctx, me.done ? 'READY!' : 'READY', x + 50, foot + 10, wide - 100, 18, { hold: 'roll' }, { picked: me.done });
+    if (touch) {
+      if (cost !== null) drawButton(ctx, `TEMPER ${cost}`, x + 8, foot, wide - 94, 26, { hold: 'flask' }, { picked: can });
+      return drawButton(ctx, me.done ? 'READY!' : 'READY', x + wide - 82, foot, 74, 26, { hold: 'roll' }, { picked: me.done });
+    }
+    drawKey(ctx, key, from, foot + 25, me.done);
+    return drawText(ctx, word, from + keyWidth(key) + 5, foot + 27, { colour: me.done ? PALETTE.gold : PALETTE.bone });
   }
   if (touch) {
-    HANDS.forEach(([hand, button, word], i) => drawButton(ctx, `${word} HAND`, x + 8 + i * (wide / 2 - 4), foot, wide / 2 - 12, 28, { hold: button }, { picked: hands[hand] === at.id }));
-    // Under a second row of weapons there is no room for more.
-    if (me.cls) tellClass(foot + 32, 12);
-    else if (foot + 54 < y + PANEL.height) HANDS.forEach(([hand], i) => drawText(ctx, `${WORDS[hand]}: ${lineOf(at.id, hand)}`, x + 12, foot + 32 + i * 12, { colour: hands[hand] === at.id ? PALETTE.gold : PALETTE.bone }));
+    // There is room for one or the other. The hands above can be touched all the same.
+    if (me.cls) return tellClass(foot + 2, 14);
+    const third = Math.floor((wide - 16 - 8) / 3);
+    HANDS.forEach(([hand, button, word], i) => drawButton(ctx, `${word} HAND`, x + 8 + i * (third + 4), foot, third, 28, { hold: button }, { picked: hands[hand] === at.id }));
+    drawButton(ctx, cost === null ? 'FULL' : `TEMPER ${cost}`, x + 8 + 2 * (third + 4), foot, third, 28, { hold: 'flask' }, { picked: can });
     return;
   }
-  if (me.cls) return tellClass(foot + 2, 16);
+  if (me.cls) return tellClass(foot + 2, 14);
   HANDS.forEach(([hand, button], i) => {
-    const line = foot + 2 + i * 16;
+    const line = foot + i * 13;
     const key = game.label(button, player);
     drawKey(ctx, key, x + 10, line - 2, hands[hand] === at.id);
     drawText(ctx, `${WORDS[hand]}: ${lineOf(at.id, hand)}`, x + 16 + keyWidth(key), line, { colour: hands[hand] === at.id ? PALETTE.gold : PALETTE.bone });
   });
+  const key = game.label('flask', player);
+  const line = foot + 26;
+  if (cost === null) return drawText(ctx, 'Tempered to the full.', x + 16 + keyWidth(key), line, { colour: PALETTE.mist });
+  drawKey(ctx, key, x + 10, line - 2, me.struck < 6);
+  const words = 'Temper it. More harm, for';
+  drawText(ctx, words, x + 16 + keyWidth(key), line, { colour: can ? PALETTE.bone : PALETTE.mist });
+  const after = x + 16 + keyWidth(key) + measureText(words).width + 6;
+  drawSpark(ctx, after, line);
+  drawText(ctx, String(cost), after + 10, line, { colour: price });
 }
 
-/** A mark for each time it has been tempered, and room for the rest. */
-function drawTemper(ctx: Ctx, x: number, y: number, times: number, down: boolean): void {
+/** A key, a word, and so many Sparks, about a middle. */
+function drawPrice(ctx: Ctx, key: string, word: string, cost: number, middle: number, y: number, colour: string, down: boolean): void {
+  const width = keyWidth(key) + 5 + measureText(word).width + 5 + 9 + measureText(String(cost)).width;
+  let x = Math.round(middle - width / 2);
+  drawKey(ctx, key, x, y - 2, down);
+  x += keyWidth(key) + 5;
+  drawText(ctx, word, x, y, { colour });
+  x += measureText(word).width + 5;
+  drawSpark(ctx, x, y);
+  drawText(ctx, String(cost), x + 9, y, { colour });
+}
+
+/** A mark for each time it has been tempered, and room for the rest. The last shines, if it has only just been struck. */
+function drawTemper(ctx: Ctx, x: number, y: number, times: number, down: boolean, shines: boolean): void {
   for (let i = 0; i < TEMPER.length - 1; i++) {
-    ctx.fillStyle = i < times ? PALETTE.ember : '#3a3541';
+    ctx.fillStyle = shines && i === times - 1 ? '#ffffff' : i < times ? PALETTE.ember : '#3a3541';
     ctx.fillRect(x + (down ? 0 : i * 7), y - (down ? i * 5 : 0), down ? 3 : 5, 3);
   }
 }

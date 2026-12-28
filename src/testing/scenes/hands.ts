@@ -7,16 +7,18 @@ import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Scene } from './types';
 
 export const travels = (hands: Hands[], gifts: Journey['players'][number]['gifts'] = {}): Journey => ({
-  revolution: 1, difficulty: 'squire', finished: [], together: hands.length > 1,
-  players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair, tempers: (i ? {} : { spear: 2, sword: 1 }) as Record<string, number>, gifts: i ? {} : gifts, given: [], owed: [] })),
+  revolution: 1, difficulty: 'squire', sparks: 1840, finished: [], together: hands.length > 1,
+  players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair, tempers: TEMPERS[i], gifts: i ? {} : gifts, given: [], owed: [] })),
 });
 
 const ALONE: Hands = { hit: 'spear', big: 'twinhead' };
+const TEMPERS: Array<Record<string, number>> = [{ spear: 2, sword: 1 }, {}];
+const ALL = ['fangs', 'reaper', 'chainstar'];
 const OTHER: Hands = { hit: 'twinhead', big: 'sword' };
 
 /** By the rack where the Cinder Road begins, or at its Beacon. */
-export function beside(hands: Hands[], beacon?: string): TestWorld {
-  const w = makeWorld({ stage: 'cinder-road', difficulty: 'squire', beacon, players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair })) });
+export function beside(hands: Hands[], beacon?: string, sparks = 1840): TestWorld {
+  const w = makeWorld({ stage: 'cinder-road', difficulty: 'squire', beacon, sparks, players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair, tempers: TEMPERS[i] })) });
   w.run(60);
   hands.forEach((_, player) => Object.assign(w.elf(player), { x: w.elf(player).x + 34 }));
   return w.run(1);
@@ -44,6 +46,11 @@ export const hands: Scene[] = [
   screen('rack', [ALONE], {}, undefined, { spear: ['toll'], sword: ['skyfire'] }),
   screen('rack-first', [{ hit: 'sword', big: 'twinhead' }], {}, 'square'),
   screen('rack-two', [ALONE, OTHER], {}, 'square'),
+  // With all there is to find, and one of them tempered just now.
+  screen('rack-full', [{ hit: 'fangs', big: 'reaper' }], { found: ALL, presses: [{}], settles: 4 }, 'square', { reaper: ['skyfire'] }),
+  screen('rack-full-two', [{ hit: 'chainstar', big: 'sword' }, { hit: 'spear', big: 'fangs' }], { found: ALL }, 'square'),
+  { id: 'hud-fangs', make: () => armed({ hit: 'fangs', big: 'chainstar' }) },
+  { id: 'hud-reaper', make: () => armed({ hit: 'reaper', big: 'fangs' }) },
   { id: 'hud-spear', make: () => armed(ALONE) },
   { id: 'hud-hammer', make: () => armed(OTHER) },
 ];

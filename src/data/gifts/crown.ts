@@ -8,5 +8,11 @@ export const crown: GiftDef = {
   line: 'The fallen stay down. Feeds Power.',
   colour: '#d8b0ff',
   every: { gives: { forGood: true, feeds: 12, blesses: 5 } },
-  on: { sword: { every: { gives: { forGood: true, feeds: 12, blesses: 2 } } } },
+  on: {
+    sword: { every: { gives: { forGood: true, feeds: 12, blesses: 2 } } },
+    // So many hits, or so many hit at once, that a little for each is as much.
+    fangs: { every: { gives: { forGood: true, feeds: 12, blesses: 1.5 } } },
+    reaper: { every: { gives: { forGood: true, feeds: 12, blesses: 3 } } },
+    chainstar: { every: { gives: { forGood: true, feeds: 12, blesses: 3 } } },
+  },
 };

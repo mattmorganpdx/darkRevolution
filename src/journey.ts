@@ -9,7 +9,7 @@ import { armoury } from './data/weapons';
 /** Somebody who sets out, with what they begin with. */
 export const traveller = (name: string, cls: string, { gifts: held = {}, hands = null, tempers = {} }: { gifts?: Gifts; hands?: Hands | null; tempers?: Record<string, number> } = {}): Traveller => ({ name, cls, hands: hands && { ...hands }, tempers: { ...tempers }, gifts: structuredClone(held), given: [], owed: [] });
 
-export const newJourney = (difficulty: string, players: Traveller[], revolution = 1): Journey => ({ revolution, difficulty, finished: [], players, together: players.length > 1 });
+export const newJourney = (difficulty: string, players: Traveller[], revolution = 1): Journey => ({ revolution, difficulty, sparks: 0, finished: [], players, together: players.length > 1 });
 
 /** The stages the game offers, in order. With `all`, those too that say they are `unfinished`. */
 export const offered = (all = false, road: readonly StageDef[] = ROAD_OF_STAGES): StageDef[] => road.filter((s) => all || !s.unfinished);

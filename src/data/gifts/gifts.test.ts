@@ -11,9 +11,9 @@ import { worldOf } from '../../sim/create';
 import { makeWorld } from '../../sim/test-kit';
 
 const holding = (held: Record<string, string[]>) => makeWorld({ players: [{ name: 'A', cls: 'cleric', gifts: held }] });
-const WEAPONS = ['sword', 'twinhead', 'spear'];
+const WEAPONS = weapons.all.map((w) => w.id);
 /** One blow with each weapon, just as its move begins: a cut, the sweep, a lunge. */
-const BLOWS: Record<string, string> = { sword: MOVES.chain[0], twinhead: MOVES.early, spear: SPEAR.dash };
+const BLOWS: Record<string, string> = { sword: MOVES.chain[0], twinhead: MOVES.early, spear: SPEAR.dash, fangs: 'fangs.cut1', reaper: 'reaper.sweep1', chainstar: 'chainstar.lash1' };
 
 describe('Toll', () => {
   it('breaks a guard that holds without it', () => {
@@ -71,7 +71,8 @@ describe('Crown', () => {
   it('the fallen stay down, and feed Faith, with every weapon', () => {
     for (const weapon of WEAPONS) {
       const [without, wth] = [fell(weapon, {}), fell(weapon, { [weapon]: ['crown'] })];
-      expect([without.pile.rises, wth.pile.rises], weapon).toEqual([true, false]);
+      // Whoever is crushed stays down anyway.
+      expect([without.pile.rises, wth.pile.rises], weapon).toEqual([attacks.get(BLOWS[weapon]).kind !== 'crush', false]);
       const { feeds, blesses } = gifted(attacks.get(BLOWS[weapon]), ['crown']);
       expect(feeds).toBe(12);
       expect(wth.w.state.players[0].meter - without.w.state.players[0].meter).toBe(feeds! + blesses!);
@@ -117,7 +118,7 @@ describe('Charge', () => {
     return { far, foe: foe.action.kind };
   };
 
-  it.each([['sword', MOVES.chain[3]], ['twinhead', MOVES.early], ['twinhead', MOVES.late], ['spear', SPEAR.dash], ['spear', SPEAR.held]])('the %s carries him in and rides a Knifer down: %s', (_, attack) => {
+  it.each([['sword', MOVES.chain[3]], ['twinhead', MOVES.early], ['twinhead', MOVES.late], ['spear', SPEAR.dash], ['spear', SPEAR.held], ['fangs', 'fangs.leap'], ['reaper', 'reaper.circle'], ['reaper', 'reaper.gather'], ['chainstar', 'chainstar.whirl'], ['chainstar', 'chainstar.throw']])('the %s carries him in and rides a Knifer down: %s', (_, attack) => {
     const [plain, charged] = [blow(attack, []), blow(attack, ['charge'])];
     expect(charged.far - plain.far).toBeGreaterThan(25);
     expect(charged.foe).toBe('down');

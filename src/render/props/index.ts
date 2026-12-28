@@ -13,7 +13,7 @@ import { drawFlameOfSparks, drawPickup } from './pickups';
 import { drawPrompt, drawRaising } from './prompts';
 import { drawRack } from './rack';
 import { rootsHolding } from './roots';
-import { standsOf } from './sides';
+import { lureOf, standsOf } from './sides';
 import { drawSign, readerOf } from './signs';
 import { drawThing } from './things';
 
@@ -36,6 +36,7 @@ export function standingProps(frame: RoadFrame): Standing[] {
     ...hangers(frame),
     ...hiders(frame),
     ...standsOf(frame),
+    ...lureOf(frame),
     ...tethers(frame),
     ...rootsHolding(frame),
     ...state.missiles.map((m) => ({ z: m.z, draw: () => drawMissile(frame, m) })),

@@ -1,4 +1,4 @@
-import type { HazardPlace, StageDef } from '../types';
+import type { HazardPlace, SidePlace, StageDef } from '../types';
 
 const LENGTH = 8100;
 
@@ -10,6 +10,30 @@ export const HEART_CHAMBER = { from: LENGTH - 480, width: 480, reins: [100, 240,
 
 /** Vents in a row that breathe one after another, the first of them so many steps in. All have the same time, so the pattern never changes. */
 const vents = (every: number, places: ReadonlyArray<readonly [x: number, z: number, first: number]>): HazardPlace[] => places.map(([x, z, first]) => ({ patch: 'vent', every, first, x, z }));
+
+/**
+ * The split in the wall, off the road, a few steps past the Beacon before the furnace. Behind it is where the chains were
+ * made, and the Chainstar hangs over the cold anvil (GDD §11.2).
+ */
+const CHAIN_FORGE: SidePlace = {
+  id: 'chain-forge',
+  name: 'The chain forge',
+  way: { x: 4300, half: 15 },
+  at: LENGTH + 480,
+  hint: 'Past the second Beacon the wall is split.',
+  lure: '#ffb45a',
+  wakes: 180,
+  encounter: {
+    id: 'chain-forge', at: LENGTH + 480, bold: 1,
+    waves: [
+      { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 330, z: 64 }, { fighter: 'knifer', from: 'left', z: 20, at: 50 }, { fighter: 'emberling', from: 'right', z: 40, at: 80, hard: true }, { fighter: 'blade', from: 'left', z: 44, at: 110, hard: true }, { fighter: 'bowman', from: 'right', z: 12, at: 140, hard: true }] },
+      { spawns: [{ fighter: 'emberling', from: 'right', z: 18 }, { fighter: 'blade', from: 'ground', x: 120, z: 44, at: 40 }, { fighter: 'emberling', from: 'left', z: 50, at: 90 }, { fighter: 'emberling-brute', from: 'right', z: 30, at: 110, hard: true }, { fighter: 'bowman', from: 'left', z: 32, at: 150 }], whenLeft: 3 },
+      { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 130, z: 64 }, { fighter: 'blade', from: 'right', z: 24, at: 40 }, { fighter: 'marrowbound', from: 'bound', x: 446, z: 64, at: 80, hard: true }, { fighter: 'knifer', from: 'right', z: 50, at: 110 }, { fighter: 'pikeman', from: 'left', z: 30, at: 140, hard: true }, { fighter: 'emberling', from: 'left', z: 12, at: 160, more: 2 }, { fighter: 'emberling', from: 'right', z: 36, at: 180, hard: true }], whenLeft: 3 },
+      { spawns: [{ fighter: 'emberling-brute', from: 'left', z: 40, hard: true }, { fighter: 'bowman', from: 'right', z: 14, at: 40, hard: true }, { fighter: 'blade', from: 'right', z: 48, at: 80, hard: true }], whenLeft: 3 },
+    ],
+  },
+  stand: { x: 396, z: 54, weapon: 'chainstar', leaves: [{ kind: 'sparks', amount: 60 }, { kind: 'health', amount: 60 }, { kind: 'sparks', amount: 60 }] },
+};
 
 /** GDD §7.5. It begins just inside the jaw that the players walked into. */
 export const insideTheMountain: StageDef = {
@@ -130,6 +154,7 @@ export const insideTheMountain: StageDef = {
     { id: 'heart', x: 7520, z: 50, small: true },
   ],
   signs: [{ x: 5100, text: '{light}: CUT THE BLACK CHAIN', action: 'light' }],
+  sides: [CHAIN_FORGE],
   hazards: [
     ...vents(240, [[4470, 46, 60], [4590, 18, 140], [4710, 46, 220]]),
     ...vents(240, [[4960, 20, 60], [5020, 46, 180]]),

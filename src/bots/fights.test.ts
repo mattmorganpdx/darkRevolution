@@ -172,3 +172,16 @@ describe('a child who only presses Hit', () => {
     expect(runs.reduce((sum, r) => sum + r.falls, 0) / runs.length).toBeLessThan(3);
   });
 });
+
+describe('the fights off the road, at the first try (GDD §11.2)', () => {
+  const places = ROAD_OF_STAGES.flatMap((s) => (s.sides ?? []).map((side) => [side.id, s.id] as const));
+  const won = (stage: string, side: string, bot: string, difficulty: string, games: number) =>
+    Array.from({ length: games }, (_, i) => runStage({ stage, difficulty, seed: i + 1, players: [{ name: 'BOT', cls: 'cleric' }] }, bot, { side })).filter((r) => r.end === 'cleared').length / games;
+
+  it.each(places)('%s is even for somebody who has learned the game on Knight, and won by a child on Squire', { timeout: 120_000 }, (side, stage) => {
+    const learner = won(stage, side, 'learner', 'knight', 40);
+    expect(learner).toBeGreaterThan(0.25);
+    expect(learner).toBeLessThan(0.75);
+    expect(won(stage, side, 'child', 'squire', 16)).toBeGreaterThan(0.8);
+  });
+});

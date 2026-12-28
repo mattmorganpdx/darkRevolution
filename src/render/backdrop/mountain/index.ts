@@ -1,6 +1,8 @@
 import { stages } from '../../../data/stages';
 import { ROAD, VIEW } from '../../../data/tuning';
+import type { SidePlace } from '../../../data/types';
 import type { SimState } from '../../../sim/types';
+import { isWon, sideOf } from '../../../sim';
 import { heartNow } from '../../../watch';
 import { drawFlame, glow } from '../../light';
 import { hangChain } from '../../links';
@@ -10,6 +12,7 @@ import { drawSheet, type Sheet } from '../sheet';
 import type { Backdrop } from '../types';
 import { C } from './colours';
 import { paintFloor, paintFront, paintVeins } from './floor';
+import { HEARTH, paintForge } from './forge';
 import { HEART, paintHeart, SIZES } from './heart';
 import { drawMouth, drawNearTeeth } from './mouth';
 import { FOOT, GRATE, gratesIn, MOUTH, paintDeep, paintFarRibs, paintNearRibs, paintWall } from './walls';
@@ -135,13 +138,31 @@ function drawBeacons({ ctx, camera, state, time, options }: RoadFrame, over: boo
   }
 }
 
+/** Off the road, in the forge. The fire is nearly out; it is the Chainstar that has the light, and more of it once the place is won. */
+function drawForge(frame: RoadFrame, side: SidePlace, picture: HTMLCanvasElement): void {
+  const { ctx, camera, state, time, options } = frame;
+  ctx.drawImage(picture, camera.shakeX, camera.shakeY);
+  const flicker = options.lessFlashing ? 0 : 3 * (Math.floor(time / 9) % 2);
+  for (const [dx, high] of [[-14, 12], [0, 17], [13, 11]]) drawFlame(ctx, HEARTH.x + dx + camera.shakeX, FOOT - 12 + camera.shakeY, high, time + dx * 7, 'ember');
+  glow(ctx, HEARTH.x + camera.shakeX, HEARTH.y + camera.shakeY, 96 + flicker, C.ember, 0.42);
+  glow(ctx, HEARTH.x + camera.shakeX, FOOT + 14 + camera.shakeY, 120, C.ember, 0.34, 0.3);
+  const [x, y] = [side.stand.x + camera.shakeX, NEAR_Y - side.stand.z + camera.shakeY];
+  const won = isWon(state.stage, side);
+  glow(ctx, x, y - 40, 74, C.emberHot, won ? 0.44 : 0.24, 1.3);
+  glow(ctx, x, y, 72, C.emberHot, won ? 0.4 : 0.2, 0.32);
+}
+
 export function insideTheMountain(): Backdrop {
   // Painted when it is first seen: there is no canvas in Node.
   let painted: Painted | null = null;
+  let forge: HTMLCanvasElement | null = null;
+  const place = ({ state }: RoadFrame) => sideOf(state.stage, stages.get(state.stage.id));
   return {
     id: ID,
     behind(frame) {
       painted ??= paint();
+      const side = place(frame);
+      if (side) return drawForge(frame, side, (forge ??= paintForge(side)));
       const { ctx, camera, state, options } = frame;
       const pulse = options.lessFlashing ? 0.35 : pulseOf(state);
       ctx.fillStyle = C.black;
@@ -165,6 +186,7 @@ export function insideTheMountain(): Backdrop {
       ctx.restore();
     },
     inFront(frame) {
+      if (place(frame)) return drawSparks(frame);
       if (!painted) return;
       drawBeacons(frame, true);
       drawSparks(frame);

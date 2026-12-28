@@ -163,7 +163,10 @@ describe.each(elfAttacks.map((x) => [x[0].id, x] as const))('%s', (_, [a, weapon
   it('has the weapon in the box at the moment it hits', () => {
     // A shoulder comes before the axe: it is the second blow that the weapon is in.
     const { from, box } = a.spans.find((s) => s.blow) ?? a.spans[0];
-    const [x, y] = pointOf('elf', poseAt(from), weapon);
+    // Of two, the one that is further forward.
+    const p = poseAt(from);
+    const points = [false, true].slice(0, weaponArt[weapon].pair ? 2 : 1).map((off) => pointOf('elf', p, weapon, off));
+    const [x, y] = points.reduce((a, b) => (b[0] > a[0] ? b : a));
     expect(x).toBeGreaterThan(box.x1 - 4);
     expect(x).toBeLessThan(box.x1 + 12);
     expect(y).toBeGreaterThan(box.y0 - 3);
