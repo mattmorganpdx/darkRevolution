@@ -22,7 +22,7 @@ const blow: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'canc
   hold: 6,
 };
 
-const swing: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'cancelFrom'> = { ...blow, harm: 13, stamina: 0, braced: 10, patience: 18, moves: [{ from: 4, to: 14, speed: 1.8 }], hold: 5 };
+const swing: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'cancelFrom'> = { ...blow, harm: 12, stamina: 0, braced: 10, patience: 18, moves: [{ from: 4, to: 14, speed: 1.8 }], hold: 5 };
 
 export const twinhead: WeaponDef = {
   id: 'twinhead',
@@ -53,7 +53,7 @@ export const twinhead: WeaponDef = {
     {
       ...swing, id: 'twinhead.drop', pose: 'twinhead.drop', kind: 'crush',
       steps: 48, windup: 15, spans: [{ from: 15, to: 19, box: UNDER }], cancelFrom: 29,
-      harm: 17, poiseHarm: 18, knockback: 12, hold: 7,
+      harm: 16, poiseHarm: 18, knockback: 12, hold: 7,
     },
     /** Out of a roll: the shoulder, and a chop with the axe behind it. */
     {

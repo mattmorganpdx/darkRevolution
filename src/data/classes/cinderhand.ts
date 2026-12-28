@@ -41,5 +41,5 @@ export const cinderhand: ClassDef = {
   },
   knack: { id: 'cinders', about: 'Big after Hit leaves a little fire.' },
   cost: 'Your own fire burns you too. Flasks heal less.',
-  body: { flask: 0.8 },
+  body: { flask: 0.85 },
 };

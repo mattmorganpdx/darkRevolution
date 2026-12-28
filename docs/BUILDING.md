@@ -177,7 +177,7 @@ fills: 'Fills as you hit, and more as you are hit.',          // the class scree
 spells: { lesser: { id: 'stand', name: 'Stand', about: '...' }, great: { id: 'bulwark', ... } },   // `heals` for one the HUD speaks of only to the hurt
 knack: { id: 'stout', about: '...' },                         // read where it matters: `drinkers` in `actions/drink.ts`, `leaveFire` in `making.ts`
 cost: '...',                                                  // in words, or null
-body: { health: 1.15, roll: 0.75, refill: 0.75 },             // the numbers of knack and cost: also `speed` and `flask`
+body: { health: 1.08, roll: 0.82, refill: 0.75 },             // the numbers of knack and cost: also `speed` and `flask`
 ```
 
 - **The meter** is `PlayerSlot.meter`, whatever the class calls it. Its rule is a file in `src/sim/meters`: `landed` for each hit on an enemy (`worth` is what the combo makes of it; `hit.weapon` is null for what a spell or a gift threw or laid, a gift's fire or a pod sent back, and that does not fill Resolve; a spell's own hits never come here at all), `taken` for each hit the player takes, `step` once a step. Each gives back how much. `fill(state, player, by)` in `src/sim/spells.ts` for anything else.
@@ -391,7 +391,7 @@ every: { gives: { forGood: true, feeds: 12, blesses: 5 } }   // Faith for a fell
 // Toll
 every: { times: { poiseHarm: 2 }, gives: { breaksGuard: true, wrecks: 1.5 } }       // `wrecks`: more harm to a part with health of its own
 // Root
-heavy: { gives: { roots: 90 } }
+every: { gives: { roots: 60 } }, links: { gives: { roots: 22 } }, heavy: { gives: { roots: 90 } }
 // Charge. A cut that knocks down ends the chain: nobody who lies there can be cut. So on the sword only the fourth does.
 every: { carries: 40, times: { poiseHarm: 2, harm: 1.2 }, gives: { knocksDown: true, through: true } }
 ```

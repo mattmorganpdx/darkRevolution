@@ -34,5 +34,5 @@ export const warden: ClassDef = {
   },
   knack: { id: 'stout', about: 'More health.' },
   cost: 'Short rolls. Slow to catch your breath.',
-  body: { health: 1.15, roll: 0.75, refill: 0.75 },
+  body: { health: 1.08, roll: 0.82, refill: 0.75 },
 };

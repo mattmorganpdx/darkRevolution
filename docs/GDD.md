@@ -409,7 +409,7 @@ Four, chosen with the name and changeable at the start of any stage. The elf is 
 | **Ranger** | Focus: hits, more for those from far off and dash blows, and a little by itself in a fight. A hit taken costs some | Shot: one arrow, through all in its way | Volley: arrows fall on a long stretch of road, and nobody under them can strike | Rolls further, moves faster | Less health |
 | **Cinderhand** | Heat: hits landed; it cools when he stops, but a full one stays | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; his own Pyre burns him too |
 
-- **The great one is worth the wait**, for every class. `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by sixteen points in a hundred for a Ranger, by five to nine for the others.
+- **The great one is worth the wait**, for every class. `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by sixteen points in a hundred for a Ranger, by five to seven for the others.
 - **Nothing is spent for nothing.** With nobody in sight an attacking spell is not cast, and somebody who holds Power beside a fallen friend raises him and casts nothing, unless it is a Dawnburst.
 - **Squire is mild to the Cinderhand.** His own fire takes a point at a time there, and never the last. The small fires of his finishers never burn him, on any difficulty.
 - **The player's colour stays his.** The cloak is green or rust whatever he is; a class is what he wears over it: a Warden's great shoulder of blue steel, a Ranger's hood, hide and quiver, a Cinderhand's coal-black mail and burning hand.
@@ -434,7 +434,7 @@ It lies between the Barrow Moor and the Scorched Shore: the stages are now five,
 - **At half health he tears his roots out of the ground and walks.** Slowly, the whole screen shaking, on a low mat of many thin roots that creep one after another. A foot is a clod of the wood's floor that some of them still hold: no knees, and nothing like a hand. Now the hollow is open whenever he lifts a foot to stamp, and the pods still come.
 - Nothing in him is any tree from a book or a film: no face in the bark, no arms that are arms. He is an oak with a hole in it and something green alive inside.
 - **When he falls** nobody has felled him. The light goes up out of him, he puts his roots back in the ground where he stands, the black goes out of his bark, and he is an oak. The banner says **THE OAK SLEEPS**.
-- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. The dash blow and the last hit of a chain do it for half as long. A boss is only kept from walking, and hurt more too.
+- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. The dash blow and the last hit of a chain do it for less long, and the hits before that for a moment. A boss is only kept from walking, and hurt more too.
 
 ### 11.5 Rules
 

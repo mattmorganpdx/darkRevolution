@@ -239,8 +239,8 @@ function legs(look: GiantLook, { out, high }: Stance): Piece[] {
     const [dx, dy] = [end[0] - from[0], end[1] - from[1]];
     const mid: Vec = [from[0] + dx * 0.52, from[1] + dy * 0.74];
     const thin = Math.max(2, thick - 2);
-    if (half !== 'far') limb(ctx, from, [from[0] + dx * 0.34, from[1] + Math.min(0, dy) * 0.6 - arch], mid, [thick, thin]);
-    if (half !== 'near him') limb(ctx, mid, [mid[0] + dx * 0.26, mid[1] + Math.min(0, dy) * 0.3 - 3 - arch * 0.5], end, [thin, 2]);
+    if (half !== 'far') limb(ctx, from, [from[0] + dx * 0.34, from[1] + Math.min(0, dy) * 0.6 - arch], mid, [thick, thin], 5);
+    if (half !== 'near him') limb(ctx, mid, [mid[0] + dx * 0.26, mid[1] + Math.min(0, dy) * 0.3 - 3 - arch * 0.5], end, [thin, 2], 4);
   };
   out.forEach((t, i) => {
     if (t <= 0) return;
