@@ -19,8 +19,8 @@ export const DAWNBURST = {
 export const MEND = {
   steps: 26,
   at: 12,
-  /** Share of full health. Two of them cost as much as a Dawnburst, and heal less. */
-  heals: 0.15,
+  /** Share of full health. Half a meter, and it does nothing else: whoever waits gets a Dawnburst. */
+  heals: 0.2,
 };
 
 /** The Cleric's knack: what a Dewflask does for the other player. */
