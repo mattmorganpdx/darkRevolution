@@ -54,6 +54,8 @@ export function eventsOfAll(ids: Omit<ReturnType<typeof crowd>, 'state' | 'king'
     shookFree: { type: 'shookFree', who: ids.boss, at },
     caught: { type: 'caught', who: bone, thing: 92, at, dir: 1 },
     handChanged: { type: 'handChanged', player: 0, hand: 'hit', weapon: 'spear' },
+    weaponTempered: { type: 'weaponTempered', player: 0, weapon: 'sword', times: 1 },
+    sparksWanted: { type: 'sparksWanted', player: 0 },
     giftGiven: { type: 'giftGiven', player: 0, weapon: 'sword', gift: 'toll' },
     lastBeaconLit: { type: 'lastBeaconLit' },
     wheelTurned: { type: 'wheelTurned', revolution: 2 },
@@ -171,6 +173,7 @@ export function samples(): Array<{ name: string; sound: Sound }> {
     ['breath', { ...seen, type: 'breath', near: 0.7 }],
     ['heart', { ...seen, type: 'heart', near: 0.7 }],
     ['farHorn', { type: 'farHorn', at }],
+    ['lured', { type: 'lured', at }],
     ['stirred', { ...seen, type: 'stirred', near: 0.8 }],
   ];
   for (const [name, sight] of sights) list.push({ name, sound: (SIGHTS[sight.type] as (s: Sight, h: Hearing) => Sound | null)(sight, sight.type === 'hoof' ? riders : hearing) });

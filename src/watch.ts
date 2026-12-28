@@ -4,7 +4,7 @@ import { sizeOf, slamOf } from './data/blows';
 import { DESCENT, ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
 import { stages } from './data/stages';
-import { VIEW } from './data/tuning';
+import { ROAD, VIEW } from './data/tuning';
 import { attackOf } from './sim';
 import type { AttackDef } from './data/types';
 import type { Action, Fighter, Point, Side, SimState, Team } from './sim/types';
@@ -35,6 +35,8 @@ export type Sight =
   | (Seen & { type: 'stirred'; near: number })
   /** A horn, far off down the road (`StageDef.horns`). */
   | { type: 'farHorn'; at: Point }
+  /** A small light has gone in at a way off the road (`lureNow`). */
+  | { type: 'lured'; at: Point }
   /** Something vast has put a foot down, far off (`StageDef.tremors`). */
   | { type: 'tremor'; size: number; at: Point };
 
@@ -82,6 +84,24 @@ export function tremorNow(state: Pick<SimState, 'step' | 'stage'>): { times: num
   return on < 0 ? null : { times: Math.floor(on / tremors.every), since: on % tremors.every };
 }
 
+/** Steps from one time the light comes out to the next: it flies out over the road, waits, and goes back in where it came from. */
+const LURE = { every: 300, out: 80, waits: 60, back: 70, far: { x: -74, z: -36 } };
+/** The small light at a way off the road, while there is still something to be found there: where it is, and how bright, 0 to 1. */
+export function lureNow({ step, stage: road }: Pick<SimState, 'step' | 'stage'>): (Point & { bright: number; colour: string }) | null {
+  if (road.side || road.locked) return null;
+  const side = stages.get(road.id).sides?.find(({ id, way, stand }) => stand.weapon && !road.standsReached?.includes(id) && way.x > road.scroll - 20 && way.x < road.scroll + VIEW.width + 20);
+  if (!side) return null;
+  const at = step % LURE.every;
+  const { out, waits, back, far } = LURE;
+  if (at >= out + waits + back) return null;
+  const share = at < out ? at / out : at < out + waits ? 1 : 1 - (at - out - waits) / back;
+  const eased = share * share * (3 - 2 * share);
+  return {
+    x: side.way.x + far.x * eased + Math.sin(at / 9) * 3, y: 20 + 7 * Math.sin(at / 13), z: ROAD.depth + far.z * eased,
+    bright: Math.min(1, share * 5), colour: side.lure,
+  };
+}
+
 export interface Watch {
   /** What has come to pass since the last look. */
   look(state: SimState): Sight[];
@@ -110,6 +130,8 @@ export function createWatch(): Watch {
         if (was && action.kind === 'dead' && action.step > action.length && fighters.get(f.def).falls?.stays) lie(state, f, was, sights);
       }
       last = now;
+      const lure = lureNow(state);
+      if (lure && state.step % LURE.every === LURE.out + LURE.waits) sights.push({ type: 'lured', at: { x: lure.x, y: lure.y, z: lure.z } });
       const { id, scroll: here } = state.stage;
       const from = scroll ?? here;
       if (stages.get(id).horns?.some((x) => from < x && here >= x)) sights.push({ type: 'farHorn', at: { x: here + VIEW.width, y: 0, z: 0 } });
@@ -142,7 +164,8 @@ function see(f: Fighter, was: Last, is: Last, attack: AttackDef | null, sights: 
   const def = fighters.get(f.def);
   const heavy = def.size.height >= GIANT;
   const one = { who: f.id, team: f.team, at: { x: f.x, y: f.y, z: f.z } };
-  const same = was.action === action || (was.kind === is.kind && was.attack === is.attack && is.step >= was.step);
+  // A whirl that goes round again is a new blow.
+  const same = is.step >= was.step && (was.action === action || (was.kind === is.kind && was.attack === is.attack));
   const before = same ? was.step : -1;
 
   if (attack) {

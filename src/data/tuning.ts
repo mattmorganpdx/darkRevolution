@@ -95,6 +95,8 @@ export const SPELLS = { lesser: 0.5 };
 
 /** What tempering a weapon multiplies its harm by, by how often it has been done. */
 export const TEMPER = [1, 1.08, 1.16, 1.25];
+/** Sparks for each of those steps. By the bots a child on Squire has earned some 4800 as the last stage of a first game begins, and one who only mashes 3700. */
+export const TEMPER_COSTS = [1000, 2400, 5000];
 
 export const STAMINA = {
   /** Steps after spending any before it refills. */

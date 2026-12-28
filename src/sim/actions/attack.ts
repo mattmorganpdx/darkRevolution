@@ -6,7 +6,10 @@ import { hurtBox, hurtBoxes, overlap, placeBox } from '../boxes';
 import { boxOfThing, rocksOf } from '../rocks';
 import { roadFor } from '../bounds';
 import { zAt } from '../ways';
-import { idle, isAlive, stagger } from '../fighter';
+import { at as placeOf, idle, isAlive, stagger } from '../fighter';
+import { ROLL } from '../../data/tuning';
+import { isBehindOnly } from '../chain';
+import { spend } from '../upkeep';
 import type { Fighter, Side, World } from '../types';
 import type { ActionRule } from './types';
 
@@ -60,8 +63,18 @@ export const attack: ActionRule<'attack'> = {
     const now = attackOf(f);
     return !!now && now.at >= now.def.cancelFrom;
   },
-  step(world, f, action) {
+  step(world, f, action, intent) {
     let { def, at } = attackOf(f)!;
+    const { whirls, turnsAt } = def;
+    if (whirls && at === whirls.to && intent.held.heavy) {
+      if (spend(f, whirls.stamina)) {
+        action.step -= whirls.to - whirls.from;
+        action.struck = [];
+        action.rounds = (action.rounds ?? 0) + 1;
+        at = whirls.from;
+      } else world.emit({ type: 'winded', who: f.id, at: placeOf(f) });
+    }
+    if (at === turnsAt && isBehindOnly(world.state, f, ROLL.seeks)) f.facing = f.facing === 1 ? -1 : 1;
     if (def.charges && at >= def.windup && atEdge(world, f)) {
       const over = runsUntil(def);
       if (at < over) action.step += over - at;
@@ -75,6 +88,11 @@ export const attack: ActionRule<'attack'> = {
     // Along its line, if it has one. It lines up before it runs.
     const across = action.way ? zAt(action.way.line, f.x + f.vx) - f.z : 0;
     f.vz = at < def.windup ? Math.max(-LINES_UP, Math.min(LINES_UP, across)) : across;
+    if (whirls && at >= whirls.from && at < whirls.to) {
+      const { along, across } = fighters.get(f.def).speed;
+      f.vx += intent.moveX * along * whirls.walks;
+      f.vz += intent.moveZ * across * whirls.walks;
+    }
     if (at >= def.steps) idle(f);
   },
   /** A charge ends on a rock, and the rock may break. Anything else only stands against it. */

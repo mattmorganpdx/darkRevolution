@@ -13,7 +13,7 @@ export function roadFor({ state, stage }: Pick<World, 'state' | 'stage'>, f: Fig
   if (f.rides !== null) return [-Infinity, Infinity];
   if (bound && f.memory.home !== undefined) {
     const { home } = f.memory;
-    return [Math.max(scroll - ROAD.beyond, home - bound.leash), Math.min(scroll + VIEW.width + ROAD.beyond, stage.length, home + bound.leash)];
+    return [Math.max(scroll - ROAD.beyond, home - bound.leash), Math.min(scroll + VIEW.width + ROAD.beyond, endOfRoad({ state, stage }) + (state.stage.side ? ROAD.beyond : 0), home + bound.leash)];
   }
   const inside = f.team === 'elves' ? ROAD.margin : boss && f.action.kind !== 'enter' ? BOSS.inside : -(mount?.beyond ?? ROAD.beyond);
   return [scroll + inside, Math.min(scroll + VIEW.width, endOfRoad({ state, stage })) - inside];

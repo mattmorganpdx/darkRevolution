@@ -70,8 +70,10 @@ it('reads the weapons, always in their places, and a boss', () => {
 it('adds up both players, and what came before the Beacon', () => {
   const { state } = makeWorld({ players: 2 });
   state.step = 100;
+  state.sparks = 90;
   state.players[0].tally = { ...state.players[0].tally, falls: 1, hits: { sword: 5, spear: 4 } };
-  const card = resultsOf(state, { steps: 50, tallies: [{ falls: 2, combo: 12, hits: { spear: 3 } }] });
-  expect(card).toMatchObject({ time: 150, falls: 3, combo: 12 });
+  const card = resultsOf(state, { steps: 50, tallies: [{ falls: 2, combo: 12, hits: { spear: 3 } }], sparks: 60 });
+  // Of the Sparks, only what this stage has given.
+  expect(card).toMatchObject({ time: 150, falls: 3, combo: 12, sparks: 30 });
   expect(card.players.map((p) => p.weapon)).toEqual(['spear', null]);
 });

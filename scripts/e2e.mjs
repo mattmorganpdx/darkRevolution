@@ -484,6 +484,25 @@ const runs = {
     await finish(game);
   },
 
+  /** The other two places off the road, by the keys: in, and up to what stands there once it is won. */
+  async sides(open) {
+    for (const [id, weapon] of [['open-barrow', 'fangs'], ['chain-forge', 'chainstar']]) {
+      const way = await open(`scene=side-${id}-going&live`);
+      await way.page.keyboard.down('KeyW');
+      await until(way, id, ({ state }) => state.stage.side?.id === id);
+      await way.page.keyboard.up('KeyW');
+      await finish(way);
+      const won = await open(`scene=side-${id}-won&live`);
+      await won.page.keyboard.down('KeyD');
+      await until(won, `the ${weapon}`, ({ state }) => state.stage.standsReached?.includes(id));
+      await won.page.keyboard.up('KeyD');
+      await won.page.waitForTimeout(700);
+      await won.page.screenshot({ path: `shots/whole/found-${weapon}.png` });
+      await finish(won);
+      pass(`into ${id}, and up to the ${weapon}`);
+    }
+  },
+
   /** Inside the Mountain with two at the keys, from the jaw to the heart: what is bound goes back to the wall, and both chains are cut. */
   async 'whole-mountain'(open) {
     const { stages } = await loadModule('src/data/stages/index.ts');
@@ -642,10 +661,7 @@ const runs = {
     await clock.runFor(400);
     assert.equal((await game.look()).phase, 'rack');
     // To the spear, and it goes in the Hit hand; then the sword in the Big hand.
-    await press('ArrowLeft');
-    await press('KeyF');
-    await press('KeyD');
-    await press('KeyG');
+    for (const key of ['ArrowRight', 'KeyD', 'KeyF', 'ArrowLeft', 'KeyA', 'KeyG']) await press(key);
     await page.screenshot({ path: 'shots/whole/rack.png' });
     // Down is the next class.
     await press('ArrowDown');
@@ -749,7 +765,7 @@ async function rackByTouch(game, fingers, place, buttons) {
   await clock.runFor(400);
   assert.equal((await game.look()).phase, 'rack');
   await touchPicture(game, fingers, 120 + place * 118, 168);
-  for (const button of buttons) await touchPicture(game, fingers, button === 'light' ? 150 : 326, 204);
+  for (const button of buttons) await touchPicture(game, fingers, button === 'light' ? 124 : 240, 232);
   await game.page.screenshot({ path: 'shots/whole/rack-touch.png' });
   await touchPicture(game, fingers, 420, 24);
   assert.equal((await game.look()).phase, 'stage');
@@ -781,7 +797,7 @@ async function saga(open, { pair, phone }) {
   else {
     await press('KeyT');
     await clock.runFor(400);
-    for (const key of ['ArrowLeft', 'KeyF', 'ArrowRight', 'KeyG', 'Enter']) await press(key);
+    for (const key of ['ArrowRight', 'ArrowRight', 'KeyF', 'ArrowLeft', 'ArrowLeft', 'KeyG', 'Enter']) await press(key);
   }
   const hands = phone && touchHands(fingers, controls);
   for (const { id } of ROAD_OF_STAGES.filter((s) => !s.unfinished)) {

@@ -144,10 +144,19 @@ export const fighting = ({ rolls, big, dashes, lesser, misses = 0, baits = KNOWS
   const done = foe.parts.length ? attackOf(foe) : null;
   const open = theirs.kind === 'stagger' || theirs.kind === 'stoop' ? theirs.length - theirs.step : done && done.at >= doneAt(done.def) && soonest === Infinity && !state.patches.length ? done.def.steps - done.at : 0;
 
+  // Round again, for as long as somebody is in reach of it, there is breath left to roll, and nobody is about to strike.
+  const whirl = action.kind === 'attack' ? attacks.get(action.attack).whirls : undefined;
+  if (whirl && action.kind === 'attack' && action.step < whirl.to) {
+    const goesOn = me.stamina > whirl.stamina + ROLL.stamina && hasTime(soonest, whirl.to - whirl.from) && hurtable.some((f) => Math.abs(aimAt(me, f).x - me.x) < CROWD.x + 8 && Math.abs(aimAt(me, f).z - me.z) < CROWD.z);
+    return { ...out, heavy: goesOn, moveX: Math.abs(dx) > 24 ? towards : 0, moveZ: Math.abs(dz) <= 5 ? 0 : dz < 0 ? -1 : 1 };
+  }
+
   // Big. It ends the cuts at once, so it is pressed as soon as the last of them has struck.
   const ends = finisherOf(me);
   if (big && ends && hasCut(me) && action.kind === 'attack' && action.struck.length && me.stamina > staminaFor(ends) + ROLL.stamina && hasTime(soonest, attacks.get(ends).returns!)) {
-    const near = hurtable.filter((f) => ['down', 'rise'].includes(f.action.kind) === false).map((f) => aimAt(me, f)).filter((at) => Math.abs(at.x - me.x) < CROWD.x && Math.abs(at.z - me.z) < CROWD.z).length;
+    // Short knives reach fewer than anything else does.
+    const within = Math.min(CROWD.x, reachOf(attacks.get(moves.early)) + 6);
+    const near = hurtable.filter((f) => ['down', 'rise'].includes(f.action.kind) === false).map((f) => aimAt(me, f)).filter((at) => Math.abs(at.x - me.x) < within && Math.abs(at.z - me.z) < CROWD.z).length;
     if (big === 'staggers' ? open > 0 : ends === moves.late || near > 1) return press('heavy');
   }
   // What flies back when it is hit is worth more than anybody, but for a boss who lies open.

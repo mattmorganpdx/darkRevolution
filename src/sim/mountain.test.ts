@@ -85,7 +85,8 @@ describe('a Marrowbound', () => {
   it('is seen in the wall before its fight, and after', () => {
     const w = makeWorld({ stage: road.id });
     const here = () => hangingOf(worldOf(w.state, []));
-    const all = road.encounters.flatMap((e) => e.waves.flatMap((v) => v.spawns.filter((s) => s.from === 'bound')));
+    // Those off the road hang there too.
+    const all = [...road.encounters, ...road.sides!.map((e) => e.encounter)].flatMap((e) => e.waves.flatMap((v) => v.spawns.filter((s) => s.from === 'bound')));
     expect(here()).toHaveLength(all.length);
     expect(here().some((h) => h.spent)).toBe(false);
     const [first] = road.encounters;

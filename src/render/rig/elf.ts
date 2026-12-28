@@ -132,10 +132,16 @@ function drawing(base: Pose, weapon: string, drawn: number | null): Pose {
 
 const drawsOf = (weapon: string): number => weapons.get(weapon).hit.draws;
 
+/** Those that hang there are seen in front of the far leg. */
+const AT_HIP = ['sword', 'fangs', 'chainstar'];
 /** Where the other weapon hangs: a sword at the hip, anything long across the back. */
 function stowed(id: string, b: Body): Held {
   if (id === 'sword') return { at: beside(b.hips, b.hipTurn, 6, 3), turn: b.hipTurn + 214, long: 0.72, wide: 0.8 };
   if (id === 'twinhead') return { at: beside(b.neck, b.chestTurn, 6, -20), turn: b.chestTurn + 152, long: 0.68, wide: 0.62 };
+  if (id === 'fangs') return { at: beside(b.hips, b.hipTurn, -5, 4), turn: b.hipTurn + 196, long: 0.8, wide: 0.85 };
+  if (id === 'reaper') return { at: beside(b.neck, b.chestTurn, -4, -10), turn: b.chestTurn + 104, long: 0.66, wide: 0.62 };
+  // Its star hangs down behind him.
+  if (id === 'chainstar') return { at: beside(b.hips, b.hipTurn, -3, 3), turn: b.hipTurn + 168, long: 0.8, wide: 0 };
   return { at: beside(b.neck, b.chestTurn, -6, -9), turn: b.chestTurn + 87, long: 0.65, wide: 0.75 };
 }
 
@@ -149,6 +155,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   const weapon = f.weapon ?? 'sword';
   const art = weaponArt[weapon] ?? weaponArt.sword;
   if (now) paintTrail(plate, BUILD, f, strikeOf(now.def.id), stanceOf(f.weapon), art);
+  if (now && art.pair) paintTrail(plate, BUILD, f, strikeOf(now.def.id), stanceOf(f.weapon), art, (each) => each.offWeapon);
 
   if (p.yaw) plate.bend((v) => turned(v, b.hips[0], p.yaw));
   const lying = Math.abs(p.spin % 360) > 25;
@@ -158,7 +165,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   if (lying && f.action.kind !== 'roll') plate.floor(-3);
   const { hit, big } = f.hands ?? FIRST_HANDS;
   const other = weapon === hit ? big : hit;
-  if (other !== 'sword' && weaponArt[other]) paintWeapon(plate, weaponArt[other], tucked(stowed(other, b)), 'dull');
+  if (!AT_HIP.includes(other) && weaponArt[other]) paintWeapon(plate, weaponArt[other], tucked(stowed(other, b)), 'dull');
   const casting = f.action.kind === 'cast';
   const sheen = (casting && !(cls in MARKS) && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - drawsOf(weapon) - 1) < 2) ? 'flash' : 'bright';
   const behind = p.under > 0.5;
@@ -168,6 +175,11 @@ function paint(plate: Plate, p: Pose, look: Look): void {
     if (f.brands > 0) paintFlames(plate, art, b.weapon, time, EMBER, EMBER_HEART);
     else if (held?.some((id) => gifts.get(id).aflame)) paintFlames(plate, art, b.weapon, time);
   };
+  // The far hand's own, unless there is a flask in it.
+  if (art.pair && f.action.kind !== 'drink') {
+    paintWeapon(plate, art, b.offWeapon, sheen, held);
+    if (held?.some((id) => gifts.get(id).aflame)) paintFlames(plate, art, b.offWeapon, time);
+  }
   if (behind) wield();
 
   // The cloak streams behind as he goes, and hangs when he stands.
@@ -179,7 +191,8 @@ function paint(plate: Plate, p: Pose, look: Look): void {
 
   paintArm(plate, b, 'farArm', marks.farArm, SKIN_FAR, c.lining);
   paintLeg(plate, b.farLeg, HOSE_FAR, BOOT_FAR, p.spin);
-  if (other === 'sword') paintWeapon(plate, weaponArt.sword, tucked(stowed('sword', b)), 'dull');
+  if (AT_HIP.includes(other)) paintWeapon(plate, weaponArt[other], tucked(stowed(other, b)), 'dull');
+  if (weaponArt[other]?.pair) paintWeapon(plate, weaponArt[other], tucked({ ...stowed(other, b), turn: b.hipTurn + 232 }), 'dull');
   paintLeg(plate, b.nearLeg, HOSE, BOOT, p.spin);
 
   // Tunic, belt and breastplate.

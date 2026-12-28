@@ -60,6 +60,9 @@ export type UiEvent = { type: 'phaseChanged'; from: Phase; to: Phase } | { type:
   | { type: 'giftGiven'; player: number; weapon: string; gift: string }
   /** A weapon put in one of a player's hands, at a rack. */
   | { type: 'handChanged'; player: number; hand: 'hit' | 'big'; weapon: string }
+  /** A weapon tempered once more there, for so many times in all; or not, for want of Sparks. */
+  | { type: 'weaponTempered'; player: number; weapon: string; times: number }
+  | { type: 'sparksWanted'; player: number }
   /** At the very end, on the shore. */
   | { type: 'lastBeaconLit' }
   /** The road begins again, harder. */
@@ -96,6 +99,8 @@ export interface SavedRun {
   beacon: string;
   difficulty: string;
   sparks: number;
+  /** Of those, what was brought from the stages before, less what has been spent since. */
+  brought: number;
   players: Array<{ name: string; cls: string }>;
   /** Steps since the road began, and what was done in them. By player, as `players`. */
   steps: number;
@@ -123,6 +128,8 @@ export interface Journey {
   /** From 1. */
   revolution: number;
   difficulty: string;
+  /** Sparks they set out with on the next stage: all they had at the end of the last, less what has been spent since. */
+  sparks: number;
   /** Ids of the stages finished in this Revolution. */
   finished: string[];
   /** By player. The second stays here when they stop playing, with what is theirs. */

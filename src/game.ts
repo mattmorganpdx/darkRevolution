@@ -18,7 +18,7 @@ import type { AudioEngine, GameEvent } from './audio/types';
 import { finish, give, hasCome, newJourney, nextOf, offered, owe, owedTo, reachedOf, takers, traveller, turnWheel } from './journey';
 import { PALETTE } from './render/palette';
 import type { Ctx, Renderer } from './render/types';
-import { createSim, equip, joinPlayer, leavePlayer, rackBy, returnToBeacon, step } from './sim';
+import { createSim, equip, joinPlayer, leavePlayer, rackBy, returnToBeacon, step, temper } from './sim';
 import type { PlayerSetup, SimEvent, SimState } from './sim/types';
 import { createHud } from './ui/hud';
 import { addTallies, bestKey, resultsOf, tallyOf } from './ui/readout';
@@ -60,6 +60,8 @@ export interface Moment {
   /** How far they have come. */
   travels?: Journey;
   best?: Record<string, BestResult>;
+  /** Hidden weapons they have found. */
+  found?: string[];
   /** Which of the results are new bests. */
   records?: readonly string[];
   /** What is pressed in the menus, one step after another. */
@@ -100,7 +102,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     difficulty: difficulties.has(save.difficulty) ? save.difficulty : difficulties.all[0].id,
     beacon: null,
     sparks: 0,
-    before: { steps: 0, tallies: [] },
+    before: { steps: 0, tallies: [], sparks: 0 },
     players: [somebody(0), null],
     fresh: true,
   };
@@ -144,6 +146,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
   const finishStage = () => {
     if (!journey || !state) return;
     finish(journey, stages.get(state.stage.id), present(), found);
+    journey.sparks = state.sparks;
     keepJourney();
   };
   /** Whoever plays has a place on the journey, and those who have been here before keep theirs. */
@@ -171,11 +174,13 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     const { players, stage, difficulty, sparks, step: steps } = state;
     const there = players.flatMap((slot, player) => (slot.joined ? [{ slot, tally: addTallies(draft.before.tallies[player], tallyOf(state!, player)) }] : []));
     save.run = {
-      stage: stage.id, beacon, difficulty, sparks,
+      stage: stage.id, beacon, difficulty, sparks, brought: draft.before.sparks,
       players: there.map(({ slot }) => ({ name: slot.name, cls: slot.cls })),
       steps: draft.before.steps + steps,
       tallies: there.map(({ tally }) => tally),
     };
+    // What was left on the road is not in the purse either.
+    if (journey) journey.sparks = Math.min(journey.sparks, sparks);
     storeSave(store, save);
     keepJourney();
   };
@@ -222,7 +227,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     draftNew(players) {
       if (homeStage) draft.stage = homeStage;
       homeStage = null;
-      Object.assign(draft, { beacon: null, sparks: 0, before: { steps: 0, tallies: [] }, fresh: true, players: [draft.players[0] ?? somebody(0), players === 2 ? (draft.players[1] ?? somebody(1)) : null] });
+      Object.assign(draft, { beacon: null, sparks: 0, before: { steps: 0, tallies: [], sparks: 0 }, fresh: true, players: [draft.players[0] ?? somebody(0), players === 2 ? (draft.players[1] ?? somebody(1)) : null] });
       if (players === 1) input.seat([input.last, null]);
     },
     get savedRun() {
@@ -244,7 +249,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
         const who = run.players[player];
         return who ? { name: who.name || PLAYERS.names[player], cls: classes.has(who.cls) ? who.cls : classes.all[0].id } : null;
       });
-      Object.assign(draft, { stage: run.stage, difficulty: run.difficulty, beacon: run.beacon, sparks: run.sparks, before: { steps: run.steps, tallies: run.tallies.length ? run.tallies : [newTally()] }, players, fresh: false });
+      Object.assign(draft, { stage: run.stage, difficulty: run.difficulty, beacon: run.beacon, sparks: run.sparks, before: { steps: run.steps, tallies: run.tallies.length ? run.tallies : [newTally()], sparks: run.brought }, players, fresh: false });
     },
     get journey() {
       return journey;
@@ -264,7 +269,7 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
     draftStage(stage, difficulty = journey?.difficulty ?? draft.difficulty) {
       homeStage ??= draft.stage;
       Object.assign(draft, {
-        stage, beacon: null, sparks: 0, before: { steps: 0, tallies: [] }, fresh: false,
+        stage, beacon: null, sparks: journey?.sparks ?? 0, before: { steps: 0, tallies: [], sparks: journey?.sparks ?? 0 }, fresh: false,
         difficulty: difficulties.has(difficulty) ? difficulty : difficulties.all[0].id,
         // From the road, whoever is on it. From the title, whoever was last.
         players: state ? draft.players.map((who, player) => (game.hasPlayer(player) ? who : null)) : travellers(),
@@ -306,6 +311,20 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       bus.emit({ type: 'handChanged', player, hand, weapon });
       keepJourney();
     },
+    temper(player, weapon) {
+      if (!journey || !state || !game.armoury.includes(weapon)) return;
+      const had = state.sparks;
+      if (!temper(state, player, weapon)) return bus.emit({ type: 'sparksWanted', player });
+      for (const each of present()) journey.players[each].tempers = { ...state.players[each].tempers };
+      // Spent is spent, wherever they go on from.
+      draft.before.sparks -= had - state.sparks;
+      journey.sparks = Math.min(journey.sparks, state.sparks);
+      const { run } = save;
+      if (run) Object.assign(run, { sparks: Math.min(run.sparks, state.sparks), ...(run.stage === state.stage.id ? { brought: draft.before.sparks } : {}) });
+      bus.emit({ type: 'weaponTempered', player, weapon, times: state.players[player].tempers[weapon] });
+      keepJourney();
+    },
+    hides: ({ sides = [] }) => sides.some(({ stand: { weapon } }) => weapon !== null && !found.includes(weapon)),
     beClass(player, cls) {
       const who = journey?.players[player];
       const drafted = draft.players[player];
@@ -430,11 +449,12 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
       if (phases.current === 'stage' || phases.current === 'paused') hud.draw(game, ctx);
       screens[phases.current].draw(game, ctx);
     },
-    show({ phase, state: shown = null, events = [], players = 1, run, travels, best, records: fresh = [], presses = [], waits = 60, settles = 0, runs = 0 }) {
+    show({ phase, state: shown = null, events = [], players = 1, run, travels, best, found: has = [], records: fresh = [], presses = [], waits = 60, settles = 0, runs = 0 }) {
       state = shown;
       if (run) save.run = run;
       journey = travels ? structuredClone(travels) : null;
       if (best) save.best = best;
+      found.splice(0, found.length, ...has);
       records = [...fresh];
       if (shown) shown.players.forEach((slot, player) => (draft.players[player] = slot.joined ? { name: slot.name, cls: slot.cls } : player === 0 ? somebody(0) : null));
       else game.draftNew(players);

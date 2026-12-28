@@ -92,7 +92,9 @@ export function harmOf({ state, difficulty }: World, { by, whom, part, def, weap
   const open = (whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1) * (whom.rooted ? ROOTED.takes : 1);
   const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) * (whom.stands > 0 ? STAND.takes : 1) * shelterOf(state, whom) : 1;
   const fire = isBranded({ by, weapon }) ? BRAND.harm * (takes.fire ?? 1) * open : 0;
-  return { harm: Math.round(def.harm * times * temper * glow * open * hard + fire), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
+  const harm = def.harm * times * temper * glow * open * hard + fire;
+  // Small blows would lose what tempering gives them in the rounding, so there it is to a quarter.
+  return { harm: temper > 1 ? Math.round(harm * 4) / 4 : Math.round(harm), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
@@ -112,6 +114,13 @@ export function takeHarm({ state, emit }: World, blow: Pick<Blow, 'by' | 'whom' 
 function push({ whom, def, dir }: Pick<Blow, 'whom' | 'def' | 'dir'>): void {
   if (fighters.get(whom.def).steady) return;
   whom.vx = (dir * def.knockback * (1 - PUSH.friction)) / PUSH.friction;
+}
+
+/** Steps in which a pull runs out. */
+const DRAGS = 26;
+/** The same, to a place in front of whoever struck, from whichever side of it. */
+function pull({ whom, def }: Pick<Blow, 'whom' | 'def'>, by: Fighter): void {
+  whom.vx = ((by.x + by.facing * def.pulls! - whom.x) * (1 - PUSH.friction)) / PUSH.friction;
 }
 
 const hitOf = ({ by, whom, part, def, weapon, dir }: Blow, more: { fit: Fit; harm: number; hold: number; knocksDown: boolean; fells: boolean; at: Point }) =>
@@ -167,12 +176,17 @@ function land(world: World, blow: Blow): void {
     const beat = whom.burn && whom.burn.every === every ? whom.burn.steps % every : 0;
     whom.burn = { ...burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
   }
+  const pulled = def.pulls !== undefined && by && !target.steady;
   if (def.roots) {
     holdDown(world, whom, def.roots);
+    // First to him, and there he stays.
+    if (pulled) pull(blow, by), (whom.dragged = DRAGS);
     if (!target.steady) return;
   }
-  if (!breaks || (!falls && isBraced(whom, def.poiseHarm))) return;
-  push(blow);
+  if (!pulled && (!breaks || (!falls && isBraced(whom, def.poiseHarm)))) return;
+  if (pulled) pull(blow, by);
+  else push(blow);
+  if (pulled && !breaks) return begin(whom, { kind: 'hurt', step: 0, length: LENGTHS.hurt });
   if (falls) {
     whom.vy = PUSH.lift;
     whom.poise = target.poise;

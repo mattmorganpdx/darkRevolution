@@ -182,7 +182,7 @@ it('keeps the first player on the gamepad when a second joins on the keys, and l
   expect(game.state!.step).toBe(step);
 });
 
-const run = (beacon: string) => ({ stage: 'lit-road', beacon, difficulty: 'knight', sparks: 70, players: [{ name: 'ASH', cls: 'cleric' }], steps: 600, tallies: [{ falls: 2, combo: 9, hits: { spear: 50 } }] });
+const run = (beacon: string) => ({ stage: 'lit-road', beacon, difficulty: 'knight', sparks: 70, brought: 0, players: [{ name: 'ASH', cls: 'cleric' }], steps: 600, tallies: [{ falls: 2, combo: 9, hits: { spear: 50 } }] });
 
 describe('Continue', () => {
   // A stage of its own, so that the road can change without this.
@@ -236,6 +236,46 @@ describe('stage after stage', () => {
     Object.assign(stage, { encounter: null, locked: false, quiet: 1e6, scroll: stages.get(stage.id).length - 480 });
     for (const f of fighters) if (f.team === 'elves') f.x = stages.get(stage.id).length - 20;
   };
+
+  it('Sparks go on to the next stage, and what is spent at a rack is spent wherever one goes on from', () => {
+    const made = play();
+    const { game, run, press, heard, kept } = made;
+    game.startStage();
+    game.state!.sparks = 1300;
+    win(game);
+    run(1);
+    expect(game.results()!.sparks).toBe(1300);
+    expect(saved(kept).journey.sparks).toBe(1300);
+    game.give(0, 'sword');
+    game.draftNext();
+    game.setOut();
+    expect(game.state!).toMatchObject({ sparks: 1300, stage: { id: 'barrow-moor' } });
+    expect(game.results()!.sparks).toBe(0);
+    // At the rack where it begins: the flask's button, once, and then there is too little.
+    run(1, { power: true });
+    run(20);
+    expect(game.phase).toBe('rack');
+    run(2, { flask: true });
+    run(2);
+    expect(game.tempersOf(0)).toEqual({ sword: 1 });
+    expect(game.state!).toMatchObject({ sparks: 300, players: [{ tempers: { sword: 1 } }, {}] });
+    run(2, { flask: true });
+    run(2);
+    expect(game.state!.sparks).toBe(300);
+    expect(heard.filter((e) => e === 'weaponTempered')).toHaveLength(1);
+    expect(heard).toContain('sparksWanted');
+    expect(saved(kept).journey).toMatchObject({ sparks: 300, players: [{ tempers: { sword: 1 } }] });
+    // What this stage gives is counted by itself.
+    game.state!.sparks += 40;
+    expect(game.results()!.sparks).toBe(40);
+    // To the title, and the same stage again: the Sparks are gone, and the sword is as it was made.
+    press({ back: true });
+    game.go('paused');
+    game.go('title');
+    game.draftStage('barrow-moor');
+    game.setOut();
+    expect(game.state!).toMatchObject({ sparks: 300, players: [{ tempers: { sword: 1 } }, {}] });
+  });
 
   it('ends in a gift, given by holding Light and not by mashing, and it is saved', () => {
     const { game, run, press, heard, kept } = play();
@@ -412,9 +452,14 @@ describe('the rack', () => {
     run(20, { power: true });
     expect(game.phase).toBe('rack');
     expect(game.state!.step).toBe(step);
-    // To the left of the first is the last: the spear.
+    // To the left of the first is the last, which nobody has found yet: nothing comes of it.
     run(1, { moveX: -1 });
     run(1);
+    run(3, { light: true });
+    run(1);
+    expect(heard).not.toContain('handChanged');
+    // Three to the right of that is the spear.
+    for (let i = 0; i < 3; i++) run(1, { moveX: 1 }), run(1);
     run(3, { light: true });
     expect(hands(made)).toEqual({ hit: 'spear', big: 'twinhead' });
     run(1);
@@ -453,7 +498,9 @@ describe('the rack', () => {
     run(5);
     run(1, {}, { power: true });
     run(20);
-    run(1, { moveX: 1 }, { moveX: -1 });
+    run(1, { moveX: 1 }, { moveX: 1 });
+    run(1);
+    run(1, {}, { moveX: 1 });
     run(1, {}, { light: true });
     run(1);
     run(1, {}, { roll: true });
@@ -470,7 +517,7 @@ describe('the rack', () => {
     run(1, { power: true });
     run(20);
     press({ tap: { x: 356, y: 168 } });
-    touch([{ x: 150, y: 204 }]);
+    touch([{ x: 120, y: 232 }]);
     run(3);
     touch([]);
     run(1);

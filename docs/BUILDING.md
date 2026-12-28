@@ -62,23 +62,27 @@ The last screen of the Scorched Shore is measured from the end of its road (`SKA
 
 ## A place off the road
 
-`StageDef.sides`: a gap at the far edge of the road, one screen beyond the end of it, a fight, and a stand. The rules are in `src/sim/systems/sides.ts`.
+`StageDef.sides`: a gap at the far edge of the road, one screen beyond the end of it, a fight, and a stand. The rules are in `src/sim/systems/sides.ts`. There are three: the open barrow (Barrow Moor, Fangs), the hollow (Thornwood, Reaper) and the chain forge (Inside the Mountain, Chainstar).
 
 ```ts
 sides: [{
   id: 'hollow', name: 'The hollow',
-  way: { x: 3390, half: 15 },          // clear of every encounter's screen (a test checks). Whoever walks on into it for half a second takes everybody along
+  way: { x: 4590, half: 15 },          // clear of every encounter's screen, and a few steps past a Beacon (tests check). Whoever walks on into it for half a second takes everybody along
+  hint: 'Past the second Beacon pale caps grow in a line.',   // for the list of stages, once the stage is finished
+  lure: '#a8e06a',                     // the colour of the small light that goes in there
   at: LENGTH + 480,                    // the left edge of its screen: beyond the road by a screen or more
   wakes: 190,                          // its fight begins this far in. Until then, and once it is won, the left edge leads back
-  encounter: { id: 'hollow', at: LENGTH + 480, waves: [...] },
-  stand: { x: 396, z: 54, weapon: null, leaves: [{ kind: 'sparks', amount: 60 }] },
+  encounter: { id: 'hollow', at: LENGTH + 480, bold: 1, waves: [...] },
+  stand: { x: 396, z: 54, weapon: 'reaper', leaves: [{ kind: 'sparks', amount: 60 }] },
 }]
 ```
 
-- **To put a weapon on the stand** (the Reaper, in the Thornwood): set `stand.weapon` to its id, and give the weapon `hidden: true`. That is all. When somebody walks up to the stand after the fight is won, `standReached` (`{ side, weapon, player }`) is sent, once in a game; the game keeps the weapon for good (`SaveData.found`, for every later game and both players), says so in a banner, and it is on every rack from then on. For somebody who has it already (`SimSetup.found`) the stand is bare. The stand draws whatever `weaponArt` has under that id until then. Now it is `null`: the stand is empty, and the fight leaves Sparks and a loaf.
+- **How somebody finds it.** The way in is painted by the backdrop, with something on the road that leads to it. A small light comes out of it, waits over the road and goes back in, with three small bells (`lureNow` in `src/watch.ts`, `lureOf` in `src/render/props/sides.ts`), for as long as its weapon has not been found. The list of stages has a `?` by a stage that hides one, and says `hint` once that stage is finished.
+- **How hard.** `bold: 1` lets one enemy more attack at once than the difficulty allows, but not on Squire; that did more than any number of enemies. With `hard` spawns it is how a fight is made for Knight without touching Squire. Wanted: `learner` on Knight wins about half at the first try, `child` on Squire nearly always.
+- **To put a weapon on the stand**, set `stand.weapon` to its id, and give the weapon `hidden: true`. That is all. When somebody walks up to the stand after the fight is won, `standReached` (`{ side, weapon, player }`) is sent, once in a game; the game keeps the weapon for good (`SaveData.found`, for every later game and both players), says so in a banner, and it is on every rack from then on. For somebody who has it already (`SimSetup.found`) the stand is bare. The stand draws whatever `weaponArt` has under that id until then (`LIES` in `src/render/props/sides.ts` puts it in the middle).
 - `StageState.side` says that they are in it, `sidesWon` that its fight is done. A fall goes back to the last Beacon on the road; what was dropped there waits beside the way in. It is no part of what has to be done for the stage, and no bot goes there by itself.
-- The way in and the place are the backdrop's to draw (`gap` and `paintHollow` in `src/render/backdrop/thorn/wood.ts`); a backdrop asks `sideOf(state.stage, stage)` whether the players are in it.
-- `pnpm balance --stage thornwood --side hollow --tries 0` plays its fight. `pnpm e2e hollow` walks in and out by the keys.
+- The way in and the place are the backdrop's to draw (`gap` and `paintHollow` in `src/render/backdrop/thorn/wood.ts`, `openBarrow` and `barrow/inside.ts`, `split` and `mountain/forge.ts`); a backdrop asks `sideOf(state.stage, stage)` whether the players are in it.
+- `pnpm balance --stage thornwood --side hollow --tries 0` plays its fight. `pnpm e2e hollow` walks in and out by the keys, `pnpm e2e sides` the other two. Scenes `side-open-barrow`, `side-chain-forge` and with `-way`, `-going`, `-fight`, `-won`.
 
 ## Easier on Squire, and only there
 
@@ -138,17 +142,28 @@ Then its picture, or a test fails:
 | Its small and large picture | `src/ui/icons.ts` |
 | Its colour, its swish, its ring | `STREAKS` in `src/render/fx/shapes.ts`, `SWISHES` in `src/audio/strikes.ts`, `STEEL` in `src/audio/cues.ts` |
 
+What the weapons to find brought, for any other to use:
+
+- `whirls: { from, to, stamina, walks }`: a blow that goes round again while Big is held, for so much stamina each time; he may walk meanwhile. Its box is from `from` to `to`. What a gift `makes` is made once, however often it goes round. Draw it with `round` in `moves/elf.ts`, so that the end is the beginning.
+- `pulls: 27`: whoever it hits comes to so many px in front of him, and is interrupted; not one who is `steady`.
+- `turnsAt: 17`: at that step he turns round if there is somebody behind him and nobody in front. With `passes`, a blow that goes through and ends behind them.
+- Many small blows in one attack: a span for each, with a `blow` number of its own. Give all but the last `gives: { knocksDown: false }`, or a gift that knocks down ends it at the first.
+- `pair: true` in its `WeaponArt`: there is one in the far hand too (`Pose.offAim`), with a trail of its own.
+- The Chainstar's art uses `Pose.edge` as how taut its chain is (0 hangs, 1 is swung), and `long` above 1 lets out more chain.
+
 The rack, the HUD, the gift screen and the touch buttons take it from there. The rack has room for six. A chain costs no stamina and a blow of the Big hand does. Give nothing in a chain but its last hit `knocksDown`: whoever lies there cannot be hit by the next, nor by the finisher. A gift says what it does to such links with `GiftChanges.links`.
 
 Hold it to `pnpm balance --pairs`: no pair useless, and none more than about ten points over the first.
 
-**Tempering.** `PlayerSetup.tempers` and `PlayerSlot.tempers` are times by weapon id, saved in `Traveller.tempers`; `TEMPER` in `tuning.ts` is what each multiplies harm by, in `harmOf` (`src/sim/hits.ts`) and nowhere else. The rack draws the marks. **Nothing sells them yet**, and a stage begins with no Sparks: they are `state.sparks`, counted from 0 on every stage.
+**Tempering.** At the rack the flask's button tempers the weapon looked at, for Sparks: `TEMPER_COSTS` for each step, `TEMPER` what it multiplies harm by, both in `tuning.ts`; `temperCost` and `temper` in `src/sim/temper.ts`, `harmOf` in `src/sim/hits.ts` and nowhere else. A tempered hit is counted to a quarter, or the smallest cuts would lose it in the rounding. The Sparks are shared, so a step is for that weapon in the hands of everybody who plays (`PlayerSlot.tempers`, saved in `Traveller.tempers`).
+
+**The purse.** Sparks go on from stage to stage and through the wheel: `Journey.sparks` is what they set out with, and is set at the end of each stage. Everything they carry is in `state.sparks`, so on Knight a fall leaves all of it on the road. What is spent is taken from the journey and from the saved run at once: nobody gets it back by leaving. The results show what this stage gave (`before.sparks`, `SavedRun.brought`). A new game begins with none.
 
 ## The rack
 
 `racksOf(state)`: one where the stage begins, one by each Beacon that burns (`RACK` in `tuning.ts`). `rackBy(state, player)` is the one a player stands by, if there is nobody to fight and nobody to raise. There **Power opens it** (`stepSim` in `src/game.ts`): the phase `rack`, `src/ui/screens/rack.ts`. The sim holds still and knows nothing of it; between two steps the game calls `equip(state, player, { hands, cls })`.
 
-At the rack the buttons are the hands: left and right look along it, Hit puts the weapon in the Hit hand, Big in the Big hand. If the other hand holds it they change over. Two choose side by side, and each says when he is ready with Roll. `game.hold(player, hand, weapon)`, `game.handsOf`, `game.tempersOf` and `game.armoury` are there for the screen. Scenes `rack`, `rack-two`, `rack-road`, `rack-beacon`.
+At the rack the buttons are the hands: left and right look along it, Hit puts the weapon in the Hit hand, Big in the Big hand, and the flask's button tempers it (`game.temper`). If the other hand holds it they change over. Two choose side by side, and each says when he is ready with Roll. `game.hold(player, hand, weapon)`, `game.handsOf`, `game.tempersOf` and `game.armoury` are there for the screen. Scenes `rack`, `rack-two`, `rack-road`, `rack-beacon`, and `rack-full` and `rack-full-two` with every weapon found (`Moment.found`).
 
 Kept: `Traveller.hands` (null until somebody changes them) and `tempers` in the journey, `SaveData.found` for good. A save without them loads: `handsFrom` gives the first pair for anything that makes no sense.
 

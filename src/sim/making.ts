@@ -15,7 +15,7 @@ export function make(world: World, f: Fighter): void {
   const { action } = f;
   if (action.kind !== 'attack') return;
   const { def, at } = attackOf(f)!;
-  if (action.by === 'finisher' && at === def.windup) leaveFire(world, f);
+  if (action.by === 'finisher' && at === def.windup && !action.rounds) leaveFire(world, f);
   if (!def.makes) return;
   for (let next = action.made ?? 0; next < def.makes.length && def.makes[next].at <= at; next++) {
     makeOne(world, f, def.makes[next]);

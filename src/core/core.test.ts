@@ -157,7 +157,7 @@ describe('what is kept', () => {
   it('comes back as it was', () => {
     const storage = memory();
     const store = openStore(() => storage);
-    const save = { ...newSave(), names: ['BRAMBLE'], run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 12, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9, tallies: [{ falls: 1, combo: 7, hits: { sword: 3 } }] }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } }, found: ['fangs'], journey: { revolution: 2, difficulty: 'knight', finished: ['a'], together: false, players: [{ name: 'BRAMBLE', cls: 'cleric', hands: { hit: 'spear', big: 'sword' }, tempers: { spear: 2 }, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }] } };
+    const save = { ...newSave(), names: ['BRAMBLE'], run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 12, brought: -5, players: [{ name: 'BRAMBLE', cls: 'cleric' }], steps: 9, tallies: [{ falls: 1, combo: 7, hits: { sword: 3 } }] }, best: { 'a:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } }, found: ['fangs'], journey: { revolution: 2, difficulty: 'knight', sparks: 310, finished: ['a'], together: false, players: [{ name: 'BRAMBLE', cls: 'cleric', hands: { hit: 'spear', big: 'sword' }, tempers: { spear: 2 }, gifts: { sword: ['toll'] }, given: ['toll'], owed: [] }] } };
     storeSave(store, save);
     expect(loadSave(store)).toEqual(save);
   });
@@ -168,8 +168,8 @@ describe('what is kept', () => {
     storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: old }));
     expect(loadSave(openStore(() => storage))).toEqual({
       names: ['ASH', ''], cls: 'cleric', difficulty: 'knight', best: old.best,
-      journey: { revolution: 1, difficulty: 'knight', finished: [], together: false, players: [{ name: 'ASH', cls: 'cleric', hands: null, tempers: {}, gifts: {}, given: [], owed: [] }] }, found: [],
-      run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 40, players: [{ name: 'ASH', cls: 'cleric' }], steps: 0, tallies: [{ falls: 0, combo: 0, hits: {} }] },
+      journey: { revolution: 1, difficulty: 'knight', sparks: 0, finished: [], together: false, players: [{ name: 'ASH', cls: 'cleric', hands: null, tempers: {}, gifts: {}, given: [], owed: [] }] }, found: [],
+      run: { stage: 'a', beacon: 'b', difficulty: 'knight', sparks: 40, brought: 0, players: [{ name: 'ASH', cls: 'cleric' }], steps: 0, tallies: [{ falls: 0, combo: 0, hits: {} }] },
     });
     storage.setItem('dark-revolution:save', JSON.stringify({ version: 1, data: { ...old, beacon: null } }));
     expect(loadSave(openStore(() => storage))).toMatchObject({ names: ['ASH', ''], run: null });
@@ -183,7 +183,7 @@ describe('what is kept', () => {
     };
     const old = { names: ['ASH', 'OAK'], cls: 'cleric', difficulty: 'squire', run: null, best: { 'cinder-road:squire': { time: 1, falls: 2, combo: 3, sparks: 4 } } };
     expect(from(old)).toMatchObject({ best: old.best, journey: { finished: ['cinder-road'], players: [{ name: 'ASH', owed: ['toll'] }] } });
-    const run = { stage: 'cinder-road', beacon: 'gate', difficulty: 'knight', sparks: 9, players: [{ name: 'ASH', cls: 'cleric' }, { name: 'OAK', cls: 'cleric' }], steps: 5, tallies: [] };
+    const run = { stage: 'cinder-road', beacon: 'gate', difficulty: 'knight', sparks: 9, brought: 0, players: [{ name: 'ASH', cls: 'cleric' }, { name: 'OAK', cls: 'cleric' }], steps: 5, tallies: [] };
     expect(from({ ...old, best: {}, run })).toMatchObject({ run: { beacon: 'gate' }, journey: { finished: [], together: true, players: [{ name: 'ASH', owed: [] }, { name: 'OAK', owed: [] }] } });
     expect(from({ ...old, best: {} }).journey).toBeNull();
   });

@@ -1,5 +1,7 @@
 import { stages } from '../../../data/stages';
 import { ROAD, VIEW } from '../../../data/tuning';
+import type { SidePlace } from '../../../data/types';
+import { isWon, sideOf } from '../../../sim';
 import { glow } from '../../light';
 import type { RoadFrame } from '../../types';
 import { NEAR_Y } from '../../view';
@@ -7,6 +9,7 @@ import { drawBeaconLight } from '../cinder';
 import { drawSheet, fromSheet, type Sheet } from '../sheet';
 import type { Backdrop } from '../types';
 import { M } from './colours';
+import { paintInside } from './inside';
 import { paintFront, paintMist, paintMoor, paintRoad, paintRoadside, type Light } from './moor';
 import { paintClouds, paintFarHills, paintRider, paintRidge, paintSky, RIDGE } from './sky';
 
@@ -74,12 +77,26 @@ function drawLights({ ctx, camera, time, options }: RoadFrame, lights: readonly 
   }
 }
 
+/** Off the road, in the barrow. The moon comes down on the stand, and more of it once the place is won. */
+function drawInside(frame: RoadFrame, side: SidePlace, picture: HTMLCanvasElement): void {
+  const { ctx, camera, state } = frame;
+  ctx.drawImage(picture, camera.shakeX, camera.shakeY);
+  const [x, y] = [side.stand.x + camera.shakeX, NEAR_Y - side.stand.z + camera.shakeY];
+  const won = isWon(state.stage, side);
+  glow(ctx, x, y - 44, 84, M.moonDim, won ? 0.42 : 0.24, 1.5);
+  glow(ctx, x, y, 74, M.moonDim, won ? 0.42 : 0.24, 0.32);
+}
+
 export function barrowMoor(): Backdrop {
   // Painted when it is first seen: there is no canvas in Node.
   let painted: Painted | null = null;
+  let inside: HTMLCanvasElement | null = null;
+  const place = ({ state }: RoadFrame) => sideOf(state.stage, stages.get(state.stage.id));
   return {
     id: 'barrow-moor',
     behind(frame) {
+      const side = place(frame);
+      if (side) return drawInside(frame, side, (inside ??= paintInside(side.stand)));
       painted ??= paint();
       const { ctx, camera } = frame;
       ctx.fillStyle = M.verge;
@@ -101,7 +118,7 @@ export function barrowMoor(): Backdrop {
       ctx.restore();
     },
     inFront(frame) {
-      if (!painted) return;
+      if (!painted || place(frame)) return;
       drawBeaconLight(frame, true);
       // Only about the feet, and thin: nothing on the road is to be hidden by it.
       drawMist(frame, painted.mist[1], NEAR_Y - 14, 1.2, 0.25);

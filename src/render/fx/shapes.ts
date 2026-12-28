@@ -33,6 +33,9 @@ export const STREAKS: Readonly<Record<string, Glow>> = {
   sword: ['#3a78b8', '#8fd0ff', '#f4fbff'],
   twinhead: ['#b84a24', '#ff9a4a', '#fff0c8'],
   spear: ['#3a8a68', '#8af0be', '#f2fff8'],
+  fangs: ['#8a7a24', '#ffe45a', '#fffce0'],
+  reaper: ['#6a3a9a', '#c890ff', '#faf0ff'],
+  chainstar: ['#a83a5a', '#ff8aa0', '#fff0f2'],
 };
 const OTHER: Glow = COLOURS.plain;
 

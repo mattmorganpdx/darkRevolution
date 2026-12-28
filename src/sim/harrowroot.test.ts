@@ -347,6 +347,8 @@ describe('Root', () => {
 
   it('holds whoever a great blow lands on where they stand, with every weapon', () => {
     for (const { id, great } of weapons.all) for (const attack of great) {
+      // One that drags them in holds them where they come to: `found.test.ts`.
+      if (attacks.get(attack).pulls) continue;
       const w = holding(id);
       const foe = w.put('blade', { ahead: 34, health: 1e4, maxHealth: 1e4, mind: null });
       w.strike(attack);
@@ -355,7 +357,8 @@ describe('Root', () => {
       expect(foe.action.kind, attack).toBe('stagger');
       w.run(steps - 4);
       expect([foe.x, foe.z, foe.action.kind], attack).toEqual([x, z, 'stagger']);
-      w.run(20);
+      // One of many blows holds them anew with each.
+      w.run(40);
       expect(foe.rooted).toBeUndefined();
     }
   });

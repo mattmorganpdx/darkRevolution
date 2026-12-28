@@ -82,6 +82,8 @@ export interface WeaponArt {
   round?: readonly [Vec, Vec];
   /** How far along its point is. */
   tip: number;
+  /** There is one in each hand (`Pose.offAim`). */
+  pair?: boolean;
 }
 
 const mirror = (half: readonly Vec[]): Vec[] => [...half, ...half.toReversed().map(([u, v]): Vec => [u, -v])];
@@ -164,6 +166,98 @@ export const spear: WeaponArt = {
     });
     // A collar with two short wings under the leaf.
     plate.polygon(([[34.5, -4], [36.5, -4], [36.5, 4], [34.5, 4]] as Vec[]).map(([u, v]) => at(u, v)), m.brass);
+  },
+};
+
+const FANG: readonly Vec[] = [[2, -1.8], [2, 2.4], [8, 3.6], [13, 3], [17, 1], [20.6, -2.8], [14.6, -1.5], [8, -1.2]];
+/** One of the two: curved like what they are named for, thick at the back and all edge in front. */
+export const fangs: WeaponArt = {
+  id: 'fangs',
+  tip: 20,
+  pair: true,
+  striking: FANG,
+  sweep: [[4, 0], [20, 0]],
+  round: [[17, -3], [17, 4]],
+  paint(plate, at, m) {
+    plate.line(at(-5, 0), at(1, 0), m.leather, 2);
+    plate.disc(at(-6.4, 0), 1.7, m.brass);
+    plate.polygon(FANG.map(([u, v]) => at(u, v)), m.steel);
+    plate.inlay(() => {
+      plate.polygon(([[3, 1.1], [8, 2], [13, 1.6], [18, 0], [13, 3], [8, 3.6], [3, 2.5]] as Vec[]).map(([u, v]) => at(u, v)), m.edge);
+      plate.line(at(4, -0.2), at(11, 0.2), m.groove);
+    });
+    plate.polygon(([[0.4, -3.4], [2.4, -3.8], [2.6, 0], [2.4, 4.6], [0.4, 3.8]] as Vec[]).map(([u, v]) => at(u, v)), m.brass);
+  },
+};
+
+const SCYTHE: readonly Vec[] = [[41, -3], [46.5, -2], [50, 4], [50, 11], [46.5, 18.5], [40, 25], [31, 29.5], [21, 31], [29, 26], [35.5, 20], [39.5, 13], [41, 6]];
+const SCYTHE_EDGE: readonly Vec[] = [[41, 6], [39.5, 13], [35.5, 20], [29, 26], [21, 31], [30.4, 27.4], [37.6, 21.4], [42, 13.6], [43.4, 6]];
+/** A war scythe: a shaft as long as he is, and a blade like the new moon that comes back towards whoever holds it. */
+export const reaper: WeaponArt = {
+  id: 'reaper',
+  tip: 46,
+  striking: SCYTHE,
+  sweep: [[28, 27], [49, 7]],
+  round: [[44, -4], [44, 19]],
+  paint(plate, at, m) {
+    const shape = (points: readonly Vec[], c: Ink) => plate.polygon(points.map(([u, v]) => at(u, v)), c);
+    plate.line(at(-24, 0), at(42, 0), m.wood, 2);
+    plate.inlay(() => {
+      plate.line(at(-4, 0), at(4, 0), m.leather, 2);
+      plate.line(at(-17, 0), at(-11, 0), m.leather, 2);
+      plate.line(at(28, 0), at(38, 0), m.iron, 2);
+    });
+    plate.disc(at(-25, 0), 1.8, m.iron);
+    shape(SCYTHE, m.steel);
+    plate.inlay(() => {
+      shape(SCYTHE_EDGE, m.edge);
+      plate.line(at(47, 6), at(43.5, 17), m.groove);
+    });
+    // The socket, with a spike behind the blade.
+    shape([[37, 2.4], [43, 2.6], [43, -2.6], [37, -2.4]], m.iron);
+    shape([[39, -2], [42.5, -2], [39.5, -8.5]], m.steel);
+  },
+};
+
+/** The haft, the chain as it hangs, and how far off the star is when it is swung. */
+const FLAIL = { haft: 14, hangs: 12, star: 34, spikes: 7.4 };
+const RAYS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4 + 0.3);
+/**
+ * A star on a chain. What it does with its width is its own: held at 1 it is swung, and the chain is taut; at 0 it hangs
+ * straight down from the haft. Seen longer than it is (`Pose.long`), only more chain has been let out.
+ */
+export const chainstar: WeaponArt = {
+  id: 'chainstar',
+  tip: 40,
+  striking: [[28, 0], [30, 4.4], [34, 6], [38, 4.4], [40, 0], [38, -4.4], [34, -6], [30, -4.4]],
+  sweep: [[20, 0], [40, 0]],
+  round: [[34, -5], [34, 5]],
+  paint(plate, at, m) {
+    const [o, along, across] = [at(0, 0), at(1, 0), at(0, 1)];
+    const long = Math.max(0.2, Math.hypot(along[0] - o[0], along[1] - o[1]));
+    const taut = Math.min(1, Math.hypot(across[0] - o[0], across[1] - o[1]));
+    const end = at(FLAIL.haft / long, 0);
+    const out = at(FLAIL.star, 0);
+    const star: Vec = [end[0] + (out[0] - end[0]) * taut, end[1] - FLAIL.hangs * (1 - taut) + (out[1] - end[1]) * taut];
+    plate.line(at(-9 / long, 0), end, m.wood, 2);
+    plate.inlay(() => plate.line(at(-7 / long, 0), at(2 / long, 0), m.leather, 2));
+    plate.disc(at(-10 / long, 0), 1.7, m.iron);
+    const links = Math.max(3, Math.round(Math.hypot(star[0] - end[0], star[1] - end[1]) / 3));
+    // Between hanging and swung it is loose, and bends.
+    const loose = 5 * taut * (1 - taut) * 4;
+    for (let i = 1; i < links; i++) {
+      const t = i / links;
+      plate.disc([end[0] + (star[0] - end[0]) * t, end[1] + (star[1] - end[1]) * t - Math.sin(t * Math.PI) * loose], i % 2 ? 1.3 : 0.8, i % 2 ? m.iron : m.steel);
+    }
+    plate.disc(end, 1.9, m.brass);
+    plate.together(() => {
+      for (const a of RAYS) {
+        const [cos, sin] = [Math.cos(a), Math.sin(a)];
+        plate.polygon([[star[0] - sin * 1.9, star[1] + cos * 1.9], [star[0] + cos * FLAIL.spikes, star[1] + sin * FLAIL.spikes], [star[0] + sin * 1.9, star[1] - cos * 1.9]], m.steel);
+      }
+      plate.disc(star, 4.3, m.iron);
+    });
+    plate.inlay(() => plate.disc([star[0] - 1.3, star[1] + 1.4], 1.3, m.edge));
   },
 };
 
@@ -341,7 +435,7 @@ export const pike: WeaponArt = {
   },
 };
 
-export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, knife, longsword, tollAxe, kingSword, lance, longbow, arrow, pike };
+export const weaponArt: Readonly<Record<string, WeaponArt>> = { sword, twinhead, spear, fangs, reaper, chainstar, knife, longsword, tollAxe, kingSword, lance, longbow, arrow, pike };
 
 export function paintWeapon(plate: Plate, art: WeaponArt, held: Held, sheen: Sheen = 'bright', gifts: readonly string[] = []): void {
   art.paint(plate, (u, v) => onWeapon(held, u, v), sheen === 'bright' && gifts.length ? giftedMetals(gifts) : SHEENS[sheen]);

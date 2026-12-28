@@ -20,7 +20,7 @@ If a press is lost, tell us which keys were down and what keyboard it is. A game
 Say nothing about the keys. Watch, and note:
 
 - Did they read the signs? Which did they skip?
-- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did they find the rack? Which pair did they keep?
+- Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did they find the rack? Which pair did they keep? Did they follow the small light off the road, and did they stay for the fight? What did they spend their first Sparks on?
 - When they are hit, do they know what hit them? Do they roll?
 - Did they drink a Dewflask? Did they use the great spell when the bar was full, or a small one as soon as it could be had?
 - Which class did they pick, and why that one? Did they notice what it costs?

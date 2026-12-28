@@ -58,7 +58,8 @@ describe.each(pairs().map((p) => [`${p.hit}, ${p.big}`, p] as const))('the pair 
   it('Hit comes back at once after a finisher that lands', () => {
     const w = cut(armed(), 1).press({ heavy: true });
     while (attackOf(w.elf())?.def.id !== moves.early || attackOf(w.elf())!.at < attacks.get(moves.early).returns!) w.run(1);
-    expect(w.count('hit')).toBe(2);
+    // One of each at the least: some finishers are many small blows.
+    expect(w.count('hit')).toBeGreaterThanOrEqual(2);
     w.press({ light: true });
     expect(started(w).at(-1)).toBe(moves.back);
     expect(w.elf().weapon).toBe(hands.hit);
