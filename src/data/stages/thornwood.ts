@@ -36,7 +36,6 @@ const HOLLOW: SidePlace = {
 export const thornwood: StageDef = {
   id: 'thornwood',
   name: 'The Thornwood',
-  // Until the Old Oak is made. Where it goes in `ROAD_OF_STAGES` is between the Barrow Moor and the Scorched Shore.
   length: LENGTH,
   start: 60,
   parts: [

@@ -35,6 +35,7 @@ function placesOf(stage: string, foes: ReadonlyArray<readonly [def: string, x: n
     return [
       // The small light is half way back to where it came from.
       scene('-way', (w) => (w.run(1), void (w.state.step = 165))),
+      scene('-found', (w) => (Object.assign(w.elf(), { x: side.way.x - 12, z: ROAD.depth - 18 }), w.run(1), void (w.state.step = 165))),
       scene('-going', (w) => (Object.assign(w.elf(), { x: side.way.x, z: ROAD.depth }), void (w.state.stage.leaving = 14))),
       inside('', () => {}),
       inside('-fight', (w) => {

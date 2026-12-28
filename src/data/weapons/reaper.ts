@@ -1,11 +1,11 @@
 import type { AttackDef, StrikeBox, WeaponDef } from '../types';
 
 // A war scythe. Slow and wide: it asks for room, and then takes in everybody there is. Against one alone it is the weakest.
-const WIDE: StrikeBox = { x0: -8, x1: 60, y0: 4, y1: 48, z: 23 };
+const WIDE: StrikeBox = { x0: -8, x1: 54, y0: 4, y1: 48, z: 23 };
 
 const sweep: Omit<AttackDef, 'id' | 'pose'> = {
-  steps: 42, windup: 14, spans: [{ from: 14, to: 20, box: WIDE }], cancelFrom: 24,
-  harm: 14,
+  steps: 42, windup: 14, spans: [{ from: 14, to: 20, box: WIDE }], cancelFrom: 26,
+  harm: 13,
   kind: 'cut',
   poiseHarm: 12,
   knockback: 8,
@@ -14,7 +14,8 @@ const sweep: Omit<AttackDef, 'id' | 'pose'> = {
   stamina: 0,
   moves: [{ from: 5, to: 14, speed: 0.8 }],
   hold: 4,
-  patience: 18,
+  // A press made as it lands still counts. Any longer, and one from before an enemy drew back would come out after it.
+  patience: 14,
 };
 const great = { ...sweep, clears: true };
 
@@ -29,7 +30,7 @@ export const reaper: WeaponDef = {
     { ...sweep, id: 'reaper.sweep2', pose: 'reaper.sweep2' },
     {
       ...sweep, id: 'reaper.sweep3', pose: 'reaper.sweep3',
-      steps: 50, windup: 16, spans: [{ from: 16, to: 22, box: { ...WIDE, x1: 64 } }], cancelFrom: 29,
+      steps: 50, windup: 16, spans: [{ from: 16, to: 22, box: { ...WIDE, x1: 58 } }], cancelFrom: 29, patience: 15,
       harm: 21, poiseHarm: 19, knockback: 24, hold: 6,
     },
     /** Out of a roll: low, and he goes with it. */
@@ -55,8 +56,8 @@ export const reaper: WeaponDef = {
     /** Out as far as it goes, over all of them, and back with whoever is on it. */
     {
       ...great, id: 'reaper.gather', pose: 'reaper.gather', pulls: 27,
-      steps: 54, windup: 14, spans: [{ from: 14, to: 19, box: { ...WIDE, x0: 0, x1: 78, z: 26 } }], cancelFrom: 34, returns: 26,
-      harm: 23, poiseHarm: 15, knockback: 0, stamina: 26, moves: [{ from: 4, to: 14, speed: 3 }, { from: 20, to: 28, speed: -1.6 }], hold: 6,
+      steps: 54, windup: 14, spans: [{ from: 14, to: 19, box: { ...WIDE, x0: 0, x1: 78, z: 26 } }], cancelFrom: 34, returns: 24,
+      harm: 22, poiseHarm: 15, knockback: 0, stamina: 26, moves: [{ from: 4, to: 14, speed: 3 }, { from: 20, to: 28, speed: -1.6 }], hold: 6,
     },
     /** From standing: everything he has, across all of the road. */
     {

@@ -121,6 +121,20 @@ describe('the Warden', () => {
   });
 });
 
+it('nothing stops a blow within a Bulwark, a friend\'s neither', () => {
+  const struck = (sheltered: boolean) => {
+    const w = play('warden', 0, 'knight', 'cleric');
+    const friend = w.elf(1);
+    if (sheltered) layPatch(worldOf(w.state, w.events), 'bulwark', { x: friend.x, z: friend.z, by: w.elf() });
+    w.run(2);
+    throwMissile(worldOf(w.state, w.events), 'lance', { from: { x: friend.x + 30, y: 24, z: friend.z }, dir: -1 });
+    w.until('hit', 20);
+    return friend.action.kind;
+  };
+  expect(struck(false)).toBe('down');
+  expect(struck(true)).toBe('idle');
+});
+
 describe('the Ranger', () => {
   const gained = (ahead: number, attack: string) => {
     const w = play('ranger');

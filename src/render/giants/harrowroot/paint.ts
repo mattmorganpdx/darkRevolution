@@ -161,18 +161,24 @@ export const COATS: ReadonlyArray<readonly [Coat, number]> = [['shade', 0], ['ri
 /** How far the bark is from the rim that shows beside it. */
 export const RIMMED = 1;
 
-/** A foot of his: roots splayed out flat along the road, no two of one length, with the earth still on them. Its point is on the ground under the middle of it. */
-export function footArt(): Art {
-  return art('oak foot', [58, 56, 30, 14], (slab) => {
-    const toes: Array<readonly [Vec, Vec, Vec]> = [[[0, 13], [-26, 7], [-49, -1]], [[4, 12], [24, 8], [36, 0]], [[-2, 9], [-12, 2], [-30, -7]], [[4, 9], [18, 1], [47, -7]]];
-    for (const [from, by, to] of toes) for (const [coat, aside] of COATS) for (let i = 0; i <= 16; i++) {
-      const t = i / 16;
-      const on = (n: 0 | 1) => (1 - t) ** 2 * from[n] + 2 * t * (1 - t) * by[n] + t * t * to[n];
-      const size = Math.max(2, Math.round(8 - 6 * t));
-      const by1 = coat === 'rim' ? RIMMED : aside * size;
-      knotOn(slab, coat, size, on(0) - by1, on(1) + by1);
-    }
-    for (let i = 0; i < 26; i++) slab.dot(-36 + i * 2.9, -4 + noise(i, 9) * 9, noise(i, 8) > 0.5 ? '#54443a' : '#2a201c');
+const EARTH = ['#17110f', '#2a201c', '#403229', '#54443a', '#6b5848'] as const;
+/** A clod of the wood's floor, with stones in it and moss on top, that his roots tore out and still hold. It is what comes down in a stamp. Its point is on the ground under the middle of it. */
+export function clodArt(): Art {
+  return art('oak clod', [36, 36, 26, 8], (slab) => {
+    slab.fill([[-29, -2], [-31, 6], [-24, 13], [-13, 17], [-2, 16], [9, 19], [20, 14], [29, 9], [30, 1], [22, -4], [8, -6], [-8, -5], [-20, -5]], (x, y) => {
+      if (y > 9 + lumps(x, 3, 7, 21) * 9) return MOSS[Math.min(2, Math.floor(noise(x, y, 4) * 3))];
+      const tone = 0.6 + (y + 5) / 10 + (lumps(x, y, 5, 22) - 0.5) * 2.4 + (noise(x, y, 7) - 0.5);
+      return EARTH[Math.max(0, Math.min(4, Math.round(tone)))];
+    });
+    for (const [x, y, r] of [[-17, 3, 3], [2, 1, 4], [18, 4, 3], [-5, 8, 2]]) slab.fill(round(x, y, r), (_, py) => (py > y ? '#7d7466' : '#4c463f'));
+    slab.edge(RIM.awake);
+  });
+}
+/** Where a root goes into the ground: a little earth pushed up round it. */
+export function burrowArt(): Art {
+  return art('oak burrow', [12, 12, 8, 5], (slab) => {
+    slab.fill([[-9, -2], [-7, 2], [-2, 4], [4, 3], [8, 1], [9, -2], [2, -4], [-5, -4]], (x, y) => EARTH[Math.max(0, Math.min(3, Math.round(1.2 + y / 3 + (noise(x, y, 31) - 0.5) * 1.8)))]);
+    slab.edge(null);
   });
 }
 
@@ -250,10 +256,10 @@ export const FIRST: ReadonlyArray<() => unknown> = [() => crownArt('far'), () =>
 /** All there is to paint, for the steps in which he wakes. */
 export const PAINTS: ReadonlyArray<() => unknown> = [
   ...([1, 2, 3, 'open'] as const).map((crack) => () => trunkArt(crack)),
-  ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((size) => () => COATS.forEach(([coat]) => knotArt(coat, size))),
+  ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((size) => () => COATS.forEach(([coat]) => knotArt(coat, size))),
   ...([0, 1, 2] as const).flatMap((size) => [() => bunchArt(size), () => bunchArt(size, 1)]),
   ...([0, 1, 2] as const).map((open) => () => podArt(open)),
-  footArt, holeArt, tornArt,
+  clodArt, burrowArt, holeArt, tornArt,
   () => trunkArt(0, 'asleep'),
   () => crownArt('near', 'asleep'),
   () => crownArt('far', 'asleep'),

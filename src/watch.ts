@@ -5,7 +5,7 @@ import { DESCENT, ENTRANCE, PILES } from './data/crowd';
 import { fighters } from './data/fighters';
 import { stages } from './data/stages';
 import { ROAD, VIEW } from './data/tuning';
-import { attackOf } from './sim';
+import { attackOf, elfOf } from './sim';
 import type { AttackDef } from './data/types';
 import type { Action, Fighter, Point, Side, SimState, Team } from './sim/types';
 
@@ -86,10 +86,20 @@ export function tremorNow(state: Pick<SimState, 'step' | 'stage'>): { times: num
 
 /** Steps from one time the light comes out to the next: it flies out over the road, waits, and goes back in where it came from. */
 const LURE = { every: 300, out: 80, waits: 60, back: 70, far: { x: -74, z: -36 } };
+/** The way off the road in this picture that still hides something. */
+const hidingWay = ({ stage: road }: Pick<SimState, 'stage'>) =>
+  road.side || road.locked ? undefined : stages.get(road.id).sides?.find(({ id, way, stand }) => stand.weapon && !road.standsReached?.includes(id) && way.x > road.scroll - 20 && way.x < road.scroll + VIEW.width + 20);
+/** How far along the road from the middle of a way somebody still stands before it. */
+const BEFORE = 34;
+/** The same, if a player stands before it. */
+export const wayBy = (state: SimState): { x: number } | undefined => {
+  const way = hidingWay(state)?.way;
+  return way && state.players.some((_, player) => Math.abs((elfOf(state, player)?.x ?? -1e6) - way.x) <= BEFORE) ? way : undefined;
+};
+
 /** The small light at a way off the road, while there is still something to be found there: where it is, and how bright, 0 to 1. */
 export function lureNow({ step, stage: road }: Pick<SimState, 'step' | 'stage'>): (Point & { bright: number; colour: string }) | null {
-  if (road.side || road.locked) return null;
-  const side = stages.get(road.id).sides?.find(({ id, way, stand }) => stand.weapon && !road.standsReached?.includes(id) && way.x > road.scroll - 20 && way.x < road.scroll + VIEW.width + 20);
+  const side = hidingWay({ stage: road });
   if (!side) return null;
   const at = step % LURE.every;
   const { out, waits, back, far } = LURE;

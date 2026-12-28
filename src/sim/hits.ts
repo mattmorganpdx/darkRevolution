@@ -9,7 +9,7 @@ import { attackOf, doneAt } from './attack-clock';
 import { hurtBox, hurtBoxes, overlap, partBox, strikeBoxes } from './boxes';
 import { at, begin, bossShare, leastHealth, playerOf, stagger } from './fighter';
 import { holdOf } from './hold';
-import { shelterOf } from './patches';
+import { shelterOf, steadiedBy } from './patches';
 import { fill } from './spells';
 import type { Fighter, Fit, PartState, Point, Side, World } from './types';
 
@@ -158,8 +158,8 @@ function land(world: World, blow: Blow): void {
   if (!staggers) whom.poise -= def.poiseHarm / (target.boss ? bossShare(state) : 1);
   // What only burns leaves poise alone.
   if (def.poiseHarm > 0) whom.shaken = POISE.rest;
-  // Whoever Stands is hurt, and goes on with what he does.
-  const breaks = def.poiseHarm > 0 && whom.stands <= 0 && (staggers || whom.poise <= 0);
+  // Whoever Stands is hurt, and goes on with what he does; and so does everybody within a Bulwark.
+  const breaks = def.poiseHarm > 0 && (staggers || whom.poise <= 0) && whom.stands <= 0 && !steadiedBy(state, whom);
   const falls = def.knocksDown && breaks && !target.steady;
   const fells = harm >= whom.health && !leastHealth(whom);
   const hold = holdOf(def, fit, fells);

@@ -74,13 +74,13 @@ export const insideTheMountain: StageDef = {
       id: 'ribs', at: 2280, knits: 1,
       waves: [
         { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 120, z: 64 }, { fighter: 'pikeman', from: 'right', z: 30, at: 40 }] },
-        { spawns: [{ fighter: 'emberling', from: 'right', z: 48 }, { fighter: 'emberling', from: 'left', z: 16, at: 50 }, { fighter: 'knifer', from: 'wall', x: 260, z: 56, at: 90, more: 1, hard: true }], whenLeft: 1 },
+        { spawns: [{ fighter: 'emberling', from: 'right', z: 48 }, { fighter: 'emberling', from: 'left', z: 16, at: 50, hard: true }, { fighter: 'knifer', from: 'wall', x: 260, z: 56, at: 90, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
     {
       id: 'hall', at: 2760, knits: 1,
       waves: [
-        { spawns: [{ fighter: 'blade', from: 'left', z: 24 }, { fighter: 'knifer', from: 'wall', x: 340, z: 56, at: 40 }, { fighter: 'bowman', from: 'right', z: 40, at: 80 }] },
+        { spawns: [{ fighter: 'blade', from: 'left', z: 24 }, { fighter: 'knifer', from: 'wall', x: 340, z: 56, at: 40 }, { fighter: 'bowman', from: 'right', z: 40, at: 80, hard: true }] },
         { spawns: [{ fighter: 'pikeman', from: 'right', z: 20 }, { fighter: 'knifer', from: 'wall', x: 140, z: 56, at: 50 }, { fighter: 'emberling', from: 'left', z: 46, at: 100, more: 1, hard: true }], whenLeft: 1 },
       ],
     },
@@ -122,7 +122,7 @@ export const insideTheMountain: StageDef = {
       id: 'last-door', at: 6980, knits: 2,
       waves: [
         { spawns: [{ fighter: 'bowman', from: 'right', z: 20, hard: true }, { fighter: 'pikeman', from: 'right', z: 46, at: 40 }, { fighter: 'knifer', from: 'wall', x: 150, z: 56, at: 80 }] },
-        { spawns: [{ fighter: 'emberling', from: 'left', z: 40 }, { fighter: 'blade', from: 'ground', x: 120, z: 30, at: 60 }, { fighter: 'emberling', from: 'right', z: 14, at: 110, more: 1, hard: true }], whenLeft: 2 },
+        { spawns: [{ fighter: 'emberling', from: 'left', z: 40 }, { fighter: 'blade', from: 'ground', x: 120, z: 30, at: 60, hard: true }, { fighter: 'emberling', from: 'right', z: 14, at: 110, more: 1, hard: true }], whenLeft: 2 },
         { spawns: [{ fighter: 'marrowbound', from: 'bound', x: 370, z: 64 }, { fighter: 'marrowbound', from: 'bound', x: 110, z: 64, at: 80, hard: true }, { fighter: 'knifer', from: 'wall', x: 240, z: 56, at: 150 }], whenLeft: 1 },
       ],
     },

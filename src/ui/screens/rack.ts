@@ -193,8 +193,13 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
     if (touch) drawText(ctx, word, left + 7, top + 6, { colour: PALETTE.gold });
     else drawText(ctx, word, left + 11 + drawKey(ctx, key, left + 6, top + 4, on), top + 6, { colour: PALETTE.gold });
     drawWeapon(ctx, hands[hand], left + width - WEAPON_SIZE.large.width - 6, top + 2, 'large', { gifts: game.giftsOf(player)[hands[hand]] });
-    // By touch there is no room at the foot to say what a weapon does, so it is said here, once it is in the hand.
-    drawText(ctx, touch && alone ? lineOf(hands[hand], hand) : weapons.get(hands[hand]).name, left + 7, top + (touch && alone ? 25 : 23), { colour: PALETTE.bone });
+    if (!(touch && alone)) return drawText(ctx, weapons.get(hands[hand]).name, left + 7, top + 23, { colour: PALETTE.bone });
+    // By touch there is no room at the foot to say what a weapon does. So it is said here, of the one he looks at, before it is in either hand.
+    const looks = weapons.all[me.picked];
+    const { id, name } = game.armoury.includes(looks.id) ? looks : weapons.get(hands[hand]);
+    drawText(ctx, weapons.get(hands[hand]).name, left + 13 + measureText(word).width, top + 6, { colour: PALETTE.bone });
+    const here = id === hands[hand];
+    drawText(ctx, `${here ? '' : `${name}: `}${lineOf(id, hand)}`, left + 7, top + 25, { colour: here ? PALETTE.bone : PALETTE.gold });
   });
 
   // All there is to choose from, and a cloth over what is still to be found.

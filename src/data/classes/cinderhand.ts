@@ -14,8 +14,8 @@ export const BRAND = {
   at: 10,
   /** So many of his next hits burn: harm of fire on top of each, and then what goes on. */
   hits: 8,
-  harm: 8,
-  burns: { harm: 4, every: 20, steps: 120 },
+  harm: 6,
+  burns: { harm: 3, every: 20, steps: 120 },
 };
 
 /** His great spell: `src/sim/powers/pyre.ts`. What the fire does is the patch of that name. */
@@ -41,5 +41,5 @@ export const cinderhand: ClassDef = {
   },
   knack: { id: 'cinders', about: 'Big after Hit leaves a little fire.' },
   cost: 'Your own fire burns you too. Flasks heal less.',
-  body: { flask: 0.8 },
+  body: { flask: 0.85 },
 };

@@ -4,6 +4,9 @@ import type { AttackDef, StrikeBox, WeaponDef } from '../types';
 // and for holding a line. Its great blows are made with all of the shaft.
 const LINE: StrikeBox = { x0: 6, x1: 68, y0: 14, y1: 40, z: 5 };
 
+/** Its point finds the gap in a link and the crack in a claw: what else it does to a foot or a rein is too little. */
+const WRECKS = 1.25;
+
 const point: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'cancelFrom' | 'moves'> = {
   harm: 12,
   kind: 'pierce',
@@ -16,7 +19,7 @@ const point: Omit<AttackDef, 'id' | 'pose' | 'steps' | 'windup' | 'spans' | 'can
 };
 /** One of the three thrusts. A little slower than a cut, and it reaches twice as far. */
 const jab: Omit<AttackDef, 'id' | 'pose'> = {
-  ...point,
+  ...point, wrecks: WRECKS,
   steps: 26, windup: 8, spans: [{ from: 8, to: 11, box: { ...LINE, x1: 62, z: 6 } }], cancelFrom: 15, moves: [{ from: 4, to: 9, speed: 1.2 }],
   harm: 9, poiseHarm: 7, knockback: 8, hold: 2,
 };
@@ -37,10 +40,10 @@ export const spear: WeaponDef = {
       harm: 14, poiseHarm: 12, knockback: 20, hold: 4, patience: 14,
     },
     /** Out of a roll. It lets go soon enough that a Hit pressed as it lands follows it. */
-    { ...point, id: 'spear.lunge', pose: 'spear.lunge', steps: 34, windup: 8, spans: [{ from: 8, to: 14, box: LINE }], cancelFrom: 16, moves: [{ from: 1, to: 10, speed: 3 }] },
+    { ...point, wrecks: WRECKS, id: 'spear.lunge', pose: 'spear.lunge', steps: 34, windup: 8, spans: [{ from: 8, to: 14, box: LINE }], cancelFrom: 16, moves: [{ from: 1, to: 10, speed: 3 }] },
     /** Let go after Hit was held. The wind-up is the set's `draws`: he has drawn it back already. Only a pike is longer. */
     {
-      ...point, id: 'spear.thrust', pose: 'spear.thrust',
+      ...point, wrecks: WRECKS, id: 'spear.thrust', pose: 'spear.thrust',
       steps: 36, windup: 4, spans: [{ from: 4, to: 10, box: { ...LINE, x1: 76, z: 7 } }], cancelFrom: 20, moves: [{ from: 1, to: 7, speed: 3 }],
       harm: 17, poiseHarm: 18, knockback: 30, hold: 6,
     },
@@ -56,7 +59,7 @@ export const spear: WeaponDef = {
     {
       ...shaft, id: 'spear.vault', pose: 'spear.vault', through: false,
       steps: 50, windup: 14, spans: [{ from: 14, to: 19, box: { x0: 4, x1: 72, y0: 0, y1: 60, z: 8 } }], cancelFrom: 32, returns: 23,
-      harm: 28, poiseHarm: 20, knockback: 5, knocksDown: true, stamina: 24, moves: [{ from: 3, to: 14, speed: 4.5 }], hold: 8,
+      harm: 28, poiseHarm: 20, knockback: 5, wrecks: 1.2, knocksDown: true, stamina: 24, moves: [{ from: 3, to: 14, speed: 4.5 }], hold: 8,
     },
     /** From standing: all of him behind one thrust, through everybody. */
     {

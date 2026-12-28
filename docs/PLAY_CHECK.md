@@ -4,7 +4,7 @@ For a parent and a child. Bots have played this build many thousands of times, a
 
 https://mattmorganpdx.github.io/darkRevolution/ (what is being tried next is at https://mattmorganpdx.github.io/darkRevolution/next/ and shares its save)
 
-Four stages, about six to nine minutes each. Nobody has to do it in one go: CONTINUE on the title goes on from the last Beacon. If you only have ten minutes, do 1, 2 and the first stage.
+Five stages, about five to eight minutes each. If you had a game from before there were five, CONTINUE goes on where it was, and the Thornwood waits for you. Nobody has to do it in one go: CONTINUE on the title goes on from the last Beacon. If you only have ten minutes, do 1, 2 and the first stage.
 
 ## 1. Your keyboard (one minute)
 
@@ -35,6 +35,13 @@ Two numbers in it can only be judged by a hand:
 - **Hit, Hit, Big, Hit, Hit.** After the big blow lands, Hit brings the sword back about a sixth of a second later. Does it flow, does it drag, or is the blow over too soon to enjoy?
 - After a slam, do your next cuts find the enemy as he gets up?
 
+**The weapons to find** can only be judged by a hand too, two minutes each at the first rack:
+
+- **Fangs.** Roll, then Hit: he goes through one enemy and turns behind him. It carries him about half as far as it did. Far enough?
+- **Reaper.** It is a little shorter than it was, and forgets a press sooner. Does a Hit pressed as the last one lands still come?
+- **Chainstar.** It lands a beat late, long and short by turns. A rhythm, or only a delay? Hold Big to whirl: when do you let go?
+- **Spells.** Did you ever wait for the full bar, and was it worth it? As a Warden, stand in the ring of shields and swing: nothing should stop you.
+
 ## 4. Stage by stage
 
 Say nothing about the trick of each boss until somebody asks. Write down how long it took them to see it.
@@ -43,8 +50,11 @@ Say nothing about the trick of each boss until somebody asks. Write down how lon
 |---|---|---|
 | **The Cinder Road** | Do they read the signs? Do they learn that a Blade's guard is broken by Big? | Grusk: roll at the axe, not away from it. Hit him while he kneels |
 | **The Barrow Moor** | Do they roll through an arrow, or hide behind a stone? Do they walk round the pike, or into it? | Varn: nothing hurts him in the saddle. Stand close before a stone, and step away when the line turns hot |
+| **The Thornwood** | Do they shake off what jumps on them? Do they strike a stump to see? Did the stump that got up frighten a small child, or delight one? | Harrowroot: hit the pods and they fly back at him. Three, and he opens. Later, hit the light while he lifts a foot |
 | **The Scorched Shore** | Do they walk out of the blue circles? Did anybody say what is behind the smoke, and when? | Skarn: hit the foot that burns, then the head |
 | **Inside the Mountain** | Do they cut the black chain at the sign? Do they see that it shut the mouth? | The Marrow King: cut his three reins, then fight him on the floor |
+
+**The places off the road.** On the moor, in the wood and inside the Mountain, a few steps past a Beacon, a small light comes out and goes back in. Did they follow it by themselves? Did they read GO IN? Did the chained ones at the forge look like enemies who lie in wait? (They are.)
 
 After each: was it too easy, too hard, or right? Was it harder than the one before? Which gift did you give to which weapon, and could you tell that you had it?
 
@@ -61,7 +71,7 @@ Press **Enter** on the road, or go on from a Beacon.
 ## 6. The grown-up alone, on Knight (when you have time)
 
 - Does falling feel like your own fault?
-- How many tries did each boss take? About two is what we meant for the first three, and two or three for the last. Which attack could you not read?
+- How many tries did each boss take? About two is what we meant for each, and two or three for the last. Which attack could you not read?
 - Did you ever win without knowing why?
 - Do big hits feel good, or do they stop the game for too long?
 

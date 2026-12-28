@@ -36,7 +36,7 @@ export const fangs: WeaponDef = {
     /** Out of a roll: between them, a cut to each side, and round on his heel behind them. */
     {
       ...nick, id: 'fangs.through', pose: 'fangs.through', through: true, passes: true, turnsAt: 17,
-      steps: 32, windup: 5, spans: [{ from: 5, to: 15, box: { x0: -14, x1: 28, y0: 8, y1: 46, z: 12 } }], cancelFrom: 18, moves: [{ from: 1, to: 16, speed: 5 }],
+      steps: 32, windup: 5, spans: [{ from: 5, to: 15, box: { x0: -14, x1: 28, y0: 8, y1: 46, z: 12 } }], cancelFrom: 18, moves: [{ from: 1, to: 16, speed: 2.8 }],
       harm: 11, poiseHarm: 9, knockback: 4, hold: 3,
     },
     /** Let go after Hit was held: both, crossed, and torn apart. */
@@ -58,8 +58,8 @@ export const fangs: WeaponDef = {
     /** Off the ground, and down on one with both. */
     {
       ...stab, id: 'fangs.leap', pose: 'fangs.leap', through: false,
-      steps: 46, windup: 13, spans: [{ from: 13, to: 17, box: { x0: -2, x1: 36, y0: 0, y1: 60, z: 10 } }], cancelFrom: 28, returns: 20,
-      harm: 25, poiseHarm: 12, knockback: 6, knocksDown: true, stamina: 20, moves: [{ from: 3, to: 13, speed: 4.8 }], hold: 7,
+      steps: 46, windup: 13, spans: [{ from: 13, to: 17, box: { x0: -2, x1: 36, y0: 0, y1: 60, z: 10 } }], cancelFrom: 28, returns: 23,
+      harm: 23, poiseHarm: 12, knockback: 6, knocksDown: true, stamina: 20, moves: [{ from: 3, to: 13, speed: 4.8 }], hold: 7,
     },
     /** From standing: low, a breath, and then both across, there and back. */
     {

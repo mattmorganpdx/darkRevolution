@@ -100,8 +100,8 @@ const attacks: AttackDef[] = [
 export const grusk: FighterDef = {
   id: 'grusk',
   name: 'Grusk the Toll-Taker',
-  health: 2150,
-  mild: { health: 0.9 },
+  health: 2300,
+  mild: { health: 0.84 },
   speed: { along: 0.9, across: 0.7 },
   poise: 180,
   poiseReturns: 900,

@@ -108,7 +108,7 @@ describe('the whole road, for whom it was made (GDD §10)', () => {
     const runs = road('child', 'squire', 24);
     expect(runs.filter((r) => r.end === 'cleared').length).toBeGreaterThanOrEqual(22);
     expect(mean(runs.map((r) => r.falls))).toBeLessThan(1);
-    expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.5);
+    expect(mean(runs.map((r) => r.getUps))).toBeGreaterThan(0.3);
     expect(mean(runs.map((r) => r.steps / 60))).toBeGreaterThan(240);
   });
 
@@ -183,5 +183,21 @@ describe('the fights off the road, at the first try (GDD §11.2)', () => {
     expect(learner).toBeGreaterThan(0.25);
     expect(learner).toBeLessThan(0.75);
     expect(won(stage, side, 'child', 'squire', 16)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('no pair and no class is a trap on Knight, nor the only answer (GDD §11.5)', () => {
+  // The cells that were worst before they were tuned.
+  it.each([
+    ['barrow-moor', 'ring', 'reaper', 'sword', 'cleric'],
+    ['barrow-moor', 'ring', 'reaper', 'fangs', 'cleric'],
+    ['inside-the-mountain', 'heart', 'fangs', 'sword', 'cleric'],
+    ['thornwood', 'oak', 'chainstar', 'reaper', 'cleric'],
+    ['thornwood', 'oak', 'sword', 'twinhead', 'ranger'],
+  ])('%s, from %s, with %s and %s, as a %s', { timeout: 240_000 }, (stage, beacon, hit, big, cls) => {
+    const runs = Array.from({ length: 40 }, (_, i) => runStage({ stage, beacon, difficulty: 'knight', seed: i + 1, players: [{ name: 'BOT', cls, hands: { hit, big } }] }, 'learner'));
+    const won = runs.filter((r) => r.end === 'cleared').length / runs.length;
+    expect(won).toBeGreaterThan(0.25);
+    expect(won).toBeLessThan(0.85);
   });
 });

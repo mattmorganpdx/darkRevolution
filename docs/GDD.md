@@ -8,7 +8,7 @@ Everything here is original: names, places, creatures, art and sound. The genre 
 
 ## 1. Pillars
 
-1. **Three weapons, one fighter.** Sword, Twinhead and spear are always on you. Each is the right answer to something and the wrong answer to something else. Each has its own way into the fight, and the elf himself changes between them in the middle of a blow: quick cuts build, a big blow ends.
+1. **Two hands, one fighter.** One weapon for Hit and one for Big, of three at first and six in the end (§11). Each is the right answer to something and the wrong answer to something else, and another weapon in the other hand. The elf changes between the two in the middle of a blow: quick cuts build, a big blow ends.
 2. **Every hit lands.** A hit freezes the frame for a moment, shakes the screen, throws sparks or bone, and makes a sound of its own. If a hit does not feel like one, nothing else matters.
 3. **Fair and readable.** Every enemy attack has a wind-up you can see and hear. You lose to something you could have rolled away from.
 4. **Two can play.** A second player can join at any time, on the same keyboard or with a gamepad. Nothing in the game assumes one player.
@@ -28,12 +28,13 @@ Vocabulary (use these, consistently):
 | Term | Meaning |
 |---|---|
 | The elf | The hero. The player names him. He looks the same whatever his class |
-| Class | What the elf has trained as. It gives a power and a knack, never a different body or different weapons. **Cleric** is the first |
+| Class | What the elf has trained as: a meter, two spells, a knack and a cost (§11.3), never a different body or different weapons. **Cleric** is the first |
 | Twinhead | The slow weapon: a long-hafted head with an axe blade on one side and a hammer face on the other |
 | Blackbone | A skeleton of the Black Marrow |
 | Bone pile | What a Blackbone falls into. It knits itself back together once unless something stops it (§4.3) |
 | Beacon | Checkpoint. Lighting one saves, heals and refills flasks |
-| Sparks | What the fallen leave. Score now, currency later. Dropped when you fall |
+| Sparks | What the fallen leave. They temper weapons (§11.2), and are dropped when you fall |
+| Rack | Where the two hands are filled: where a stage begins, and by every Beacon that burns |
 | Dewflask | A healing drink. Refilled at a Beacon |
 | Faith | The Cleric's meter, filled by landing hits |
 | Dawnburst | The Cleric's power (§3.6) |
@@ -212,7 +213,9 @@ The game is also played on a phone or tablet, by one player, in landscape. A sti
 
 Stage one was played and liked. The first player then asked for four things, and they shape the rest: a boss on a horse who must be led into a rock, a colossal fire-lizard seen only as legs with blue fire falling from the sky, a monster whose mouth you walk into, and a gift from every boss for one weapon. All four are in. Every name and shape below is our own (see the rule on original content): the colossus is not any monster from a film.
 
-### 7.1 The four stages
+### 7.1 The stages
+
+These four, and the Thornwood between the second and the third (§11.4). So there are five, and where this section says stage three or four, it is the fourth or the fifth on the road.
 
 | # | Stage | Place | New enemies | Boss |
 |---|---|---|---|---|
@@ -223,21 +226,22 @@ Stage one was played and liked. The first player then asked for four things, and
 
 A stage is five to eight minutes for a careful player on Knight. Each has three Beacons, the last one at the boss. Finishing a stage saves; the title offers **CONTINUE** and a stage list of the stages reached.
 
-After stage four the wheel turns: the **Second Revolution** begins at stage one with every gift kept, enemies with more health and harm and shorter wind-ups never below what a person can read, and more of them. A boss's feet and reins stay as they were. With the gifts of the first in hand it is still the harder of the two, on every stage. The title shows which Revolution you are on. Revolutions go on without end; each is a little harder than the last, up to the fifth.
+After the last stage the wheel turns: the **Second Revolution** begins at stage one with every gift kept, enemies with more health and harm and shorter wind-ups never below what a person can read, and more of them. A boss's feet and reins stay as they were. With the gifts of the first in hand it is still the harder of the two, on every stage. The title shows which Revolution you are on. Revolutions go on without end; each is a little harder than the last, up to the fifth.
 
-Not in this plan: hidden and optional bosses, more classes, something to buy with Sparks. They are wanted and come next.
+Hidden and optional bosses are still wanted. More classes, and something to buy with Sparks, came with §11.
 
 ### 7.2 Gifts
 
-When a boss falls, each player chooses **one of his three weapons** to take that boss's **gift**. It is for good: it is saved, and it carries through every Revolution. A weapon can hold more than one gift. A gift can be given once per Revolution; beating the same boss in a later Revolution lets you give his gift to a second weapon. Once all three weapons hold it, he gives Sparks instead.
+When a boss falls, each player chooses **one of his weapons** to take that boss's **gift**. It is for good: it is saved, and it carries through every Revolution. A weapon can hold more than one gift. A gift can be given once per Revolution; beating the same boss in a later Revolution lets you give his gift to a second weapon. Once every weapon he has holds it, he gives none.
 
-The choosing screen shows the three weapons, what the gift will do in six words or fewer, and the weapon moving with it. A weapon with a gift shows it on the blade in the HUD and in the hand.
+The choosing screen shows his weapons, what the gift will do in six words or fewer, and the weapon moving with it. A weapon with a gift shows it on the blade in the HUD and in the hand.
 
 | Boss | Gift | What it does |
 |---|---|---|
 | Grusk | **Toll** | The weapon hits like a debt collector: more poise harm, it breaks any guard, and a colossus's foot or a king's rein gives way sooner |
 | Varn | **Charge** | The weapon's blows carry you forward, and knock small enemies down |
 | Skarn | **Skyfire** | The weapon burns blue: every hit leaves a burn that harms for two seconds, and its great blows send a blue flame along the ground (the fourth cut; anything done with Big; the long thrust) |
+| Harrowroot | **Root** | Big blows hold what they hit to the ground (§11.4) |
 | The Marrow King | **Crown** | Enemies felled by this weapon never rise from their piles. Every hit gives more Faith, and each felling a lot of it |
 
 Gifts must change how the weapon is used, not just a number. Bots must show each one is worth having on each weapon, and that no weapon with every gift makes the other two pointless.
@@ -280,7 +284,7 @@ He is about nine times the elf's height. Only legs, tail, and now and then the h
 
 The throat, a hall of ribs, the furnace, the heart. Red and black, lit from the walls, with a slow heartbeat under the music. Black Marrow chains run through everything: this beast did not come here by itself.
 
-- **Marrowbound.** A Blackbone grown into the wall by black chains. It pulls free when you come near, but its chains only let it go so far. It swings a length of chain with long reach and a slow wind-up, down in a line, or all round itself if you are close. While the chain lies on the ground it is open. Felled, it is pulled back into the wall, where it is harmless.
+- **Marrowbound.** A Blackbone grown into the wall by black chains, which go into the slab on its back. It lies in wait there on its own feet with its eyes lit: one of the enemy, and nobody's prisoner. It pulls free when you come near, but its chains only let it go so far. It swings a length of chain with long reach and a slow wind-up, down in a line, or all round itself if you are close. While the chain lies on the ground it is open. Felled, it is pulled back into the wall, where it is harmless.
 - Emberlings and all four Blackbones, in harder mixes.
 - **The furnace.** Vents in the floor breathe blue fire in a steady pattern. Mouths in the wall breathe it right across the road, each held open by a black chain over the floor: cut the chain and the mouth shuts. The first is met alone, the second in a fight. That is what the King will ask.
 
@@ -378,7 +382,7 @@ The buttons do not change: **Hit** and **Big**. What changes is that they are **
 
 Three more weapons lie off the road. Each is in a **side place**: a way in that is easy to miss, a hard fight that can be left alone, and the weapon on a stand at the end of it. Found once, it is kept for good, in every later game. The stage list shows which stages still hide one.
 
-A place that is missed is still fair. Its way in is a few steps past a Beacon, so that a fall there costs little. Something on the road leads to it: flat stones, pale caps, dropped links of chain. A small light comes out, waits, and goes back in, until the weapon has been found. And once the stage is finished, the stage list says in a line where to look.
+A place that is missed is still fair. Its way in is a few steps past a Beacon, so that a fall there costs little. Something on the road leads to it: flat stones, pale caps, dropped links of chain. A small light comes out, waits, and goes back in, until the weapon has been found; and whoever stands before the way is told that he can GO IN. And once the stage is finished, the stage list says in a line where to look.
 
 | Weapon | Where | In the Hit hand | In the Big hand |
 |---|---|---|---|
@@ -401,11 +405,11 @@ Four, chosen with the name and changeable at the start of any stage. The elf is 
 | Class | Meter fills | Lesser spell | Great spell | Knack | Cost |
 |---|---|---|---|---|---|
 | **Cleric** | Faith: hits landed | Mend: heals him a little, less than half of what a Dawnburst does | Dawnburst (§3.6) | Flasks also heal a friend | None. The class for a first game |
-| **Warden** | Resolve: hits landed, and more for hits taken | Stand: for a moment nothing staggers him and enemies turn on him | Bulwark: a ring of stone shields; players inside take half harm, and enemies touching it are thrown back | More health | Rolls shorter, stamina fills slower |
+| **Warden** | Resolve: hits landed, and more for hits taken | Stand: for a moment nothing staggers him and enemies turn on him | Bulwark: a ring of stone shields; players inside take half harm and nothing stops their blows, and enemies touching it are thrown back | More health | Rolls shorter, stamina fills slower |
 | **Ranger** | Focus: hits, more for those from far off and dash blows, and a little by itself in a fight. A hit taken costs some | Shot: one arrow, through all in its way | Volley: arrows fall on a long stretch of road, and nobody under them can strike | Rolls further, moves faster | Less health |
 | **Cinderhand** | Heat: hits landed; it cools when he stops, but a full one stays | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; his own Pyre burns him too |
 
-- **The great one is meant to be worth the wait.** `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by far for a Ranger, by about five points in a hundred for a Cleric and a Cinderhand. For a Warden the two are even.
+- **The great one is worth the wait**, for every class. `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by sixteen points in a hundred for a Ranger, by five to seven for the others.
 - **Nothing is spent for nothing.** With nobody in sight an attacking spell is not cast, and somebody who holds Power beside a fallen friend raises him and casts nothing, unless it is a Dawnburst.
 - **Squire is mild to the Cinderhand.** His own fire takes a point at a time there, and never the last. The small fires of his finishers never burn him, on any difficulty.
 - **The player's colour stays his.** The cloak is green or rust whatever he is; a class is what he wears over it: a Warden's great shoulder of blue steel, a Ranger's hood, hide and quiver, a Cinderhand's coal-black mail and burning hand.
@@ -427,13 +431,14 @@ It lies between the Barrow Moor and the Scorched Shore: the stages are now five,
 - His bark cannot be hurt. A blow on it clangs and says so.
 - He attacks with **roots** that break out of the ground where a player stands (the ground cracks first), with a **bough** that comes down out of his crown and is dragged along one half of the road, and with **seed pods** he throws. Before the screen locks he is only an oak at the end of the road.
 - **A pod that is hit flies back.** Three in the crack in his bark and he sags: the hollow in his trunk opens down to the ground and the green light in it can be hurt, for a while. A pod comes down slowly before whoever it was thrown at, wherever they go, lies there, and only then opens into a Twigling. A child mashing Hit near a pod sends it back, and is told afterwards what has happened: THE POD FLIES BACK! 2 MORE. A Dawnburst sends back every pod in it.
-- **At half health he tears his roots out of the ground and walks.** Slowly, the whole screen shaking. Now the hollow is open whenever he lifts a foot to stamp, and the pods still come.
+- **At half health he tears his roots out of the ground and walks.** Slowly, the whole screen shaking, on a low mat of many thin roots that creep one after another. A foot is a clod of the wood's floor that some of them still hold: no knees, and nothing like a hand. Now the hollow is open whenever he lifts a foot to stamp, and the pods still come.
 - Nothing in him is any tree from a book or a film: no face in the bark, no arms that are arms. He is an oak with a hole in it and something green alive inside.
 - **When he falls** nobody has felled him. The light goes up out of him, he puts his roots back in the ground where he stands, the black goes out of his bark, and he is an oak. The banner says **THE OAK SLEEPS**.
-- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. The dash blow and the last hit of a chain do it for half as long. A boss is only kept from walking, and hurt more too.
+- **Gift: Root.** On the weapon that has it, a finisher (or the held blow, in the Hit hand) holds what it hits to the ground for a moment: not thrown back, not knocked down, open to the next cut, and hurt more by it. The dash blow and the last hit of a chain do it for less long, and the hits before that for a moment. A boss is only kept from walking, and hurt more too.
 
 ### 11.5 Rules
 
 - Squire's promise holds: a child pressing only Hit, with the first two weapons and the Cleric, finishes all five stages. Nothing new has to be found, chosen or understood.
-- A game saved before this still loads. Its stages, gifts and Sparks are kept, and the Thornwood is simply not done yet.
+- A game saved before this still loads. Its stages, gifts and Sparks are kept, and the Thornwood is simply not done yet: CONTINUE goes on from the last Beacon, then to the Thornwood, and only then does the wheel turn.
+- **No pair and no class is a trap, and none the only answer.** `learner` on Knight, at the first try, wins about 35 to 80 fights in a hundred against every boss with every pair and with every class.
 - Still wanted, not planned: bosses that are hidden.

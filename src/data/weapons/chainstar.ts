@@ -17,9 +17,10 @@ const lash: Omit<AttackDef, 'id' | 'pose'> = {
   stamina: 0,
   moves: [{ from: 6, to: 15, speed: 1.6 }],
   hold: 4,
-  patience: 18,
+  patience: 14,
 };
-const great = { ...lash, through: true, clears: true };
+/** The whole weight of the star, on a foot or a rein. */
+const great = { ...lash, through: true, clears: true, wrecks: 1.25 };
 
 export const chainstar: WeaponDef = {
   id: 'chainstar',

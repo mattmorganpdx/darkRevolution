@@ -55,6 +55,8 @@ GDD §11. The whole game was finished and liked; its players missed the spear, w
 | | Classes | Warden, Ranger, Cinderhand, lesser and great spells |
 | Last | Playtest pass | Every pair of weapons and every class by bots, five stages, both difficulties, one and two players |
 
+All of it is merged with the playtest pass (#44).
+
 ## After M3
 
 Wanted, not planned: hidden bosses.

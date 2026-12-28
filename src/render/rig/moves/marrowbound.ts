@@ -45,16 +45,18 @@ export const MARROWBOUND_STRIKES: Record<string, Strike> = {
   },
 };
 
-/** Up in the wall by its wrists, its head down and its feet off the ground. */
-export const HUNG: Partial<Pose> = { loose: 1, y: 13, lean: 4, bend: 8, nod: 44, arm: 118, reach: 0.95, off: 62, offReach: 0.95, aim: -84, long: 0.42, edge: 0.4, nearX: -4, nearY: 0, farX: 3, farY: 2 };
-/** It pulls, and pulls again, and comes down on bent knees. */
+/** Waiting in its hole in the wall, on its own feet and looking out: nobody's prisoner, but somebody who lies in wait. The chains are let into the slab on its back. */
+export const WAITS: Partial<Pose> = { y: 3, lean: 16, bend: 20, nod: -20, arm: -52, reach: 0.8, off: -84, offReach: 0.85, aim: -70, long: 0.34, edge: 0.5, nearX: -9, farX: 9 };
+/** Spent, and pulled back in: an empty heap of bones that hangs from the slab. */
+export const SPENT: Partial<Pose> = { ...WAITS, y: 0, lean: 34, bend: 34, nod: 48, arm: -88, reach: 0.95, off: -92, offReach: 0.95, aim: -84, nearX: -6, farX: 6 };
+/** It throws itself forward against the chains, and again, and comes down on bent knees. */
 export const TEAR: readonly Key[] = [
-  [0, HUNG],
-  [0.16, { ...HUNG, lean: 20, bend: 20, nod: -20, arm: 132, off: 90 }],
-  [0.28, { ...HUNG, lean: 2, nod: -6 }],
-  [0.44, { ...HUNG, lean: 32, bend: 24, nod: -30, arm: 146, off: 120 }],
-  [0.54, { ...HUNG, lean: 6, nod: -10 }],
-  [0.64, { ...HUNG, lean: 42, bend: 24, nod: -34, arm: 150, off: 140, y: 14 }],
+  [0, WAITS],
+  [0.16, { ...WAITS, x: 5, lean: 38, bend: 22, nod: -30, arm: 4, reach: 0.95, off: 24, offReach: 0.95, nearX: -14, farX: 8 }],
+  [0.28, { ...WAITS, x: -2, lean: 4, nod: -8, arm: -40, off: -60 }],
+  [0.44, { ...WAITS, x: 7, lean: 44, bend: 24, nod: -34, arm: 14, reach: 1, off: 36, offReach: 1, nearX: -15, farX: 9 }],
+  [0.54, { ...WAITS, x: -2, lean: 6, nod: -10, arm: -40, off: -60 }],
+  [0.64, { ...WAITS, x: 9, lean: 50, bend: 26, nod: -38, arm: 20, reach: 1, off: 44, offReach: 1, y: 5, nearX: -16, farX: 10 }],
   [0.76, { lean: 48, bend: 26, nod: -20, y: -13, arm: -60, off: -50, offReach: 0.95, aim: -50 }],
   [0.88, { lean: 44, bend: 26, nod: -24, y: -11 }],
   [1, {}],
@@ -66,6 +68,6 @@ export const HAULED: readonly Key[] = [
   [0.3, { lean: 42, bend: 30, nod: 44, y: -15, arm: -86, reach: 0.9, off: -92, offReach: 0.9, nearX: -13, farX: 4 }],
   [0.42, { lean: 34, bend: 34, nod: 40, y: -6, arm: -20, reach: 1, off: -30, offReach: 1, aim: -14, long: 0.7, nearX: 15, farX: 19 }],
   [0.76, { lean: 34, bend: 34, nod: 44, y: -4, arm: -24, reach: 1, off: -36, offReach: 1, aim: -14, long: 0.7, nearX: 14, farX: 18 }],
-  [0.94, HUNG],
-  [1, HUNG],
+  [0.94, SPENT],
+  [1, SPENT],
 ];

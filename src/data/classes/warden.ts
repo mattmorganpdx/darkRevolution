@@ -11,8 +11,8 @@ export const STAND = {
   steps: 22,
   at: 10,
   /** For so many steps nothing staggers him, enemies turn on him, and he takes this share of the harm. */
-  lasts: 240,
-  takes: 0.6,
+  lasts: 200,
+  takes: 0.7,
 };
 
 /** His great spell: `src/sim/powers/bulwark.ts`. What the ring does is the patch of that name. */
@@ -34,5 +34,5 @@ export const warden: ClassDef = {
   },
   knack: { id: 'stout', about: 'More health.' },
   cost: 'Short rolls. Slow to catch your breath.',
-  body: { health: 1.15, roll: 0.75, refill: 0.75 },
+  body: { health: 1.08, roll: 0.82, refill: 0.75 },
 };

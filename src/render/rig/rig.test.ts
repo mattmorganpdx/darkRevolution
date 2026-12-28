@@ -263,11 +263,14 @@ describe('the Marrowbound’s chain', () => {
     expect(y).toBeLessThan(box.y1 + 3);
   });
 
-  it('hangs where it hung, once it has been pulled back', () => {
+  it('is back where it lay in wait, slumped, once it has been pulled back', () => {
     const { falls } = fighters.get('marrowbound');
     const poseAt = (action: Action) => rigs.get('marrowbound').pose(lookAt('marrowbound', action));
     const [before, after] = [poseAt({ kind: 'enter', step: 0, length: 64, from: 'bound' }), poseAt({ kind: 'dead', step: falls!.steps, length: falls!.steps })];
-    expect(Math.abs(before.y - after.y) + Math.abs(before.arm - after.arm) + Math.abs(before.off - after.off)).toBeLessThan(3);
+    // Where it stood, with its head down and its arms hanging.
+    expect(Math.abs(before.y - after.y) + Math.abs(before.x - after.x)).toBeLessThan(5);
+    expect(after.nod).toBeGreaterThan(before.nod + 30);
+    expect(after.arm).toBeLessThan(before.arm - 20);
   });
 });
 
