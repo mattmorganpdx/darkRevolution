@@ -1,3 +1,4 @@
+import { strikeOf } from '../../data/attacks';
 import { classes } from '../../data/classes';
 import { fighters } from '../../data/fighters';
 import { COMBO } from '../../data/tuning';
@@ -31,6 +32,10 @@ export const combo: System = (world, events) => {
     if (player >= 0) {
       const slot = state.players[player];
       const { combo: now, tally } = slot;
+      if (strikeOf(event.attack).spell) {
+        if (now.count > 0) now.left = COMBO.lasts;
+        continue;
+      }
       if (event.weapon) tally.hits[event.weapon] = (tally.hits[event.weapon] ?? 0) + 1;
       now.count++;
       if (event.weapon && !now.used?.includes(event.weapon)) now.used = [...(now.used ?? []), event.weapon];

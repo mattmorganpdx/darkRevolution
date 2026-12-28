@@ -192,6 +192,19 @@ describe('the Cinderhand', () => {
   });
 });
 
+it('what a spell does keeps a combo going, and is no part of it', () => {
+  for (const [cls, patch] of [['ranger', 'volley'], ['cinderhand', 'pyre'], ['warden', 'bulwark']] as const) {
+    const w = play(cls);
+    w.put('blade', { ahead: 40, mind: null, health: 1e4 });
+    Object.assign(w.state.players[0].combo, { count: 25, left: 60 });
+    layPatch(worldOf(w.state, w.events), patch, { x: w.elf().x + 40, z: w.elf().z, by: w.elf() });
+    w.run(90);
+    expect(w.count('hit'), patch).toBeGreaterThan(1);
+    expect(w.state.players[0]).toMatchObject({ meter: 0, combo: { count: 25 } });
+    expect(w.state.sparks).toBe(0);
+  }
+});
+
 it('another class in the middle of a spell takes nothing of the last with it', () => {
   const w = play('warden');
   w.elf().stands = 100;

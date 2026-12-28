@@ -72,6 +72,8 @@ export interface StrikeDef {
   wrecks?: number;
   /** Where the difficulty is `mild`, multiplies its harm to players once more. */
   mild?: number;
+  /** Of a class's spell. Its hits keep a combo going, but are no part of it: they pay neither the meter nor Sparks. */
+  spell?: boolean;
 }
 
 /** Jumps on whoever it hits and holds on (`src/sim/systems/clinging.ts`). It never holds them still: they only walk slower, and any swing or roll of theirs shakes it off. */
