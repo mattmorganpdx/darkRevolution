@@ -121,8 +121,8 @@ function idling(state: SimState, player: number, me: Fighter, press: boolean): I
   if (!goal) return errand(state, player);
   const [dx, dz] = [goal.x - me.x, goal.z - me.z];
   const near = goal === thing ? 26 : 6;
-  // Standing in the middle of a cart, any way he faces will do.
-  const moveX = (Math.abs(dx) > near || (goal === thing && Math.abs(dx) > 12 && Math.sign(dx) !== me.facing) ? Math.sign(dx) : 0) as Axis;
+  // Standing in the middle of a cart, any way he faces will do. But nothing of a star on a chain comes behind him.
+  const moveX = (Math.abs(dx) > near || (goal === thing && Math.abs(dx) > 3 && Math.sign(dx) !== me.facing) ? Math.sign(dx) : 0) as Axis;
   const moveZ = (Math.abs(dz) > 5 ? Math.sign(dz) : 0) as Axis;
   return { ...NO_INPUT, moveX, moveZ, light: goal === thing && !moveX && !moveZ && press };
 }
