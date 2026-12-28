@@ -10,9 +10,9 @@ import { throne } from './throne';
 import { stoneRing } from './stone-ring';
 import { yard } from './yard';
 
-/** The whole game, in the order it is walked. */
-export const ROAD_OF_STAGES: readonly StageDef[] = [cinderRoad, barrowMoor, scorchedShore, insideTheMountain];
+/** The whole game, in the order it is walked. One that is `unfinished` is stepped over (`src/journey.ts`). */
+export const ROAD_OF_STAGES: readonly StageDef[] = [cinderRoad, barrowMoor, thornwood, scorchedShore, insideTheMountain];
 
-export const stages = registry<StageDef>('stage', [...ROAD_OF_STAGES, mountainArena, thornwood, throne, yard, stoneRing]);
+export const stages = registry<StageDef>('stage', [...ROAD_OF_STAGES, mountainArena, throne, yard, stoneRing]);
 
 export const FIRST_STAGE = cinderRoad.id;

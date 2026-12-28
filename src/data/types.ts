@@ -132,10 +132,14 @@ export interface AttackDef extends StrikeDef {
   clings?: ClingDef;
   /** Knocks things that fly out of the air, if they are `clearable`. */
   clears?: boolean;
+  /** Until its last blow is over, a hit with no more harm to poise than this hurts whoever makes it, but does not interrupt them. */
+  braced?: number;
   /** From this step the next action may cut it short. */
   cancelFrom: number;
-  /** From this step a Hit may cut it short, sooner than anything else, if it has struck somebody: for the Twinhead's blows. */
+  /** From this step a Hit may cut it short, sooner than anything else, if it has struck somebody: for the blows of the Big hand. */
   returns?: number;
+  /** Steps a press made during it waits for its turn, for a blow so slow that `PLAYERS.patience` would lose one made as it lands. */
+  patience?: number;
   /** The pose to draw: an id for `src/render/rig`. */
   pose: string;
 }
@@ -228,14 +232,50 @@ export interface TremorDef {
   until: number;
 }
 
+/** What a weapon does in the Hit hand (GDD §11.1). Ids of its attacks. */
+export interface HitSet {
+  /** Hit, and Hit again, and round. Two at the least. After as many as `LATE` (`src/data/weapons`), or after its last if it is shorter, Big is the late finisher. */
+  chain: string[];
+  /** The first of the chain again, straight after a blow of the other hand. The chain's own first if left out. */
+  back?: string;
+  /** Hit, out of a roll. It counts as the first of the chain. */
+  dash: string;
+  /** Hit, held and let go. */
+  held: string;
+  /** Steps it takes to draw it back for that. Let go sooner, it goes when it is there. */
+  draws: number;
+}
+
+/** What it does in the Big hand. */
+export interface BigSet {
+  /** Big, after a hit or two. */
+  early: string;
+  /** Big, after more. */
+  late: string;
+  /** Big, from standing: slow. */
+  standing: string;
+}
+
+/** Weapon ids: the one Hit strikes with, and the one Big does. Never the same. */
+export interface Hands {
+  hit: string;
+  big: string;
+}
+
 export interface WeaponDef {
   id: string;
   /** As shown to the player. */
   name: string;
-  /** All that is done with it. Which of them is which move is in `MOVES` (`src/data/weapons`). */
+  /** What it is for, at the rack: seven short words or fewer for each hand. */
+  about: { hit: string; big: string };
+  /** All that is done with it, in either hand. */
   attacks: AttackDef[];
+  hit: HitSet;
+  big: BigSet;
   /** Its great blows, by id: what a gift does to the `heavy` it does to these. */
   great: string[];
+  /** Nobody has it from the start: it stands on the stand of a side place (`SidePlace.stand`) until it is found. */
+  hidden?: boolean;
 }
 
 /**
@@ -306,7 +346,7 @@ export interface FighterDef {
   takes: Partial<Record<HarmKind, number>>;
   /** Its own attacks. A fighter with weapons has none. */
   attacks: AttackDef[];
-  /** Weapons it carries, the one it stands with first. Empty for enemies. */
+  /** Weapons it carries at first: in the Hit hand, which it stands with, and in the Big hand. Empty for enemies. */
   weapons: string[];
   /** Id in `src/sim/ai`. Null for players and for things that only stand there. */
   mind: string | null;
@@ -362,14 +402,31 @@ export interface FighterDef {
   sparks: number;
 }
 
+export interface SpellDef {
+  /** Id in `src/sim/powers`, where what it does is. */
+  id: string;
+  name: string;
+  about: string;
+}
+
+/** What a class changes in the elf himself. Each multiplies: his health, how fast he walks, how far he rolls, how fast stamina comes back, what a Dewflask heals him. */
+export type BodyChange = 'health' | 'speed' | 'roll' | 'refill' | 'flask';
+
+/** GDD §11.3. */
 export interface ClassDef {
   id: string;
   name: string;
   /** A line for the class screen. */
   about: string;
-  meter: { name: string; full: number };
-  power: { id: string; name: string; about: string };
+  /** `rule` is what fills it: an id in `src/sim/meters`. `colours` are the four rows of its bar, from the top. */
+  meter: { name: string; full: number; rule: string; colours?: readonly [string, string, string, string] };
+  /** Power casts what is ready: the great one with a full meter, and the lesser with `SPELLS.lesser` of it, which it costs. */
+  spells: { lesser: SpellDef; great: SpellDef };
   knack: { id: string; about: string };
+  /** What it costs to be one, in words. Null for nothing. */
+  cost: string | null;
+  /** The numbers of its knack and its cost. */
+  body?: Partial<Record<BodyChange, number>>;
 }
 
 /** The table in GDD §3.5. */
@@ -485,8 +542,8 @@ export interface BeaconPlace {
   small?: boolean;
 }
 
-/** What a sign can teach: a button, or a move made of several. It has done its work once somebody does it. */
-export type Lesson = Button | 'move' | 'slam' | 'lunge' | 'thrust';
+/** What a sign can teach: a button, or a move made of several: the late finisher, the dash blow, the held blow. It has done its work once somebody does it, with whatever is in his hands. */
+export type Lesson = Button | 'move' | 'finish' | 'dash' | 'held';
 
 export interface SignPlace {
   x: number;
@@ -584,7 +641,9 @@ export interface GiftChange {
 /** Which of a weapon's attacks it changes. An attack may be more than one of these; the changes add up in this order. */
 export interface GiftChanges {
   every?: GiftChange;
-  /** The weapon's great blows (`WeaponDef.great`): the sword's last cut, every blow of the Twinhead, the spear's long thrust. */
+  /** In place of `every`, for the hits of a chain (`HitSet.chain`) that another follows. */
+  links?: GiftChange;
+  /** The weapon's great blows (`WeaponDef.great`): all it does in the Big hand, its held blow, and the sword's last cut. */
   heavy?: GiftChange;
 }
 

@@ -1,14 +1,14 @@
 // How the bots that know the game fight. Each of them is a few choices put into `fighting`.
 import { NO_INPUT, type Axis, type InputFrame } from '../core/types';
-import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
 import { patches } from '../data/patches';
-import { ROLL, THRUST } from '../data/tuning';
+import { ROLL } from '../data/tuning';
 import { attacks } from '../data/attacks';
-import { MOVES } from '../data/weapons';
+import { movesOf } from '../data/weapons';
 import { finisherOf, hasCut, staminaFor } from '../sim/chain';
-import { attackOf, doneAt, elfOf, hurtBox, isAlive } from '../sim';
+import { attackOf, doneAt, elfOf, hurtBox, isAlive, spellOf } from '../sim';
 import { overlap, placeBox } from '../sim/boxes';
+import type { AttackDef } from '../data/types';
 import type { Fighter, SimState } from '../sim/types';
 import { isWall, keepOut, mindful, reachesIn, staysOut, wayOut } from './dangers';
 import { bait, type Baiting } from './baiting';
@@ -20,8 +20,10 @@ export interface Habits {
   rolls?: boolean;
   /** What he does with Big: ends his cuts with it, or keeps it for somebody who staggers. Nothing, if left out. */
   big?: 'ends' | 'staggers';
-  /** Lunges out of his rolls, and holds Hit for a thrust at somebody on the way to him. */
-  spear?: boolean;
+  /** Hits out of his rolls, and holds Hit for whoever is on the way to him. */
+  dashes?: boolean;
+  /** Casts the lesser spell too, when he is hurt. */
+  lesser?: boolean;
   /** The share of attacks it does not see coming, as a person would not. It is the same few in the same fight. */
   misses?: number;
   /** Leads a rider into the stones, so well. Left out, he has seen once how it is done and does it every time. */
@@ -33,6 +35,8 @@ const KNOWS: Baiting = { tries: 1, late: 0, sloppy: 0 };
 /** A roll begun this many steps before a blow is safe while it lands. */
 const LATE = 6;
 const HURRY = 0.4;
+/** Of his health: below it a small heal is worth half a meter. */
+const HURT = 0.6;
 /** Steps of the same wave after which it swings anyway. A boss takes as long as it takes. */
 const IMPATIENT = 60 * 60;
 
@@ -77,20 +81,23 @@ function goesUnseen(state: SimState, foe: Fighter, misses: number): boolean {
 }
 const slips = (began: number, id: number, misses: number) => ((((Math.floor(began / 64) * 73 + id * 151) * 2654435761) >>> 0) % 1000) / 1000 < misses;
 
-/** Holds the spear ready for whoever is so far out of reach of the sword, at least and at most. */
+/** Draws back for a held blow at whoever is so far out of reach of the chain, at least and at most. */
 const WAITS = { from: 24, to: 120 };
-/** In reach of the axe all round, along the road and across it. */
+/** In reach of an early finisher, along the road and across it. */
 const CROWD = { x: 44, z: 20 };
 
-/** Whether there is time for all of the next cut before the first blow lands. */
-const CUT = attacks.get(MOVES.chain[0]);
-const hasTime = (soonest: number, steps: number = CUT.cancelFrom) => soonest > steps + LATE;
+/** Whether there is time for all of a blow before the first of theirs lands. */
+const hasTime = (soonest: number, steps: number) => soonest > steps + LATE;
 
-export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habits): Bot => (state: SimState, player: number, seed = 0): InputFrame => {
+const reachOf = ({ spans }: AttackDef) => Math.max(...spans.map((s) => s.box.x1));
+
+export const fighting = ({ rolls, big, dashes, lesser, misses = 0, baits = KNOWS }: Habits): Bot => (state: SimState, player: number, seed = 0): InputFrame => {
   const slot = state.players[player];
   const me = elfOf(state, player);
   const out: InputFrame = { ...NO_INPUT };
-  if (!me || !isAlive(me)) return out;
+  if (!me?.hands || !isAlive(me)) return out;
+  const moves = movesOf(me.hands);
+  const cut = attacks.get(moves.chain[0]);
   // Only a press does anything, so let go in between.
   const press = (button: 'light' | 'heavy' | 'roll' | 'power' | 'flask'): InputFrame => ({ ...out, [button]: !slot.last[button] });
 
@@ -120,18 +127,20 @@ export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habit
   const led = rolls ? bait(state, player, baits, seed) : null;
   if (led) return led;
   if (rolls && soonest <= LATE) return { ...press('roll'), moveX: towards };
-  if (slot.faith >= classes.get(slot.cls).meter.full && far(foe) < 70) return press('power');
+  const spell = spellOf(state, player);
+  if (spell?.is === 'great' && far(foe) < 70) return press('power');
+  if (lesser && spell?.is === 'lesser' && me.health < me.maxHealth * HURT) return press('power');
   if (me.health < me.maxHealth * HURRY && slot.flasks > 0 && soonest === Infinity && far(foe) > 60) return press('flask');
 
   // What a chain holds open is worth shutting, if it is nearer than anybody and nobody is about to strike.
   if (soonest === Infinity && me.action.kind !== 'attack') {
-    const cut = cutChain(state, player, Math.min(160, far(foe) - 10));
-    if (cut) return cut;
+    const chain = cutChain(state, player, Math.min(160, far(foe) - 10));
+    if (chain) return chain;
   }
 
   const { action } = me;
   const { width } = aim;
-  const reach = CUT.spans[0].box.x1 + width / 2 - 4;
+  const reach = cut.spans[0].box.x1 + width / 2 - 4;
   const theirs = foe.action;
   // A giant never kneels: its head lies there for as long, and a foot that has just come down stands still for a while.
   const done = foe.parts.length ? attackOf(foe) : null;
@@ -139,24 +148,24 @@ export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habit
 
   // Big. It ends the cuts at once, so it is pressed as soon as the last of them has struck.
   const ends = finisherOf(me);
-  if (big && ends && hasCut(me) && action.kind === 'attack' && action.struck.length && me.stamina > staminaFor(ends) + ROLL.stamina && hasTime(soonest, attacks.get(ends).returns)) {
+  if (big && ends && hasCut(me) && action.kind === 'attack' && action.struck.length && me.stamina > staminaFor(ends) + ROLL.stamina && hasTime(soonest, attacks.get(ends).returns!)) {
     const near = hurtable.filter((f) => ['down', 'rise'].includes(f.action.kind) === false).map((f) => aimAt(me, f)).filter((at) => Math.abs(at.x - me.x) < CROWD.x && Math.abs(at.z - me.z) < CROWD.z).length;
-    if (big === 'staggers' ? open > 0 : ends === MOVES.slam || near > 1) return press('heavy');
+    if (big === 'staggers' ? open > 0 : ends === moves.late || near > 1) return press('heavy');
   }
   // Nothing to be done but to stay out of its way.
   if (!hurtable.length) return out;
 
   const lined = Math.abs(dz) <= 5;
   if (me.rolled > 0) {
-    const lunge = attacks.get(MOVES.lunge);
-    // A Hit so soon would be the spear: who never uses it waits until it is the sword again.
-    if (!spear) return out;
-    if (lined && Math.abs(dx) < lunge.spans[0].box.x1 + 16 && hasTime(soonest, lunge.cancelFrom)) return { ...press('light'), moveX: towards };
+    const dash = attacks.get(moves.dash);
+    // Who never uses it waits until a Hit is the first of the chain again.
+    if (!dashes) return out;
+    if (lined && Math.abs(dx) < reachOf(dash) + 16 && hasTime(soonest, dash.cancelFrom)) return { ...press('light'), moveX: towards };
   }
-  if (spear && soonest === Infinity && lined && Math.abs(dx) > (action.kind === 'aim' ? reach - 10 : reach + WAITS.from) && Math.abs(dx) < reach + WAITS.to) {
-    const { x1 } = attacks.get(MOVES.thrust).spans[0].box;
-    // Let go when whoever comes is in reach. Until then it is drawn back, and he walks to meet them.
-    return { ...out, light: !(action.kind === 'aim' && action.step >= THRUST.draws && Math.abs(dx) < x1 + width / 2), moveX: towards };
+  if (dashes && soonest === Infinity && lined && Math.abs(dx) > (action.kind === 'aim' ? reach - 10 : reach + WAITS.from) && Math.abs(dx) < reach + WAITS.to) {
+    const { x1 } = attacks.get(moves.held).spans[0].box;
+    // Let go when whoever comes is in reach. Until then he stays drawn back, and walks to meet them.
+    return { ...out, light: !(action.kind === 'aim' && action.step >= moves.draws && Math.abs(dx) < x1 + width / 2), moveX: towards };
   }
   const moveZ: Axis = Math.abs(dz) <= 3 ? 0 : dz < 0 ? -1 : 1;
   if (Math.abs(dx) > reach || Math.abs(dz) > 6) {
@@ -165,10 +174,10 @@ export const fighting = ({ rolls, big, spear, misses = 0, baits = KNOWS }: Habit
   }
   // Nobody waits for the right moment for ever: two Knifers in turn can leave none.
   const impatient = (state.stage.encounter?.step ?? 0) > IMPATIENT && !foes.some((f) => fighters.get(f.def).boss);
-  // The fourth cut holds him longer than the others.
-  const next = attacks.get(MOVES.chain[(me.chain?.link ?? 0) % MOVES.chain.length]);
+  // The last of a chain holds him longer than the others.
+  const next = attacks.get(moves.chain[(me.chain?.link ?? 0) % moves.chain.length]);
   if (rolls && !impatient && !hasTime(soonest, next.cancelFrom)) return out;
-  const hammer = attacks.get(MOVES.hammer);
-  const swings = big === 'staggers' && !ends && open > hammer.windup && me.stamina > hammer.stamina + ROLL.stamina;
+  const slow = attacks.get(moves.standing);
+  const swings = big === 'staggers' && !ends && open > slow.windup && me.stamina > slow.stamina + ROLL.stamina;
   return { ...press(swings ? 'heavy' : 'light'), moveX: me.facing === towards ? 0 : towards };
 };

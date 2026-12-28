@@ -30,7 +30,9 @@ Also in the address: `?revolution=N`, `?gifts=sword:toll,spear:toll`, `?all` (un
 
 ## A stage
 
-The first four are made, and the Thornwood is waiting for its boss. One that is not is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over.
+The Thornwood is waiting for its boss. One that is not made yet is marked `unfinished`: the game never offers it, `?stage=ID` reaches it. Take `unfinished` out when the stage is done, and the game leads to it. An unfinished stage in between is stepped over, and the last stage of the road turns the wheel all the same.
+
+**A new stage between two others** is a line in `ROAD_OF_STAGES` (`src/data/stages/index.ts`). Saves keep the stages finished by id: for somebody who has gone past its place it is simply not done yet. CONTINUE leads to it, and the later stages stay on the list.
 
 Every boss is made. A stage may still name an enemy that is not: a stand-in in `src/data/fighters/stand-ins.ts` is there until a real fighter with its id is in the list in `src/data/fighters/index.ts`, and then it is gone by itself, so the two merge in either order. A test refuses a finished stage whose boss is a stand-in. When you add the real one, delete its stand-in.
 
@@ -73,7 +75,7 @@ sides: [{
 }]
 ```
 
-- **To put a weapon on the stand** (the Reaper, in the Thornwood): set `stand.weapon` to its id, and give it once on the event `standReached` (`{ side, weapon, player }`), which is sent once in a game, when somebody walks up to the stand after the fight is won. The stand draws whatever `weaponArt` has under that id until then. Now it is `null`: the stand is empty, and the fight leaves Sparks and a loaf.
+- **To put a weapon on the stand** (the Reaper, in the Thornwood): set `stand.weapon` to its id, and give the weapon `hidden: true`. That is all. When somebody walks up to the stand after the fight is won, `standReached` (`{ side, weapon, player }`) is sent, once in a game; the game keeps the weapon for good (`SaveData.found`, for every later game and both players), says so in a banner, and it is on every rack from then on. For somebody who has it already (`SimSetup.found`) the stand is bare. The stand draws whatever `weaponArt` has under that id until then. Now it is `null`: the stand is empty, and the fight leaves Sparks and a loaf.
 - `StageState.side` says that they are in it, `sidesWon` that its fight is done. A fall goes back to the last Beacon on the road; what was dropped there waits beside the way in. It is no part of what has to be done for the stage, and no bot goes there by itself.
 - The way in and the place are the backdrop's to draw (`gap` and `paintHollow` in `src/render/backdrop/thorn/wood.ts`); a backdrop asks `sideOf(state.stage, stage)` whether the players are in it.
 - `pnpm balance --stage thornwood --side hollow --tries 0` plays its fight. `pnpm e2e hollow` walks in and out by the keys.
@@ -88,24 +90,87 @@ So a number made harder for Knight gets a `mild` that takes it back for Squire. 
 
 ## The elf's fight
 
-Five buttons (`BUTTONS` in `src/core/types.ts`): `light` is Hit and `heavy` is Big. **Nobody chooses a weapon: each attack brings its own**, by its id (`weaponFor`), and `Fighter.weapon` is only what is in his hands now.
+Five buttons (`BUTTONS` in `src/core/types.ts`): `light` is Hit and `heavy` is Big. **The two are hands** (GDD §11.1): `Fighter.hands` is `{ hit, big }`, two different weapon ids, and no rule names a weapon. `movesOf(hands)` in `src/data/weapons` says what each move of the pair is. `Fighter.weapon` is only which of the two he holds this moment; each attack brings its own (`weaponFor`).
 
-| Move | Id (`MOVES` in `src/data/weapons`) | Begun by |
+| Move | `movesOf(hands)` | Begun by |
 |---|---|---|
-| The four cuts | `sword.light1` to `4` | Hit |
-| The first cut after a blow of the Twinhead | `sword.back` | Hit |
-| Axe sweep, hammer slam | `twinhead.sweep`, `twinhead.slam` | Big after 1 or 2 cuts, after 3 or 4 |
-| Slow hammer | `twinhead.heavy` | Big from standing |
-| Lunge | `spear.lunge` | Hit in a roll or just after |
-| Long thrust | `spear.thrust` | Hit held (`aim`), let go |
+| The chain | `chain` | Hit |
+| The first of it again, after a blow of the other hand | `back` | Hit |
+| Dash blow | `dash` | Hit in a roll or just after |
+| Held blow | `held`, `draws` | Hit held (the action `aim`), let go |
+| Early finisher | `early` | Big after one or two hits |
+| Late finisher | `late`, `lateFrom` | Big after three (`LATE`), or after the last of a shorter chain |
+| Standing blow | `standing` | Big from standing |
 
-- The rules are in `src/sim/commands.ts`, `src/sim/chain.ts` (what Big would be now: `finisherOf`) and `src/sim/actions/aim.ts`. Times that belong to no attack are `ROLL` and `THRUST` in `src/data/tuning.ts`, and `grace` in the difficulty.
-- `AttackDef.returns`: from there a Hit may cut it short, if it struck somebody.
-- A press never waits to see whether it will be held: it is a cut at once.
-- In a test, `w.strike('spear.thrust')` begins any attack by its id; `w.elf().weapon = ...` does nothing for the next press.
-- A sign can teach a move of several buttons: `action: 'slam' | 'lunge' | 'thrust'` (`Lesson`). Keys that follow each other in its `text` are kept together for each reader.
-- Bots: `fighting({ rolls, big, spear, misses, baits })`. `learner` does everything, `no-spear`, `no-big` and `only-sword` less, with the same eyes; `finisher` sees every blow coming; `careful` keeps Big for whoever staggers; `hammerer` mashes Big.
-- `pnpm harm` compares ways of fighting. Films: `strip-flow`, `strip-sweep`, `strip-slam`, `strip-lunge`, `strip-thrust`.
+- The rules are in `src/sim/commands.ts`, `src/sim/chain.ts` (what Big would be now: `finisherOf`) and `src/sim/actions/aim.ts`. Times that belong to no weapon are `ROLL` and `HELD` in `src/data/tuning.ts`, and `grace` in the difficulty.
+- `AttackDef.returns`: from there a Hit may cut it short, if it struck somebody. Every blow of a Big hand has it.
+- `AttackDef.braced`: a hit with no more poise harm than this hurts him in the middle of the blow, but does not stop it. `patience`: for a blow so slow that a press made as it lands would be forgotten.
+- A press never waits to see whether it will be held: it is a hit at once.
+- In a test: `makeWorld({ players: [{ name: 'A', cls: 'cleric', hands: { hit: 'spear', big: 'sword' } }] })`, or `equip(w.state, 0, { hands })` later. `w.strike('spear.thrust')` begins any attack by its id.
+- A sign can teach a move of several buttons: `action: 'finish' | 'dash' | 'held'` (`Lesson`), whatever is in his hands: so name no weapon in its `text`. Keys that follow each other are kept together for each reader.
+- Bots: `fighting({ rolls, big, dashes, lesser, misses, baits })` reads the sets of whatever they hold. `learner` does everything but the lesser spell (`mender` does that too), `no-dash`, `no-big` and `only-cuts` less, with the same eyes.
+- `pnpm balance --hands spear,twinhead ...` (the Hit hand first), and `--pairs` for every pair on every stage and against its boss at the first try. `pnpm harm` has every weapon in each hand. In the address: `?hands=spear,twinhead`.
+- Films: `strip-flow`, `strip-sweep`, `strip-slam`; `strip-HIT-BIG` for every other pair; `strip-dash-WEAPON`, `strip-held-WEAPON`.
+
+## A weapon
+
+A file in `src/data/weapons` and a line in its `index.ts`. It has both sets, always:
+
+```ts
+export const spear: WeaponDef = {
+  id: 'spear', name: 'Spear',
+  about: { hit: 'Long reach. Hits all in line.', big: 'Pushes a crowd. Reaches far.' },   // at the rack: seven short words at most
+  hit: { chain: ['spear.jab1', 'spear.jab2', 'spear.jab3'], dash: 'spear.lunge', held: 'spear.thrust', draws: 12 },   // `back` if it has one
+  big: { early: 'spear.brush', late: 'spear.vault', standing: 'spear.heavy' },
+  attacks: [ ... ],                                                      // all of those, and nothing else
+  great: ['spear.thrust', 'spear.brush', 'spear.vault', 'spear.heavy'],  // what a gift's `heavy` changes: the held blow and all of Big
+  hidden: true,                                                          // only for one that has to be found
+}
+```
+
+Then its picture, or a test fails:
+
+| What | Where |
+|---|---|
+| Its shape in the hand | `weaponArt` in `src/render/rig/weapons.ts` |
+| How it is held, walked with and brought out; a pose for each attack; drawn back for the held blow | `STANCES`, `WALKS`, `DRAWS`, `STRIKES`, `AIMS` in `src/render/rig/moves/elf.ts`. A test puts its point in the box as it hits |
+| Where it hangs while the other is out | `stowed` in `src/render/rig/elf.ts`; across the back if it says nothing |
+| Its small and large picture | `src/ui/icons.ts` |
+| Its colour, its swish, its ring | `STREAKS` in `src/render/fx/shapes.ts`, `SWISHES` in `src/audio/strikes.ts`, `STEEL` in `src/audio/cues.ts` |
+
+The rack, the HUD, the gift screen and the touch buttons take it from there. The rack has room for six. A chain costs no stamina and a blow of the Big hand does. Give nothing in a chain but its last hit `knocksDown`: whoever lies there cannot be hit by the next, nor by the finisher. A gift says what it does to such links with `GiftChanges.links`.
+
+Hold it to `pnpm balance --pairs`: no pair useless, and none more than about ten points over the first.
+
+**Tempering.** `PlayerSetup.tempers` and `PlayerSlot.tempers` are times by weapon id, saved in `Traveller.tempers`; `TEMPER` in `tuning.ts` is what each multiplies harm by, in `harmOf` (`src/sim/hits.ts`) and nowhere else. The rack draws the marks. **Nothing sells them yet**, and a stage begins with no Sparks: they are `state.sparks`, counted from 0 on every stage.
+
+## The rack
+
+`racksOf(state)`: one where the stage begins, one by each Beacon that burns (`RACK` in `tuning.ts`). `rackBy(state, player)` is the one a player stands by, if there is nobody to fight and nobody to raise. There **Power opens it** (`stepSim` in `src/game.ts`): the phase `rack`, `src/ui/screens/rack.ts`. The sim holds still and knows nothing of it; between two steps the game calls `equip(state, player, { hands, cls })`.
+
+At the rack the buttons are the hands: left and right look along it, Hit puts the weapon in the Hit hand, Big in the Big hand. If the other hand holds it they change over. Two choose side by side, and each says when he is ready with Roll. `game.hold(player, hand, weapon)`, `game.handsOf`, `game.tempersOf` and `game.armoury` are there for the screen. Scenes `rack`, `rack-two`, `rack-road`, `rack-beacon`.
+
+Kept: `Traveller.hands` (null until somebody changes them) and `tempers` in the journey, `SaveData.found` for good. A save without them loads: `handsFrom` gives the first pair for anything that makes no sense.
+
+## A class
+
+A file in `src/data/classes` and a line in its `index.ts`; the Cleric is the pattern.
+
+```ts
+meter: { name: 'Faith', full: 100, rule: 'faith' },          // `colours` for the four rows of its bar
+spells: { lesser: { id: 'mend', name: 'Mend', about: '...' }, great: { id: 'dawnburst', ... } },
+knack: { id: 'shared-flask', about: '...' },                  // read where it matters: `drinkers` in `actions/drink.ts`
+cost: null,                                                   // or what it costs, in words
+body: { health: 1.3, roll: 0.8, refill: 0.8 },                // the numbers of knack and cost: also `speed` and `flask`
+```
+
+- **The meter** is `PlayerSlot.meter`, whatever the class calls it. Its rule is a file in `src/sim/meters`: `landed` for each hit on an enemy (`worth` is what the combo makes of it), `taken` for each hit the player takes, `step` once a step. Each gives back how much. `fill(state, player, by)` in `src/sim/spells.ts` for anything else.
+- **A spell** is a file in `src/sim/powers` (`PowerRule`): how long he casts, when it goes off, how far it reaches, what it does. `helps` says whether a lesser one would do anything now; if not, Power does nothing and costs nothing. `dusts` turns bone piles to dust. While he casts, nothing hurts him.
+- **Power casts what is ready** (`spellOf`): the great one with a full meter; the lesser with half (`SPELLS.lesser`), which it costs. Beside a fallen friend Power, held, raises him, and no lesser spell is cast.
+- `bodyOf(state, f, what)` in `src/sim/body.ts` reads `body`.
+- Its sound is by spell id in `powerCast` (`src/audio/cues.ts`), its light in `src/render/fx/light.ts`: only what `dusts` lights the whole road.
+- **Changing it**: up and down at the rack where a stage begins, as soon as there is a second class (`game.beClass`). The class screen of a new game (`src/ui/screens/class.ts`) shows the Cleric and three cloths: it is still to be made a choice.
+- Bots cast the great spell. `Habits.lesser` casts the other when hurt, which suits Mend and maybe no other.
 
 ## Things that fly
 
@@ -117,7 +182,7 @@ makes: [{ at: 50, missile: 'gob', x: 24, y: 60, aims: 'target' }]      // comes 
 throwMissile(world, 'arrow', { from: { x, y, z }, dir: -1, by: f });
 ```
 
-It hits whoever is not on its thrower's side, ends on them, on a rock or on the ground, and may leave a patch (`leaves`). Whoever is in the safe half of a roll is through it for good. `clearable` ones are knocked down by an attack that `clears`: all of the Twinhead's. Events: `missileThrown`, `missileEnded`; a hit is an ordinary `hit` whose `attack` is the missile's id (`strikeOf` finds it).
+It hits whoever is not on its thrower's side, ends on them, on a rock or on the ground, and may leave a patch (`leaves`). Whoever is in the safe half of a roll is through it for good. `clearable` ones are knocked down by an attack that `clears`: all of the Twinhead's, and every blow of a Big hand. Events: `missileThrown`, `missileEnded`; a hit is an ordinary `hit` whose `attack` is the missile's id (`strikeOf` finds it).
 
 `shows: true` draws its way on the road while an attack makes it ready, as far as the first rock, and white for the last moment. It is for one that flies level and is not aimed (`src/render/props/aims.ts`). The arrow has it.
 
@@ -275,9 +340,8 @@ A file in `src/data/gifts` and a line in its `index.ts`. It is given when the st
 
 | Weapon | `every` | `heavy` (`WeaponDef.great`) |
 |---|---|---|
-| Sword | each cut | the fourth cut |
-| Twinhead | the sweep, the slam, the slow hammer | the same: all that Big does |
-| Spear | the lunge, the thrust | the thrust |
+| Sword | all it does, in either hand | the fourth cut, the held blow, all of Big |
+| Twinhead, spear | the same | the held blow, all of Big |
 
 ```ts
 // Skyfire (`aflame` draws small flames along the weapon in the hand)

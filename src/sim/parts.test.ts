@@ -124,7 +124,7 @@ describe('one whom nothing can hurt now', () => {
   it('is not shaken by a Dawnburst', () => {
     const w = makeWorld();
     const foe = w.put('blade', { ahead: 50, mind: null, warded: true });
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     w.press({ power: true }).run(60);
     expect(w.count('staggered')).toBe(0);
     expect(foe.action.kind).toBe('idle');

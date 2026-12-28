@@ -42,6 +42,29 @@ describe('the way through the game', () => {
   });
 });
 
+describe('a stage that comes into the road later', () => {
+  const [one, two, three, four] = ['cinder-road', 'barrow-moor', 'scorched-shore', 'inside-the-mountain'].map((id) => stages.get(id));
+  const late = { ...one, id: 'late' };
+  const road = [one, two, late, three, four];
+  const after = (...done: string[]) => ({ ...begin(), finished: done });
+
+  it('is stepped over while it is unfinished, and the last still turns the wheel', () => {
+    const made = [one, two, { ...late, unfinished: true }, three, four];
+    expect(nextOf(after(one.id, two.id), false, made)).toBe(three.id);
+    expect(nextOf(after(one.id, two.id, three.id, four.id), false, made)).toBe('wheel');
+    // It is the end of the road that is still to come.
+    expect(nextOf(after(one.id), false, [one, { ...late, unfinished: true }])).toBeNull();
+  });
+
+  it('is only not done yet for whoever has gone past it, and takes nothing from them', () => {
+    const past = after(one.id, two.id, three.id);
+    expect(nextOf(past, false, road)).toBe('late');
+    expect(reachedOf(past, false, road)).toEqual(road.map((s) => s.id));
+    expect(reachedOf(after(one.id), false, road)).toEqual([one.id, two.id]);
+    expect(reachedOf(after(), false, road)).toEqual([one.id]);
+  });
+});
+
 describe('a gift', () => {
   it('is owed to each who was there, once a Revolution', () => {
     const j = begin(2);

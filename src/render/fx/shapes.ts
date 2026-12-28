@@ -4,7 +4,7 @@ import { attacks, strikeOf } from '../../data/attacks';
 import { fighters } from '../../data/fighters';
 import { isCharge } from '../../data/gifts';
 import type { HarmKind } from '../../data/types';
-import { MOVES } from '../../data/weapons';
+import { weaponFor } from '../../data/weapons';
 import type { Fit, Point, Side, SimEvent, SimState } from '../../sim/types';
 import { fillPolygon } from '../pixels';
 import type { Ctx, Layer, RoadFrame } from '../types';
@@ -34,6 +34,12 @@ export const STREAKS: Readonly<Record<string, Glow>> = {
   spear: ['#3a8a68', '#8af0be', '#f2fff8'],
 };
 const OTHER: Glow = COLOURS.plain;
+
+/** A dash blow or a held one. */
+const rushes = (attack: string): boolean => {
+  const set = weaponFor(attack)?.hit;
+  return set?.dash === attack || set?.held === attack;
+};
 
 const RAD = Math.PI / 180;
 /** Thin triangles from a middle. */
@@ -183,7 +189,7 @@ export function createShapes(pulse: Pulse): Layer {
     switch (e.type) {
       case 'attackStarted':
         if (fighters.get(e.def).weapons.length === 0) glint(e.who, e.attack, e.windup);
-        else if (e.attack === MOVES.lunge || e.attack === MOVES.thrust) streak(e.who, STREAKS.spear);
+        else if (rushes(e.attack)) streak(e.who, STREAKS[e.weapon ?? ''] ?? OTHER);
         else if (isCharge(state.fighters.find((f) => f.id === e.who)?.action)) streak(e.who, STREAKS.sword);
         break;
       case 'hit': {

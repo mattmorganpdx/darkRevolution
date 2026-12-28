@@ -281,7 +281,7 @@ export const CUES: Cues<GameEvent> = {
     return rank > 0 ? one(chime(['A4 D5', 'A4 D5 F5', 'D5 F5 A5 D6'][rank - 1] ?? 'D5 A5', 0.06, 0.2)) : null;
   },
   comboEnded: ({ count }) => (count < 5 ? null : one(chime(count < COMBO.ranks[2].from ? 'A4 F4 D4' : 'D5 A4 F4 D4', 0.07, 0.13, { long: 0.3 }))),
-  powerCast: () => one([
+  powerCast: ({ power }) => power === 'mend' ? one([...bell(pitch('A4'), 1.1, 0.2), ...chime('D5 F#5 A5', 0.07, 0.12)], { family: 'spell' }) : one([
     ...bell(pitch('D4'), 2.6, 0.34), ...bell(pitch('A4'), 2, 0.12, 0.09), ...choir(['D3', 'A3', 'D4', 'F#4', 'A4'], 0.02, 2.1, 0.13, 0.12),
     { voice: 'sine', at: 0, length: 0.5, level: 0.5, hz: 120, to: 42 }, { voice: 'noise', at: 0, length: 0.9, level: 0.35, attack: 0.08, filter: { type: 'bandpass', hz: 900, to: 5200, q: 0.8 }, wet: 0.4 },
   ], { hush: 1.6 }),
@@ -361,6 +361,7 @@ export const CUES: Cues<GameEvent> = {
   menuBack: () => one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.26, hz: 330, to: 220 }], { family: 'menu' }),
   // The music changes with it.
   phaseChanged: null,
+  handChanged: ({ weapon }) => one(ring(STEEL[weapon] ?? 700, 0.5, 0.2, 0, 0.3), { family: 'swap' }),
   giftGiven: ({ weapon }) => one([...ring((STEEL[weapon] ?? 700) / 2, 1.4, 0.16, 0, 0.5), ...bell(pitch('D4'), 2, 0.2, 0.08), ...choir(['D4', 'F#4', 'A4'], 0.15, 1.5, 0.1)], { hush: 1.5 }),
   lastBeaconLit: () => PHRASES.dawn,
   wheelTurned: () => one([...bell(pitch('D3'), 3, 0.28), ...bell(pitch('A3'), 2.6, 0.18, 0.7), ...choir(['D3', 'A3', 'E4'], 0.5, 2.4, 0.1)], { hush: 2.5 }),

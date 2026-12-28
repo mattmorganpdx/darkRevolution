@@ -1,16 +1,17 @@
 // What each button begins. A command gives back whether it was carried out, or refused for good; if not, the press waits a
 // little for its turn.
 import type { Button } from '../core/types';
-import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
-import { LENGTHS, PLAYERS, ROLL, THRUST } from '../data/tuning';
-import { MOVES, weaponFor } from '../data/weapons';
+import { HELD, LENGTHS, PLAYERS, ROLL } from '../data/tuning';
+import { movesOf } from '../data/weapons';
 import { isFree } from './actions';
+import { attackOf } from './attack-clock';
 import { drinkers } from './actions/drink';
 import { raiseGuard } from './actions/guard';
 import { cutWith, finisherOf, hasCut, hasLanded, staminaFor } from './chain';
 import { at, begin, beginAttack, isAlive, playerOf } from './fighter';
 import { powers } from './powers';
+import { spellOf } from './spells';
 import type { Fighter, Intent, World } from './types';
 import { spend } from './upkeep';
 
@@ -34,33 +35,34 @@ function seek({ state }: World, f: Fighter): void {
   if (!near(1) && near(-1)) f.facing = f.facing === 1 ? -1 : 1;
 }
 
-/** Hit: a lunge out of a roll, and otherwise the next cut of the chain. Holding it is in `command`. */
+/** Hit: the dash blow out of a roll, and otherwise the next of the chain. Holding it is in `command`. */
 const light: Command = (world, f, intent) => {
-  if (!f.weapon) return false;
+  if (!f.hands) return false;
+  const { chain, back, dash } = movesOf(f.hands);
   const out = f.action.kind === 'roll' && f.action.step >= ROLL.lunges;
   if (!isFree(f) && !hasLanded(f) && !out) return false;
   aim(f, intent);
   if (f.rolled > 0) {
     if (!intent.moveX) seek(world, f);
     f.chain = null;
-    cutWith(world, f, MOVES.lunge);
+    cutWith(world, f, dash);
     return true;
   }
-  const link = (f.chain?.link ?? 0) % MOVES.chain.length;
-  cutWith(world, f, link === 0 && f.weapon === weaponFor(MOVES.hammer)!.id ? MOVES.back : MOVES.chain[link]);
+  const link = (f.chain?.link ?? 0) % chain.length;
+  cutWith(world, f, link === 0 && f.weapon === f.hands.big ? back : chain[link]);
   return true;
 };
 
-/** Big: after cuts, a finisher that comes out at once, as soon as the last of them could hit. Otherwise the hammer, slowly. */
+/** Big: after cuts, a finisher that comes out at once, as soon as the last of them could hit. Otherwise the standing blow, slowly. */
 const heavy: Command = (world, f, intent) => {
-  if (!f.weapon || (!isFree(f) && !hasCut(f))) return false;
+  if (!f.hands || (!isFree(f) && !hasCut(f))) return false;
   const finisher = finisherOf(f);
-  const id = finisher ?? MOVES.hammer;
+  const id = finisher ?? movesOf(f.hands).standing;
   if (!pay(world, f, staminaFor(id))) return true;
   aim(f, intent);
   f.chain = null;
   beginAttack(world, f, id, finisher ? 'finisher' : 'heavy');
-  if (finisher) world.emit({ type: 'finisher', who: f.id, attack: id, weapon: f.weapon, at: at(f) });
+  if (finisher) world.emit({ type: 'finisher', who: f.id, attack: id, weapon: f.hands.big, at: at(f) });
   return true;
 };
 
@@ -75,11 +77,12 @@ const roll: Command = (world, f, intent) => {
 };
 
 const power: Command = ({ state }, f) => {
-  const slot = state.players[playerOf(state, f.id)];
-  if (!slot || !isFree(f)) return false;
-  const { meter, power: { id } } = classes.get(slot.cls);
-  if (slot.faith < meter.full) return true;
-  slot.faith = 0;
+  const player = playerOf(state, f.id);
+  if (player < 0 || !isFree(f)) return false;
+  const ready = spellOf(state, player);
+  if (!ready) return true;
+  const { spell: { id }, costs } = ready;
+  state.players[player].meter -= costs;
   begin(f, { kind: 'cast', step: 0, length: powers.get(id).steps, power: id });
   return true;
 };
@@ -99,7 +102,7 @@ const commands: Record<Button, Command> = { light, heavy, roll, power, flask };
 export function listen(f: Fighter, intent: Intent): void {
   f.holding = intent.held.light ? f.holding + 1 : 0;
   if (intent.pressed.light && f.chain) f.chain.asked++;
-  for (const button of Object.keys(commands) as Button[]) if (intent.pressed[button]) f.waiting = { button, steps: PLAYERS.patience };
+  for (const button of Object.keys(commands) as Button[]) if (intent.pressed[button]) f.waiting = { button, steps: Math.max(PLAYERS.patience, attackOf(f)?.def.patience ?? 0) };
 }
 
 export function command(world: World, f: Fighter, intent: Intent): void {
@@ -109,9 +112,9 @@ export function command(world: World, f: Fighter, intent: Intent): void {
     return;
   }
   if (isFree(f)) raiseGuard(f, intent);
-  if (f.weapon && !f.waiting && f.holding >= THRUST.holds && isFree(f) && f.action.kind !== 'aim') {
+  if (f.hands && !f.waiting && f.holding >= HELD.holds && isFree(f) && f.action.kind !== 'aim') {
     aim(f, intent);
-    f.weapon = weaponFor(MOVES.thrust)!.id;
+    f.weapon = f.hands.hit;
     begin(f, { kind: 'aim', step: 0, loose: false });
     world.emit({ type: 'swapped', who: f.id, weapon: f.weapon });
   }

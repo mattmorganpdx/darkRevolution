@@ -51,13 +51,15 @@ export const NOTHING_PRESSED: Readonly<MenuInput> = Object.freeze({
   up: false, down: false, left: false, right: false, confirm: false, back: false, pause: false, device: null, join: null, typed: '', erased: 0, tap: null, pick: null,
 });
 
-export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'fallen', 'gift', 'ending', 'results'] as const;
+export const PHASES = ['title', 'stages', 'options', 'seats', 'name', 'class', 'difficulty', 'stage', 'paused', 'rack', 'fallen', 'gift', 'ending', 'results'] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** Things that happen in the menus, for the audio. They travel on the same bus as the sim's events. */
 export type UiEvent = { type: 'phaseChanged'; from: Phase; to: Phase } | { type: 'menuMoved' } | { type: 'menuChosen' } | { type: 'menuBack' }
   /** A player has given a boss's gift to a weapon. */
   | { type: 'giftGiven'; player: number; weapon: string; gift: string }
+  /** A weapon put in one of a player's hands, at a rack. */
+  | { type: 'handChanged'; player: number; hand: 'hit' | 'big'; weapon: string }
   /** At the very end, on the shore. */
   | { type: 'lastBeaconLit' }
   /** The road begins again, harder. */
@@ -106,6 +108,10 @@ export interface Traveller {
   cls: string;
   /** Gift ids by weapon id, oldest first. Theirs for good. */
   gifts: Record<string, string[]>;
+  /** The weapons in the two hands, by id. Null for whoever has never changed them. */
+  hands: { hit: string; big: string } | null;
+  /** How often each weapon has been tempered, by its id. */
+  tempers: Record<string, number>;
   /** Gifts given in this Revolution: each boss gives his once in each. */
   given: string[];
   /** Gifts left by a boss and not given to a weapon yet, oldest first. */
@@ -133,6 +139,8 @@ export interface SaveData {
   difficulty: string;
   /** What Continue goes on from. */
   run: SavedRun | null;
+  /** Hidden weapons that have been found, by id. For good, whoever plays and however often they begin again. */
+  found: string[];
   journey: Journey | null;
   /** By `stage:difficulty`. */
   best: Record<string, BestResult>;

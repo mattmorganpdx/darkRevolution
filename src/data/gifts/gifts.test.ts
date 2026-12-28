@@ -1,9 +1,11 @@
 // Toll, Charge, Skyfire and Crown.
 import { gifted } from './change';
 import { describe, expect, it } from 'vitest';
-import { fighters } from '../fighters';
 import { attacks } from '../attacks';
-import { MOVES, weaponFor, weapons } from '../weapons';
+import { FIRST_HANDS, movesOf, weaponFor, weapons } from '../weapons';
+
+const MOVES = movesOf(FIRST_HANDS);
+const SPEAR = movesOf({ hit: 'spear', big: 'sword' });
 import { attackOf, raiseAllPiles } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { makeWorld } from '../../sim/test-kit';
@@ -11,7 +13,7 @@ import { makeWorld } from '../../sim/test-kit';
 const holding = (held: Record<string, string[]>) => makeWorld({ players: [{ name: 'A', cls: 'cleric', gifts: held }] });
 const WEAPONS = ['sword', 'twinhead', 'spear'];
 /** One blow with each weapon, just as its move begins: a cut, the sweep, a lunge. */
-const BLOWS: Record<string, string> = { sword: MOVES.chain[0], twinhead: MOVES.sweep, spear: MOVES.lunge };
+const BLOWS: Record<string, string> = { sword: MOVES.chain[0], twinhead: MOVES.early, spear: SPEAR.dash };
 
 describe('Toll', () => {
   it('breaks a guard that holds without it', () => {
@@ -72,7 +74,7 @@ describe('Crown', () => {
       expect([without.pile.rises, wth.pile.rises], weapon).toEqual([true, false]);
       const { feeds, blesses } = gifted(attacks.get(BLOWS[weapon]), ['crown']);
       expect(feeds).toBe(12);
-      expect(wth.w.state.players[0].faith - without.w.state.players[0].faith).toBe(feeds! + blesses!);
+      expect(wth.w.state.players[0].meter - without.w.state.players[0].meter).toBe(feeds! + blesses!);
     }
   });
 
@@ -115,7 +117,7 @@ describe('Charge', () => {
     return { far, foe: foe.action.kind };
   };
 
-  it.each([['sword', MOVES.chain[3]], ['twinhead', MOVES.sweep], ['twinhead', MOVES.slam], ['spear', MOVES.lunge], ['spear', MOVES.thrust]])('the %s carries him in and rides a Knifer down: %s', (_, attack) => {
+  it.each([['sword', MOVES.chain[3]], ['twinhead', MOVES.early], ['twinhead', MOVES.late], ['spear', SPEAR.dash], ['spear', SPEAR.held]])('the %s carries him in and rides a Knifer down: %s', (_, attack) => {
     const [plain, charged] = [blow(attack, []), blow(attack, ['charge'])];
     expect(charged.far - plain.far).toBeGreaterThan(25);
     expect(charged.foe).toBe('down');
@@ -130,7 +132,7 @@ describe('Charge', () => {
   it('does not ride down somebody large', () => {
     const w = holding({ twinhead: ['charge'] });
     const foe = w.put('grusk', { ahead: 40, mind: null });
-    w.strike(MOVES.slam);
+    w.strike(MOVES.late);
     w.until('hit');
     expect(foe.action.kind).toBe('idle');
   });
@@ -140,7 +142,7 @@ describe('Skyfire', () => {
   it('a hit goes on burning, a kill by it is the player’s, and the heavy makes fire', () => {
     const w = holding({ spear: ['skyfire'] });
     const foe = w.put('knifer', { ahead: 40, mind: null });
-    w.strike(MOVES.lunge);
+    w.strike(SPEAR.dash);
     w.until('hit');
     const { health } = foe;
     w.until('burned');
@@ -152,13 +154,13 @@ describe('Skyfire', () => {
     foe.burn = { harm: 2, every: 1, steps: 5, by: w.elf().id };
     expect(w.until('died').by).toBe(w.elf().id);
     w.run(40);
-    w.strike(MOVES.lunge);
+    w.strike(SPEAR.dash);
     w.run(40);
     expect(w.count('patchLaid')).toBe(0);
     // Its great blow, and as that lands.
-    w.strike(MOVES.thrust);
+    w.strike(SPEAR.held);
     w.until('patchLaid');
-    expect(attackOf(w.elf())!.at).toBe(attacks.get(MOVES.thrust).windup);
+    expect(attackOf(w.elf())!.at).toBe(attacks.get(SPEAR.held).windup);
     expect(w.count('patchLaid')).toBe(1);
   });
 
@@ -185,6 +187,5 @@ describe('Skyfire', () => {
     const w = holding({ sword: ['toll', 'skyfire', 'crown'] });
     w.press({ light: true });
     expect(attackOf(w.elf())!.def).toMatchObject({ breaksGuard: true, forGood: true, feeds: 12, burns: { harm: 2 } });
-    expect(fighters.get('elf').weapons).toHaveLength(3);
   });
 });

@@ -3,14 +3,14 @@ import type { Options } from '../core/types';
 import { classes } from '../data/classes';
 import { fighters } from '../data/fighters';
 import type { Gifts } from '../data/gifts';
-import { COMBO, ROAD, VIEW } from '../data/tuning';
+import { weapons } from '../data/weapons';
+import { COMBO, ROAD, SPELLS, VIEW } from '../data/tuning';
 import { drawText, measureText } from '../render/font';
 import { drawForged, measureForged, METALS } from '../render/forge';
 import { STREAKS } from '../render/fx/shapes';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
 import { elfOf, isAlive, playerOf, pointsOn } from '../sim';
-import { hasAll } from '../sim/systems/combo';
 import type { PlayerSlot, SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
@@ -19,7 +19,7 @@ import { bossOf, getUpsOf, readPlayer } from './readout';
 import type { Game } from './types';
 
 const EDGE = 6;
-const BARS = { health: 108, stamina: 84, faith: 84 };
+const BARS = { health: 108, stamina: 84, meter: 84 };
 /** Steps the arrow shows for, unless the road scrolls on first. */
 const JOIN_STEPS = 900;
 const WINDED_STEPS = 28;
@@ -88,6 +88,9 @@ export function createHud() {
           break;
         case 'sparksReclaimed':
           banners.show('SPARKS RECLAIMED', METALS.ember);
+          break;
+        case 'standReached':
+          if (event.weapon) banners.show(`YOU FOUND THE ${weapons.get(event.weapon).name.toUpperCase()}`, METALS.gold);
           break;
         case 'died':
           if (fighters.get(event.def).boss && fighters.get(event.def).epitaph !== null) banners.show(fighters.get(event.def).epitaph ?? 'TYRANT FALLEN');
@@ -158,7 +161,8 @@ function bar(ctx: Ctx, x: number, y: number, width: number, part: number, { rows
 const HEALTH = [['#8fd68a', '#5fae66', '#4f8a5b', '#4f8a5b', '#3b6b48', '#2f5a3c'], ['#f0a080', '#d06a4a', '#b0503a', '#b0503a', '#8d3d30', '#6d2d26']];
 const LOW = ['#ff9a86', '#e05548', '#c03c3e', '#a8323a', '#a8323a', '#7c2030'];
 const STAMINA = ['#e8e0a0', '#b9a94e', '#8d7f36'];
-const FAITH = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
+/** Of a class's meter, unless it has colours of its own. */
+const METER = ['#fff3c8', '#f0d596', '#d2a558', '#9c6d3a'];
 
 function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, winded, idle, lit }: { time: number; lag: number; grew: number; winded: boolean; idle: number; lit: Readonly<Record<string, number>> }): void {
   const { state, options } = game;
@@ -177,11 +181,14 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
   const low = read.health > 0 && read.health <= 0.3;
   bar(ctx, from(inner, BARS.health), 14, BARS.health, read.health, { rows: low && blink ? LOW : HEALTH[slot.colour], lag, flip });
   bar(ctx, from(inner, BARS.stamina), 23, BARS.stamina, read.stamina, { rows: STAMINA, back: winded && (options.lessFlashing || Math.floor(time / 4) % 2 === 0) ? '#e05548' : undefined, flip });
-  const full = read.faith >= 1;
-  bar(ctx, from(inner, BARS.faith), 29, BARS.faith, read.faith, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : FAITH, back: '#2b2320', flip });
+  const full = read.meter >= 1;
+  bar(ctx, from(inner, BARS.meter), 29, BARS.meter, read.meter, { rows: full && blink ? ['#ffffff', '#ffffff', '#fff3c8', '#f0d596'] : (classes.get(slot.cls).meter.colours ?? METER), back: '#2b2320', flip });
+  // A notch where there is enough for the lesser spell.
+  ctx.fillStyle = PALETTE.soot;
+  ctx.fillRect(from(inner + Math.round(BARS.meter * SPELLS.lesser), 1), 29, 1, 4);
   for (let i = 0; i < Math.max(3, read.flasks); i++) drawFlask(ctx, from(inner + BARS.stamina + 4 + i * 7, 6), 24, i < read.flasks);
 
-  drawWeapons(ctx, read.weapons, { gifts: read.gifts, lit, combo: read.combo, flip, from });
+  drawWeapons(ctx, read.weapons, { gifts: read.gifts, lit, combo: read.combo, both: read.both, flip, from });
 
   // One thing at a time to press, the most pressing first.
   const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
@@ -191,11 +198,11 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
     : holdsBack(state!, player) ? ['Your friend waits. Go right!']
     : other >= 0 ? ['Stand by your friend. Hold', { key: game.label('power', player) }]
     : low && read.flasks > 0 ? ['Drink', { key: game.label('flask', player) }]
-    : full ? [{ key: game.label('power', player) }, `${classes.get(slot.cls).power.name}!`]
+    : read.spell && (full || low) ? [{ key: game.label('power', player) }, `${read.spell.spell.name}!`]
     : null;
   if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: PALETTE.gold, lit: blink });
 
-  if (game.phase === 'stage') drawCombo(ctx, read.combo, grew, flip, options, time);
+  if (game.phase === 'stage') drawCombo(ctx, read.combo, read.both, grew, flip, options, time);
 }
 
 /** Whether the road cannot scroll on because this player is at its left edge, and the other at its right. */
@@ -204,11 +211,11 @@ function holdsBack(state: SimState, player: number): boolean {
   return !state.stage.locked && !!me && !!other && isAlive(other) && other.x - me.x > VIEW.width - 2 * ROAD.margin - 12;
 }
 
-/** The three, always in the same places. Each lights as he strikes with it, and stays marked while it is part of the combo. */
-function drawWeapons(ctx: Ctx, weapons: readonly string[], { gifts, lit, combo, flip, from }: { gifts: Gifts; lit: Readonly<Record<string, number>>; combo: PlayerSlot['combo']; flip: boolean; from: (x: number, width: number) => number }): void {
+/** The two hands, the Hit hand first. Each lights as he strikes with it, and stays marked while it is part of the combo. */
+function drawWeapons(ctx: Ctx, weapons: readonly string[], { gifts, lit, combo, both, flip, from }: { gifts: Gifts; lit: Readonly<Record<string, number>>; combo: PlayerSlot['combo']; both: boolean; flip: boolean; from: (x: number, width: number) => number }): void {
   const { width, height } = WEAPON_SIZE.small;
-  const [wide, high, top] = [width + 14, height + 7, 37];
-  const all = combo.count > 0 && hasAll(combo);
+  const [wide, high, top] = [width + 34, height + 7, 37];
+  const all = combo.count > 0 && both;
   weapons.forEach((weapon, i) => {
     const shines = (lit[weapon] ?? 0) / LIT_STEPS;
     const x = from((flip ? weapons.length - 1 - i : i) * (wide + 3), wide);
@@ -223,18 +230,19 @@ function drawWeapons(ctx: Ctx, weapons: readonly string[], { gifts, lit, combo, 
     const used = combo.count > 0 && combo.used?.includes(weapon);
     ctx.fillStyle = all ? PALETTE.ember : used ? PALETTE.gold : '#3a3541';
     ctx.fillRect(x, top + high - 2, wide, 2);
+    drawText(ctx, i ? 'BIG' : 'HIT', x + 5, top + 5, { colour: used ? PALETTE.gold : PALETTE.mist });
     // A step up as it strikes.
-    drawWeapon(ctx, weapon, x + 7, top + (shines > 0.7 ? 1 : 2), 'small', { gifts: gifts[weapon] });
+    drawWeapon(ctx, weapon, x + 28, top + (shines > 0.7 ? 1 : 2), 'small', { gifts: gifts[weapon] });
   });
 }
 
-function drawCombo(ctx: Ctx, combo: PlayerSlot['combo'], grew: number, flip: boolean, options: Readonly<Options>, time: number): void {
+function drawCombo(ctx: Ctx, combo: PlayerSlot['combo'], both: boolean, grew: number, flip: boolean, options: Readonly<Options>, time: number): void {
   if (combo.count < 2) return;
   const heat = Math.min(1, combo.count / 30);
   const pop = Math.max(0, 1 - grew / 8);
   const height = Math.round(18 + 14 * heat + 6 * pop);
-  // All three weapons in it are worth as much as that many more hits.
-  const worth = combo.count + (hasAll(combo) ? COMBO.allThree : 0);
+  // Both hands in it are worth as much as that many more hits.
+  const worth = combo.count + (both ? COMBO.bothHands : 0);
   const metal = worth >= 20 ? METALS.ember : worth >= 8 ? METALS.gold : METALS.bone;
   // It trembles for a moment after each hit, more as it climbs.
   const shake = grew < 12 ? options.shake * (0.5 + 2.5 * heat) : 0;

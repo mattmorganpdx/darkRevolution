@@ -8,6 +8,7 @@ import { gift } from './gift';
 import { name } from './name';
 import { options } from './options';
 import { paused } from './paused';
+import { rack } from './rack';
 import { results } from './results';
 import { seats } from './seats';
 import { stage } from './stage';
@@ -24,6 +25,7 @@ export const createScreens = (): Record<Phase, Screen> => ({
   class: chooseClass(),
   difficulty: difficulty(),
   stage: stage(),
+  rack: rack(),
   paused: paused(),
   fallen: fallen(),
   gift: gift(),

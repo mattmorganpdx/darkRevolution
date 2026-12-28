@@ -25,6 +25,7 @@ export const dawnburst: PowerRule = {
   steps,
   at,
   radius,
+  dusts: true,
   release(world, elf, player) {
     const { state } = world;
     const reached = (f: { x: number; z: number }) => Math.hypot(f.x - elf.x, f.z - elf.z) <= radius;

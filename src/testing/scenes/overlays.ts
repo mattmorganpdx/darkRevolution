@@ -21,7 +21,7 @@ function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty 
   state.players.forEach((slot, player) => {
     if (!slot.joined) return;
     slot.name = ['BRAMBLE', 'DAD'][player];
-    slot.faith = classes.get(slot.cls).meter.full * (full ? 1 : 0.6 - player * 0.3);
+    slot.meter = classes.get(slot.cls).meter.full * (full ? 1 : 0.6 - player * 0.3);
     slot.flasks = 2 - player;
     slot.gifts = gifts;
     slot.tally.falls = 1 + player;
@@ -30,7 +30,7 @@ function busy({ players = 1, combo = 12, full = false, hurt = false, difficulty 
     const elf = state.fighters.find((f) => f.id === slot.fighter)!;
     elf.health = elf.maxHealth * (hurt && !player ? 0.2 : 0.7);
     elf.stamina *= 0.55;
-    elf.weapon = player ? 'spear' : elf.weapon;
+    if (player) Object.assign(elf, { hands: { hit: 'spear', big: 'sword' }, weapon: 'spear' });
   });
   return state;
 }
@@ -52,7 +52,7 @@ function boss(): SimState {
 /** Grusk has just fallen. The second player has a gift from another time. */
 const owed = (players: number, gift = 'toll', held: Gifts = {}): Journey => ({
   revolution: 1, difficulty: 'squire', finished: [FIRST_STAGE], together: players > 1,
-  players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', gifts: (i ? { sword: ['toll'] } : held) as Gifts, given: [], owed: [gift] })),
+  players: ['BRAMBLE', 'DAD'].slice(0, players).map((name, i) => ({ name, cls: 'cleric', hands: null, tempers: {}, gifts: (i ? { sword: ['toll'] } : held) as Gifts, given: [], owed: [gift] })),
 });
 
 export const overlays: Scene[] = [
@@ -106,7 +106,7 @@ export const overlays: Scene[] = [
   over('ending-1', 'ending', 1, { waits: 240 }),
   over('ending-2', 'ending', 2, { waits: 120, presses: [{ confirm: true }], settles: 150 }),
   over('ending-3', 'ending', 1, { waits: 120, presses: [{ confirm: true }], settles: 420 }),
-  over('gift-charge', 'gift', 1, { travels: { ...owed(1), players: [{ name: 'BRAMBLE', cls: 'cleric', gifts: { sword: ['toll'] }, given: ['toll'], owed: ['charge'] }] }, waits: 100 }),
+  over('gift-charge', 'gift', 1, { travels: { ...owed(1), players: [{ name: 'BRAMBLE', cls: 'cleric', hands: null, tempers: {}, gifts: { sword: ['toll'] }, given: ['toll'], owed: ['charge'] }] }, waits: 100 }),
   over('results', 'results', 1),
   over('results-two', 'results', 2, { records: ['time', 'combo'] }),
 ];

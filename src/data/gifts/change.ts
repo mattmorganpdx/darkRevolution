@@ -1,8 +1,7 @@
 // What gifts make of an attack. Everything that asks what an attack is gets the changed one (`attackOf` in the sim), so
 // its boxes, its picture and its rules never disagree.
 import type { AttackDef, GiftChange } from '../types';
-import { weaponFor } from '../weapons';
-import { gifts } from '.';
+import { changesOf } from '.';
 
 const NUMBERS = ['harm', 'poiseHarm', 'knockback', 'hold'] as const;
 /** A lunge begins so many steps before the blow, at the most. */
@@ -31,13 +30,7 @@ export function gifted(def: AttackDef, held: readonly string[] = []): AttackDef 
   const key = `${def.id} ${held.join()}`;
   const before = known.get(key);
   if (before) return before;
-  const weapon = weaponFor(def.id);
-  let out = def;
-  for (const id of held) {
-    const gift = gifts.get(id);
-    const { every, heavy } = gift.on?.[weapon?.id ?? ''] ?? gift;
-    for (const each of [every, weapon?.great.includes(def.id) ? heavy : undefined]) if (each) out = change(out, each);
-  }
+  const out = held.flatMap((id) => changesOf(id, def.id)).reduce(change, def);
   known.set(key, out);
   return out;
 }

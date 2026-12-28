@@ -5,7 +5,7 @@ import { child } from './child';
 import { pastRocks } from './dangers';
 import { aimAt, foesOf } from './errands';
 import { hammerer } from './hammerer';
-import { finisher, learner, noBig, noSpear, onlySword } from './learner';
+import { finisher, learner, mender, noBig, noDash, onlyCuts } from './learner';
 import { masher } from './masher';
 import type { BotEntry } from './types';
 
@@ -21,4 +21,4 @@ const seesRocks = (bot: BotEntry): BotEntry => ({
   },
 });
 
-export const bots = registry<BotEntry>('bot', [masher, child, hammerer, careful, finisher, learner, noSpear, noBig, onlySword].map(seesRocks));
+export const bots = registry<BotEntry>('bot', [masher, child, hammerer, careful, finisher, learner, mender, noDash, noBig, onlyCuts].map(seesRocks));

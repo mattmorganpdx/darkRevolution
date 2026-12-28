@@ -8,6 +8,7 @@ import { startLoop } from './core/loop';
 import { openStore } from './core/storage';
 import { layOutTouch, type ScreenShape } from './core/touch';
 import { readGifts } from './data/gifts';
+import { readHands } from './data/weapons';
 import { VIEW } from './data/tuning';
 import { createGame } from './game';
 import { setUpCanvas } from './render/canvas';
@@ -39,7 +40,7 @@ const game = createGame({
   bus,
   store: openStore(),
   seed: () => flags.seed ?? Math.floor(Math.random() * 2 ** 31),
-  trial: { gifts: readGifts(flags.gifts), revolution: flags.revolution ?? undefined, all: flags.all, practice: flags.all || flags.start || !!flags.stage || !!flags.gifts || flags.revolution !== null },
+  trial: { gifts: readGifts(flags.gifts), hands: readHands(flags.hands), revolution: flags.revolution ?? undefined, all: flags.all, practice: flags.all || flags.start || !!flags.stage || !!flags.gifts || !!flags.hands || flags.revolution !== null },
 });
 
 if (flags.stage) game.draft.stage = flags.stage;

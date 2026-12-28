@@ -5,7 +5,7 @@ import { classes } from '../data/classes';
 import { difficulties } from '../data/difficulties';
 import { fighters } from '../data/fighters';
 import { PLAYERS } from '../data/tuning';
-import { elfOf, isComing } from '../sim';
+import { elfOf, isComing, spellOf, usesBoth } from '../sim';
 import type { Fighter, PlayerSlot, SimState } from '../sim/types';
 
 const share = (part: number, whole: number) => (whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0);
@@ -14,11 +14,11 @@ export const comboOf = (state: SimState, player: number): PlayerSlot['combo'] =>
 
 export const healthOf = (elf: Fighter): number => share(elf.health, elf.maxHealth);
 export const staminaOf = (elf: Fighter): number => share(elf.stamina, PLAYERS.stamina);
-export const faithOf = (slot: PlayerSlot): number => share(slot.faith, classes.get(slot.cls).meter.full);
+export const meterOf = (slot: PlayerSlot): number => share(slot.meter, classes.get(slot.cls).meter.full);
 export const flasksOf = (slot: PlayerSlot): number => slot.flasks;
 
-/** Always in the same order. */
-export const weaponsOf = (elf: Fighter): string[] => fighters.get(elf.def).weapons;
+/** In the Hit hand and in the Big hand. */
+export const weaponsOf = ({ hands }: Fighter): string[] => (hands ? [hands.hit, hands.big] : []);
 /** The one he is striking with now, or draws back. */
 export const strikingOf = ({ action, weapon }: Fighter): string | null => (action.kind === 'attack' || action.kind === 'aim' ? weapon : null);
 
@@ -100,5 +100,6 @@ export function resultsOf(state: SimState, before: { steps: number; tallies: rea
 export function readPlayer(state: SimState, player: number) {
   const slot = state.players[player];
   const elf = slot.joined ? elfOf(state, player) : undefined;
-  return elf ? { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), faith: faithOf(slot), flasks: flasksOf(slot), weapons: weaponsOf(elf), striking: strikingOf(elf), gifts: slot.gifts, combo: comboOf(state, player) } : null;
+  if (!elf) return null;
+  return { slot, elf, health: healthOf(elf), stamina: staminaOf(elf), meter: meterOf(slot), spell: spellOf(state, player), flasks: flasksOf(slot), weapons: weaponsOf(elf), striking: strikingOf(elf), gifts: slot.gifts, combo: comboOf(state, player), both: usesBoth(state, player) };
 }

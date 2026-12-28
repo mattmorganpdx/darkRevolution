@@ -127,7 +127,7 @@ describe('a Blackbone that falls', () => {
   it('is dust, not staggered, when a Dawnburst reaches its pile', () => {
     const { w, foe } = fell();
     w.run(PILES.settles);
-    w.state.players[0].faith = 100;
+    w.state.players[0].meter = 100;
     w.press({ power: true });
     expect(w.until('pileDestroyed')).toMatchObject({ who: foe.id, dust: true });
     expect(w.count('staggered')).toBe(0);

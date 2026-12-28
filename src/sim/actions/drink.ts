@@ -1,6 +1,7 @@
 import { SHARED_FLASK } from '../../data/classes/cleric';
 import { classes } from '../../data/classes';
 import { FLASK } from '../../data/tuning';
+import { bodyOf } from '../body';
 import { at, elfOf, heal, idle, isAlive, playerOf } from '../fighter';
 import type { Fighter, SimState } from '../types';
 import { slide } from './lasting';
@@ -15,7 +16,7 @@ export function drinkers(state: SimState, player: number): Array<{ elf: Fighter;
     const elf = other === player ? undefined : elfOf(state, other);
     return shares && elf && isAlive(elf) && Math.hypot(elf.x - me.x, elf.z - me.z) <= SHARED_FLASK.near ? [{ elf, share: SHARED_FLASK.heals }] : [];
   });
-  return [{ elf: me, share: FLASK.heals }, ...near];
+  return [{ elf: me, share: FLASK.heals * bodyOf(state, me, 'flask') }, ...near];
 }
 
 /** Stands still, and can be hit. The flask is spent when it does its work. */

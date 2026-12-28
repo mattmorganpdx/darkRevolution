@@ -60,7 +60,7 @@ it('reads the weapons, always in their places, and a boss', () => {
   expect(strikingOf(w.elf())).toBeNull();
   w.strike('twinhead.sweep');
   expect(strikingOf(w.elf())).toBe('twinhead');
-  expect(weaponsOf(w.elf())).toEqual(['sword', 'twinhead', 'spear']);
+  expect(weaponsOf(w.elf())).toEqual(['sword', 'twinhead']);
   expect(bossOf(w.state)).toBeNull();
   const boss = w.put('grusk', { mind: null });
   boss.health = boss.maxHealth / 2;

@@ -67,7 +67,7 @@ export type GiftRule = Partial<Record<string, string>>;
  * first weapon that can take it. Stops at a stage it does not finish. With `all`, stages that are not made yet too.
  */
 export function runRoad(setup: Omit<SimSetup, 'stage' | 'beacon'>, bot: string, { rule = {}, all = false, ...options }: { rule?: GiftRule; all?: boolean; most?: number; tries?: number } = {}): Array<{ stage: string; run: RunResult; gifts: Gifts }> {
-  const journey = newJourney(setup.difficulty, setup.players.flatMap((p) => (p ? [traveller(p.name, p.cls, p.gifts)] : [])), setup.revolution);
+  const journey = newJourney(setup.difficulty, setup.players.flatMap((p) => (p ? [traveller(p.name, p.cls, p)] : [])), setup.revolution);
   const present = journey.players.map((_, i) => i);
   return walk(offered(all).map((s) => s.id));
 

@@ -1,6 +1,6 @@
 import { SIGNS, VIEW } from '../../data/tuning';
 import type { Lesson } from '../../data/types';
-import { MOVES } from '../../data/weapons';
+import { movesOf } from '../../data/weapons';
 import { elfOf, playerOf } from '../fighter';
 import type { SimEvent, SimState } from '../types';
 import type { System } from '.';
@@ -26,7 +26,8 @@ function doneBy(state: SimState, event: SimEvent): Lesson[] | undefined {
       const player = playerOf(state, event.who);
       const action = elfOf(state, player)?.action;
       if (action?.kind !== 'attack' || action.by === 'own') return undefined;
-      const move = ({ [MOVES.slam]: 'slam', [MOVES.lunge]: 'lunge', [MOVES.thrust]: 'thrust' } as Record<string, Lesson>)[event.attack];
+      const { late, dash, held } = movesOf(elfOf(state, player)!.hands!);
+      const move = ({ [late]: 'finish', [dash]: 'dash', [held]: 'held' } as Record<string, Lesson>)[event.attack];
       return [action.by === 'light' ? 'light' : 'heavy', ...(move ? [move] : [])];
     }
     case 'rolled': return ['roll'];

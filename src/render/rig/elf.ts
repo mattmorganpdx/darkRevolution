@@ -1,11 +1,11 @@
 // The elf: long ears, pale hair, a green half-cloak with its hood down, tarnished silver.
 import { fighters } from '../../data/fighters';
 import { gifts } from '../../data/gifts';
-import { THRUST } from '../../data/tuning';
+import { FIRST_HANDS, weapons } from '../../data/weapons';
 import type { Vec } from '../pixels';
 import { beside, onWeapon, solve, towards, turned, type Body, type Build, type Held } from './body';
 import { breathe, keyed, paintTrail, stride, strikeFor, strikeNow, through } from './motion';
-import { AIM, CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
+import { AIMS, CAST, DOWN, DRAWS, DRINK, FALLEN, HURT, RISE, ROLL, STAGGER, STANCES, STRIKES, WALKS } from './moves/elf';
 import { ink, shade, type Ink, type Plate } from './plate';
 import { clamp, pose, type Pose } from './pose';
 import { strikePose, type Strike } from './timing';
@@ -45,7 +45,6 @@ const GEM = ink('#7df0b0');
 const GOLD = ink('#f0c860', { light: '#ffe9a8', dark: '#b88a30', rim: '#fff4cc' });
 const GLASS = ink('#58c8c0', { light: '#a8f0e4', dark: '#2f8a8c', rim: '#e0fff8' });
 
-const order = fighters.get('elf').weapons;
 const stanceOf = (weapon: string | null): Pose => pose(STANCES[weapon ?? 'sword'] ?? STANCES.sword);
 
 const strikeOf = (attack: string): Strike => strikeFor(STRIKES, attack, []);
@@ -68,11 +67,11 @@ function poseOf(look: Look): Pose {
       return stride(base, (action.step * speed) / 44, 10.5, 6);
     }
     case 'aim': {
-      const p = keyed(AIM, stance, clamp(action.step / THRUST.draws));
+      const p = keyed(AIMS[weapon] ?? AIMS.sword, stance, clamp(action.step / drawsOf(weapon)));
       const speed = Math.hypot(f.vx, f.vz * 1.4);
       if (speed > 0.05) return { ...stride(p, (action.step * speed) / 30, 5, 3), y: p.y, turn: p.turn };
       // Drawn all the way back, it strains to go.
-      return action.step > THRUST.draws ? { ...p, x: p.x + Math.sin(time / 2.2) * 0.45 } : p;
+      return action.step > drawsOf(weapon) ? { ...p, x: p.x + Math.sin(time / 2.2) * 0.45 } : p;
     }
     case 'roll': {
       const p = keyed(ROLL, stance, t);
@@ -107,7 +106,9 @@ function drawing(base: Pose, weapon: string, drawn: number | null): Pose {
   return { ...keyed(DRAWS[weapon], base, drawn / DRAW_STEPS), nearX, nearY, farX, farY, lean, y };
 }
 
-/** Where a weapon hangs while another is in hand: the sword at the hip, the other two across the back. */
+const drawsOf = (weapon: string): number => weapons.get(weapon).hit.draws;
+
+/** Where the other weapon hangs: a sword at the hip, anything long across the back. */
 function stowed(id: string, b: Body): Held {
   if (id === 'sword') return { at: beside(b.hips, b.hipTurn, 6, 3), turn: b.hipTurn + 214, long: 0.72, wide: 0.8 };
   if (id === 'twinhead') return { at: beside(b.neck, b.chestTurn, 6, -20), turn: b.chestTurn + 152, long: 0.68, wide: 0.62 };
@@ -129,9 +130,11 @@ function paint(plate: Plate, p: Pose, look: Look): void {
   // Drawn in close for a roll.
   const tucked = (h: Held): Held => (f.action.kind === 'roll' && lying ? { ...h, long: h.long * 0.6 } : h);
   if (lying && f.action.kind !== 'roll') plate.floor(-3);
-  for (const id of order) if (id !== weapon && id !== 'sword' && weaponArt[id]) paintWeapon(plate, weaponArt[id], tucked(stowed(id, b)), 'dull');
+  const { hit, big } = f.hands ?? FIRST_HANDS;
+  const other = weapon === hit ? big : hit;
+  if (other !== 'sword' && weaponArt[other]) paintWeapon(plate, weaponArt[other], tucked(stowed(other, b)), 'dull');
   const casting = f.action.kind === 'cast';
-  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - THRUST.draws - 1) < 2) ? 'flash' : 'bright';
+  const sheen = (casting && through(f) > 0.3) || f.glow > 90 || f.glow % 16 > 6 ? 'holy' : (look.memory?.drawn ?? 99) < 3 || (f.action.kind === 'aim' && Math.abs(f.action.step - drawsOf(weapon) - 1) < 2) ? 'flash' : 'bright';
   const behind = p.under > 0.5;
   const held = look.gifts?.[weapon];
   const wield = () => {
@@ -148,7 +151,7 @@ function paint(plate: Plate, p: Pose, look: Look): void {
 
   paintArm(plate, b, 'farArm', SILVER_FAR, SKIN_FAR, c.lining);
   paintLeg(plate, b.farLeg, HOSE_FAR, BOOT_FAR, p.spin);
-  if (weapon !== 'sword') paintWeapon(plate, weaponArt.sword, tucked(stowed('sword', b)), 'dull');
+  if (other === 'sword') paintWeapon(plate, weaponArt.sword, tucked(stowed('sword', b)), 'dull');
   paintLeg(plate, b.nearLeg, HOSE, BOOT, p.spin);
 
   // Tunic, belt and breastplate.

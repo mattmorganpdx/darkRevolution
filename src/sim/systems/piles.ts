@@ -1,6 +1,7 @@
 import { PILES } from '../../data/crowd';
 import { fighters } from '../../data/fighters';
 import { at, begin, isAlive } from '../fighter';
+import { powers } from '../powers';
 import type { Action, Fighter, World } from '../types';
 import type { System } from '.';
 import { encounterNow } from './sides';
@@ -23,7 +24,7 @@ export const piles: System = (world, events) => {
   }
 
   // After the deaths, so that whoever falls to it or beside it is dust too.
-  for (const event of events) if (event.type === 'powerCast') dustPiles(world, event.at, event.radius);
+  for (const event of events) if (event.type === 'powerCast' && powers.get(event.power).dusts) dustPiles(world, event.at, event.radius);
   for (const f of state.fighters.filter(isPile)) if (f.action.rises && f.action.step >= f.action.length) raise(world, f);
   if (!bossIsHere(world)) state.fighters = state.fighters.filter((f) => !isPile(f) || f.action.step < f.action.length);
 };

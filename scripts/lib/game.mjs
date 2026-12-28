@@ -29,7 +29,7 @@ export const PHONES = {
 export async function fingersOn(page) {
   const session = await page.context().newCDPSession(page);
   const down = new Map();
-  const send = (type) => session.send('Input.dispatchTouchEvent', { type, touchPoints: [...down].map(([id, { x, y }]) => ({ id, x, y })) });
+  const send = (type, points = down) => session.send('Input.dispatchTouchEvent', { type, touchPoints: [...points].map(([id, { x, y }]) => ({ id, x, y })) });
   return {
     async down(id, { x, y }) {
       down.set(id, { x, y });
@@ -40,8 +40,11 @@ export async function fingersOn(page) {
       await send('touchMove');
     },
     async up(id) {
+      const last = down.get(id);
+      if (!last) return;
       down.delete(id);
-      await send('touchEnd');
+      // The points of a `touchEnd` are those that are lifted. The others stay.
+      await send('touchEnd', [[id, last]]);
     },
   };
 }

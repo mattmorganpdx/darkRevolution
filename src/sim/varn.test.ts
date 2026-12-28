@@ -1,4 +1,4 @@
-import { MOVES } from '../data/weapons';
+import { FIRST_HANDS, movesOf } from '../data/weapons';
 import { describe, expect, it } from 'vitest';
 import { bots } from '../bots';
 import { rngOf } from '../core/rng';
@@ -45,6 +45,8 @@ function riding(place: Parameters<typeof ring>[0] = {}): TestWorld {
   w.events.length = 0;
   return w;
 }
+
+const MOVES = movesOf(FIRST_HANDS);
 
 describe('the way a horse runs', () => {
   it('goes round every stone, from either side and wherever it is wanted', () => {
@@ -131,7 +133,7 @@ describe('in the saddle', () => {
     const w = riding({ x: 200 });
     Object.assign(horseOf(w), { x: w.elf().x + 34, z: w.elf().z });
     w.run(1);
-    for (const attack of [MOVES.chain[0], MOVES.slam, MOVES.thrust]) {
+    for (const attack of [MOVES.chain[0], MOVES.late, 'spear.thrust']) {
       Object.assign(horseOf(w), { x: w.elf().x + 34, z: w.elf().z, action: { kind: 'idle', step: 0 } });
       Object.assign(w.elf(), { facing: 1, action: { kind: 'idle', step: 0 } });
       w.strike(attack).run(26);

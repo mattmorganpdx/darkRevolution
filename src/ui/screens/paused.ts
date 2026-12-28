@@ -1,6 +1,7 @@
 import { isPad, labelOn } from '../../core/input';
 import type { Device, PromptAction } from '../../core/types';
 import { classes } from '../../data/classes';
+import { FIRST_HANDS, weapons } from '../../data/weapons';
 import { drawText } from '../../render/font';
 import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
@@ -74,7 +75,7 @@ export const paused = (): Screen => {
 
 /** Each with the keys for it, pressed one after another. */
 const ROWS: ReadonlyArray<readonly [words: string, ...keys: Array<PromptAction | 'hold'>]> = [
-  ['Move', 'move'], ['Hit: sword', 'light'], ['Big: Twinhead', 'heavy'], ['Roll', 'roll'], ['Spear lunge', 'roll', 'light'], ['Long thrust', 'hold', 'light'], ['', 'power'], ['Drink', 'flask'],
+  ['Move', 'move'], ['Hit', 'light'], ['Big', 'heavy'], ['Roll', 'roll'], ['Dash blow', 'roll', 'light'], ['Strong blow', 'hold', 'light'], ['', 'power'], ['Drink', 'flask'],
 ];
 
 /** The keys of whoever is playing. One player on the keyboard has both halves, so both are shown. */
@@ -88,14 +89,17 @@ function drawControls(game: Game, ctx: Ctx): void {
     : isPad(first)
       ? [{ title: 'Gamepad', device: first, colour: PLAYER_COLOURS[0] }]
       : [{ title: 'Left keys', device: 'left', colour: PLAYER_COLOURS[0] }, { title: 'Right keys', device: 'right', colour: PLAYER_COLOURS[0] }];
+  const hands = game.state?.fighters[0]?.hands ?? FIRST_HANDS;
   const x = MIDDLE - 30;
   const [width, column] = [262, 78];
   plate(ctx, x, 96, width, 148);
   columns.forEach(({ title, colour }, i) => drawText(ctx, title, x + 96 + i * column + column / 2, 103, { align: 'center', colour }));
   ROWS.forEach(([words, ...keys], row) => {
     const y = 118 + row * 15;
-    const power = classes.get(game.state?.players[0].cls ?? classes.all[0].id).power.name;
-    drawText(ctx, words || power, x + 12, y + 2, { colour: words ? PALETTE.bone : PALETTE.gold });
+    const spell = classes.get(game.state?.players[0].cls ?? classes.all[0].id).spells.great.name;
+    // With one playing, what is in his hands; two may not hold the same.
+    const holds = two ? undefined : { Hit: hands.hit, Big: hands.big }[words];
+    drawText(ctx, holds ? `${words}: ${weapons.get(holds).name}` : words || spell, x + 12, y + 2, { colour: words ? PALETTE.bone : PALETTE.gold });
     columns.forEach(({ device }, i) => {
       const parts: Prompt = [
         ...keys.map((key) => (key === 'hold' ? 'hold' : { key: labelOn(device, key) })),
