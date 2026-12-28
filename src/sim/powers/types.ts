@@ -12,7 +12,9 @@ export interface PowerRule {
   radius: number;
   /** Bone piles within its radius are dust. */
   dusts?: boolean;
-  /** For a lesser spell: whether it would do anything now. If not, it is not cast and costs nothing. */
+  /** Raises a fallen friend by itself. Any other great spell is not cast by somebody who holds Power for that. */
+  raises?: boolean;
+  /** Whether it would do anything now. If not, it is not cast and costs nothing. */
   helps?(state: SimState, elf: Fighter): boolean;
   release(world: World, elf: Fighter, player: number): void;
 }

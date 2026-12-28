@@ -92,7 +92,8 @@ export function createGame({ ctx, renderer, input, audio, bus, store, seed, tria
 
   const somebody = (player: number): PlayerSetup => ({
     name: save.names[player] || PLAYERS.names[player],
-    cls: classes.has(save.cls) ? save.cls : classes.all[0].id,
+    // Kept for the first player only. Whoever joins them begins with the class for a first game.
+    cls: player === 0 && classes.has(save.cls) ? save.cls : classes.all[0].id,
   });
   const draft: Draft = {
     stage: FIRST_STAGE,

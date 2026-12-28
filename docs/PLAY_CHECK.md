@@ -22,7 +22,8 @@ Say nothing about the keys. Watch, and note:
 - Did they read the signs? Which did they skip?
 - Which weapon do they use most? Did they find Hit, Hit, Hit, Big by themselves, or from the sign? Did they find the rack? Which pair did they keep?
 - When they are hit, do they know what hit them? Do they roll?
-- Did they drink a Dewflask? Did they use Dawnburst when it was full?
+- Did they drink a Dewflask? Did they use the great spell when the bar was full, or a small one as soon as it could be had?
+- Which class did they pick, and why that one? Did they notice what it costs?
 - Did they ever stand still, not knowing where to go or what to press?
 - Where did they first fall, and what did they say?
 

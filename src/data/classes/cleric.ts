@@ -20,7 +20,7 @@ export const MEND = {
   steps: 26,
   at: 12,
   /** Share of full health. Half a meter, and it does nothing else: whoever waits gets a Dawnburst. */
-  heals: 0.2,
+  heals: 0.15,
 };
 
 /** The Cleric's knack: what a Dewflask does for the other player. */
@@ -34,8 +34,9 @@ export const cleric: ClassDef = {
   name: 'Cleric',
   about: 'Keeps the light, and calls it down.',
   meter: { name: 'Faith', full: 100, rule: 'faith' },
+  fills: 'Fills as you hit.',
   spells: {
-    lesser: { id: 'mend', name: 'Mend', about: 'Heals you a little.' },
+    lesser: { id: 'mend', name: 'Mend', about: 'Heals you a little.', heals: true },
     great: { id: 'dawnburst', name: 'Dawnburst', about: 'A ring of light. It heals the living and turns old bones to dust.' },
   },
   knack: { id: 'shared-flask', about: 'Your Dewflask heals a friend beside you too.' },

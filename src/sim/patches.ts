@@ -1,14 +1,14 @@
 // Ground that harms. An attack `makes` a patch, a missile `leaves` one, the stage's `hazards` lay them, or any rule does
 // with `layPatch`. It warns first, and is drawn but harmless; then it is live; then it is gone.
 import { patches } from '../data/patches';
-import type { PatchShape } from '../data/types';
+import type { PatchDef, PatchShape } from '../data/types';
 import { isOpen } from './actions';
 import { roadFor } from './bounds';
-import { hurtBox, hurtBoxes, type WorldBox } from './boxes';
+import { hurtBox, placeUnder, type WorldBox } from './boxes';
 import { fighterOf } from './fighter';
 import { awayFrom, deal } from './hits';
 import { stopAtRocks } from './rocks';
-import type { Fighter, Patch, Side, World } from './types';
+import type { Fighter, Patch, Side, SimState, World } from './types';
 
 export function layPatch({ state, difficulty, emit }: World, id: string, { x, z, dir = 1, by = null }: { x: number; z: number; dir?: Side; by?: Fighter | null }): Patch {
   const def = patches.get(id);
@@ -39,6 +39,18 @@ export function isUnder(p: Patch, box: WorldBox): boolean {
   return shape.is === 'spot' || farthest > shape.radius - shape.thick;
 }
 
+const harms = (def: Pick<PatchDef, 'harms'>, f: Pick<Fighter, 'team'>): boolean => def.harms === 'both' || (def.harms === 'players') === (f.team === 'elves');
+
+/** What is left of any harm to somebody where they stand: less in the shelter of a ring of shields. */
+export function shelterOf(state: SimState, f: Fighter): number {
+  let left = 1;
+  for (const p of state.patches) {
+    const def = patches.get(p.patch);
+    if (def.shelters !== undefined && livesNow(p) && !harms(def, f) && isUnder(p, hurtBox(f))) left = Math.min(left, def.shelters);
+  }
+  return left;
+}
+
 /** A foot this far off the ground is not on it. */
 const LOW = 12;
 
@@ -53,7 +65,7 @@ function carry(world: World, p: Patch, f: Fighter, by: number): void {
 
 /** Moves every patch on a step, and harms whoever stands on a live one. */
 export function scorch(world: World): void {
-  const { state, emit } = world;
+  const { state, difficulty, emit } = world;
   // Kept apart from the list, for a patch may be laid by what comes of another.
   for (const p of [...state.patches]) {
     const def = patches.get(p.patch);
@@ -62,14 +74,16 @@ export function scorch(world: World): void {
       p.x += p.dir * (def.moves ?? 0);
       if (def.slides) for (const f of state.fighters) carry(world, p, f, p.dir * def.slides);
       if (def.harm > 0) for (const whom of state.fighters) {
-        // Nobody is burned by what is their own.
-        if (p.by === whom.id) continue;
-        if (def.harms !== 'both' && (def.harms === 'players') !== (whom.team === 'elves')) continue;
+        // Nobody is burned by what is their own, unless it says so.
+        const own = p.by === whom.id;
+        if (own ? !def.own : !harms(def, whom)) continue;
+        // Nor does it fell a child.
+        if (own && difficulty.mild && whom.health <= def.harm * def.own!) continue;
         const rolls = whom.action.kind === 'roll' && !isOpen(whom);
         if ((!isOpen(whom) && !rolls) || whom.warded || whom.action.kind === 'pile') continue;
         const last = p.struck.find((s) => s.id === whom.id);
         if (last && (def.every === undefined || p.step - last.at < def.every)) continue;
-        const place = hurtBoxes(whom).find(({ box }) => box.y0 < LOW && isUnder(p, box));
+        const place = placeUnder(whom, (box) => box.y0 < LOW && isUnder(p, box));
         if (!place) continue;
         // Rolled through, one that `passes` is over for them, even if they roll the way it goes.
         if (rolls) {
@@ -78,7 +92,7 @@ export function scorch(world: World): void {
         }
         if (last) last.at = p.step;
         else p.struck.push({ id: whom.id, at: p.step });
-        deal(world, { by: fighterOf(state, p.by) ?? null, whom, part: place.part, def, weapon: null, box: place.box, dir: def.moves ? ((def.moves > 0 ? p.dir : -p.dir) as Side) : awayFrom(p.x, whom, p.dir) });
+        deal(world, { by: fighterOf(state, p.by) ?? null, whom, part: place.part, def: own ? { ...def, harm: def.harm * def.own!, poiseHarm: 0 } : def, weapon: null, box: place.box, dir: def.moves ? ((def.moves > 0 ? p.dir : -p.dir) as Side) : awayFrom(p.x, whom, p.dir) });
       }
     }
     p.step++;

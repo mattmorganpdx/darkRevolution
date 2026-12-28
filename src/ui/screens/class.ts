@@ -1,90 +1,99 @@
 import { classes } from '../../data/classes';
+import type { ClassDef } from '../../data/types';
 import { drawParagraph, drawText } from '../../render/font';
 import { drawForged, METALS } from '../../render/forge';
-import { PALETTE } from '../../render/palette';
+import { PALETTE, PLAYER_COLOURS } from '../../render/palette';
 import type { Ctx } from '../../render/types';
 import { drawElf } from '../elf';
-import { backing, footer, heading, plate } from '../kit';
-import { isTouched } from '../spots';
+import { backing, FOOT, footer, heading, moved, plate } from '../kit';
+import { isTouched, spot } from '../spots';
 import type { Screen } from '../types';
 
-/** Places covered with a cloth, for classes to come. */
-const TO_COME = 3;
+const CARD = { x: 12, y: 34, width: 111, height: 74, gap: 4 };
+const PANEL = { x: 12, y: 114, width: 456, height: 130 };
 
+/** Of a class: its meter's. */
+export const colourOf = ({ meter: { colours } }: ClassDef): string => colours?.[1] ?? PALETTE.gold;
+
+/** Each player who is there chooses what their elf is, one after the other. */
 export const chooseClass = (): Screen => {
+  let player = 0;
+  let picked = 0;
   let time = 0;
+  const at = (cls: string | undefined) => Math.max(0, classes.all.findIndex((c) => c.id === cls));
   return {
     phase: 'class',
+    enter(game) {
+      player = 0;
+      picked = at(game.draft.players[0]?.cls);
+    },
     input(game, menu) {
+      const { players } = game.draft;
+      picked = moved(game, picked, menu, classes.all.length, 'across');
       if (menu.back) {
         game.emit({ type: 'menuBack' });
-        game.go('name');
+        if (player === 0) return game.go('name');
+        player--;
+        picked = at(players[player]?.cls);
       } else if (menu.confirm) {
         game.emit({ type: 'menuChosen' });
-        for (const who of game.draft.players) if (who) who.cls = classes.all[0].id;
-        game.go('difficulty');
+        const who = players[player];
+        if (who) who.cls = classes.all[picked].id;
+        const next = players[player + 1];
+        if (!next) return game.go('difficulty');
+        player++;
+        picked = at(next.cls);
       }
     },
     update() {
       time++;
     },
     draw(game, ctx) {
-      const [cls] = classes.all;
-      const two = !!game.draft.players[1];
+      const { players } = game.draft;
+      const two = !!players[1];
       backing(game, ctx, time);
-      heading(ctx, 'CHOOSE A CLASS', 14);
-      plate(ctx, 20, 50, 254, isTouched(ctx) ? 184 : 188, PALETTE.gold);
-      // The words stand clear of his weapons.
-      drawDawn(ctx, two ? 82 : 70, 130, time, game.options.lessFlashing);
-      drawElf(ctx, two ? 65 : 70, 178, { colour: 0, time });
-      if (two) drawElf(ctx, 97, 178, { colour: 1, time });
-      const left = two ? 163 : 137;
-      drawForged(ctx, cls.name, left, 60, { height: 20, metal: METALS.gold });
-      const wide = 266 - left;
-      const y = drawParagraph(ctx, cls.about, left, 86, wide, { colour: PALETTE.bone });
-      drawText(ctx, cls.spells.great.name, left, y + 6, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.spells.great.about, left, y + 18, wide, { colour: PALETTE.bone });
-      const low = y + (two ? 68 : 62);
-      drawText(ctx, cls.spells.lesser.name, left, low, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.spells.lesser.about, left, low + 12, wide, { colour: PALETTE.bone });
-      const friend = isTouched(ctx) ? 202 : 206;
-      drawText(ctx, 'Good friend', 34, friend, { colour: PALETTE.gold });
-      drawParagraph(ctx, cls.knack.about, 34, friend + 12, 226, { colour: PALETTE.bone });
-      for (let i = 0; i < TO_COME; i++) drawCovered(ctx, 288 + i * 60, 50, 52, 170, i);
-      drawText(ctx, 'More will come.', 374, 229, { align: 'center', colour: PALETTE.bone, shadow: PALETTE.soot });
-      footer(game, ctx, { confirm: isTouched(ctx) ? 'go on' : 'choose', back: 'back' });
+      heading(ctx, two ? `${players[player]?.name ?? ''}, CHOOSE A CLASS` : 'CHOOSE A CLASS', 9, { height: 18, metal: player ? METALS.ember : METALS.bone });
+      classes.all.forEach((cls, i) => {
+        const on = i === picked;
+        const x = CARD.x + i * (CARD.width + CARD.gap);
+        spot(ctx, { ...CARD, x }, { pick: i });
+        plate(ctx, x, CARD.y, CARD.width, CARD.height, on ? colourOf(cls) : '#3a3541', on ? '#2b2330' : '#100d14');
+        drawElf(ctx, x + CARD.width / 2 - 2, CARD.y + 55, { colour: player, time: on ? time : 0, scale: 1, cls: cls.id });
+        drawForged(ctx, cls.name, x + CARD.width / 2, CARD.y + 60, { align: 'center', height: 10, metal: on ? METALS.gold : METALS.dull });
+        // Who has chosen already.
+        if (player && players[0]?.cls === cls.id) drawText(ctx, players[0].name, x + CARD.width / 2, CARD.y + 4, { align: 'center', colour: PLAYER_COLOURS[0] });
+      });
+      drawAbout(ctx, classes.all[picked], player, time);
+      footer(game, ctx, { choose: 'left and right', confirm: isTouched(ctx) ? 'go on' : 'choose', back: 'back' });
     },
   };
 };
 
-/** Light behind the elf. */
-function drawDawn(ctx: Ctx, x: number, y: number, time: number, still: boolean): void {
-  const breath = still ? 0 : Math.sin(time / 40) * 2;
-  for (const [r, colour] of [[40, '#2b2320'], [32, '#4a3828'], [23, '#7a5a38']] as const) {
-    const radius = r + breath;
-    ctx.fillStyle = colour;
-    for (let dy = -Math.floor(radius); dy <= radius; dy++) {
-      const half = Math.round(Math.sqrt(radius ** 2 - dy ** 2));
-      ctx.fillRect(x - half, y + dy, half * 2, 1);
-    }
-  }
-}
+function drawAbout(ctx: Ctx, cls: ClassDef, player: number, time: number): void {
+  const { x, y, width } = PANEL;
+  const height = isTouched(ctx) ? FOOT.y - 4 - y : PANEL.height;
+  const colour = colourOf(cls);
+  plate(ctx, x, y, width, height, colour);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 3, y + 3, 100, height - 6);
+  ctx.clip();
+  drawElf(ctx, x + 50, y + 114, { colour: player, time, cls: cls.id });
+  ctx.restore();
 
-/** Somebody under a cloth: a shape with folds, and a question mark. */
-function drawCovered(ctx: Ctx, x: number, y: number, width: number, height: number, seed: number): void {
-  plate(ctx, x, y, width, height, '#3a3541', '#100d14');
-  const middle = x + width / 2;
-  for (let row = 0; row < 106; row++) {
-    const half = Math.round(row < 14 ? 4 + Math.sqrt(row) * 2.2 : row < 26 ? 12 + (row - 14) * 0.5 : 18 + (row - 26) * 0.035);
-    const top = y + 52 + row;
-    ctx.fillStyle = '#332c3a';
-    ctx.fillRect(middle - half, top, half * 2, 1);
-    ctx.fillStyle = '#4a4153';
-    ctx.fillRect(middle - half, top, 2, 1);
-    if (row > 22) {
-      ctx.fillStyle = '#231d29';
-      for (const fold of [-9, 1, 10]) ctx.fillRect(middle + fold + Math.round(Math.sin(row / 19 + seed + fold) * 2), top, 2, 1);
-    }
+  const [left, words] = [x + 108, x + 204];
+  let row = y + 8;
+  drawText(ctx, cls.about, left, row, { colour: PALETTE.bone });
+  row += 15;
+  const rows: ReadonlyArray<readonly [label: string, text: string, colour: string]> = [
+    [cls.meter.name, cls.fills, colour],
+    [`Half: ${cls.spells.lesser.name}`, cls.spells.lesser.about, colour],
+    [`Full: ${cls.spells.great.name}`, cls.spells.great.about, colour],
+    ['Good', cls.knack.about, '#8fd68a'],
+    ['Costs', cls.cost ?? 'Nothing. Good for a first game.', PALETTE.ember],
+  ];
+  for (const [label, text, shade] of rows) {
+    drawText(ctx, label, left, row, { colour: shade });
+    row = drawParagraph(ctx, text, words, row, x + width - 8 - words, { colour: PALETTE.bone }) + 5;
   }
-  drawForged(ctx, '?', middle, y + 16, { align: 'center', height: 24, metal: METALS.dull });
 }

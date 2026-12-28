@@ -14,9 +14,10 @@ import { overlays } from './overlays';
 import { road } from './road';
 import { skarn } from './skarn';
 import { shore } from './shore';
+import { spells } from './spells';
 import { strips } from './strips';
 import { varn } from './varn';
 import { wood } from './thornwood';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...hands, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore, ...wood, ...oak]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...hands, ...spells, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore, ...wood, ...oak]);

@@ -20,6 +20,8 @@ export interface LookContext {
   time: number;
   /** `PlayerSlot.colour`, or null for an enemy. */
   colour: number | null;
+  /** `PlayerSlot.cls`, for the marks of a class. */
+  cls?: string;
   lessFlashing: boolean;
   /** What the player's weapons hold, by weapon id. */
   gifts?: Gifts;

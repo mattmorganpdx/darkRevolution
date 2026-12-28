@@ -117,7 +117,7 @@ export const cinderRoad: StageDef = {
     { x: 920, text: '{roll} {light} DASH BLOW', action: 'dash' },
     { x: 1700, text: '{flask}: DRINK A DEWFLASK', action: 'flask' },
     { x: 2290, text: 'HOLD {light} STRONG BLOW', action: 'held' },
-    { x: 3880, text: 'FAITH FULL? {power}: DAWNBURST', action: 'power' },
+    { x: 3880, text: '{meter} FULL? {power}: {great}', action: 'power' },
   ],
   backdrop: 'cinder-road',
   music: 'cinder-road',

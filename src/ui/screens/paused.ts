@@ -96,7 +96,8 @@ function drawControls(game: Game, ctx: Ctx): void {
   columns.forEach(({ title, colour }, i) => drawText(ctx, title, x + 96 + i * column + column / 2, 103, { align: 'center', colour }));
   ROWS.forEach(([words, ...keys], row) => {
     const y = 118 + row * 15;
-    const spell = classes.get(game.state?.players[0].cls ?? classes.all[0].id).spells.great.name;
+    const spells = new Set((game.state?.players ?? []).filter((p) => p.joined).map((p) => classes.get(p.cls).spells.great.name));
+    const spell = spells.size === 1 ? [...spells][0] : 'Power';
     // With one playing, what is in his hands; two may not hold the same.
     const holds = two ? undefined : { Hit: hands.hit, Big: hands.big }[words];
     drawText(ctx, holds ? `${words}: ${weapons.get(holds).name}` : words || spell, x + 12, y + 2, { colour: words ? PALETTE.bone : PALETTE.gold });

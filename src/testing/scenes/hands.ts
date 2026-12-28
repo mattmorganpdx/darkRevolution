@@ -6,7 +6,7 @@ import { equip } from '../../sim';
 import { makeWorld, type TestWorld } from '../../sim/test-kit';
 import type { Scene } from './types';
 
-const travels = (hands: Hands[], gifts: Journey['players'][number]['gifts'] = {}): Journey => ({
+export const travels = (hands: Hands[], gifts: Journey['players'][number]['gifts'] = {}): Journey => ({
   revolution: 1, difficulty: 'squire', finished: [], together: hands.length > 1,
   players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair, tempers: (i ? {} : { spear: 2, sword: 1 }) as Record<string, number>, gifts: i ? {} : gifts, given: [], owed: [] })),
 });
@@ -15,7 +15,7 @@ const ALONE: Hands = { hit: 'spear', big: 'twinhead' };
 const OTHER: Hands = { hit: 'twinhead', big: 'sword' };
 
 /** By the rack where the Cinder Road begins, or at its Beacon. */
-function beside(hands: Hands[], beacon?: string): TestWorld {
+export function beside(hands: Hands[], beacon?: string): TestWorld {
   const w = makeWorld({ stage: 'cinder-road', difficulty: 'squire', beacon, players: hands.map((pair, i) => ({ name: ['BRAMBLE', 'DAD'][i], cls: 'cleric', hands: pair })) });
   w.run(60);
   hands.forEach((_, player) => Object.assign(w.elf(player), { x: w.elf(player).x + 34 }));

@@ -14,6 +14,7 @@ import { backing, drawButton, drawKey, footer, heading, keyWidth, MIDDLE, plate 
 import { showing } from '../showing';
 import { isTouched, spot } from '../spots';
 import type { Game, Screen } from '../types';
+import { colourOf } from './class';
 
 /** Steps before anything is heard: the press that opened it is still down. */
 const LISTENS = 12;
@@ -28,6 +29,8 @@ interface Choosing {
   /** What was put in a hand last, to be seen. */
   hand: keyof Hands;
   done: boolean;
+  /** The class was changed last, and that is what there are words about. */
+  cls: boolean;
   was: InputFrame | null;
 }
 const HANDS = [['hit', 'light', 'HIT'], ['big', 'heavy', 'BIG']] as const;
@@ -50,7 +53,7 @@ export const rack = (): Screen => {
     const next = (to + length) % length;
     if (next === me.picked) return;
     me.picked = next;
-    me.done = false;
+    me.done = me.cls = false;
     game.emit({ type: 'menuMoved' });
   };
   const change = (game: Game, player: number, by: number) => {
@@ -58,6 +61,7 @@ export const rack = (): Screen => {
     if (!first || kinds.length < 2) return;
     const at = kinds.findIndex((c) => c.id === game.state?.players[player].cls);
     game.beClass(player, kinds[(at + by + kinds.length) % kinds.length].id);
+    Object.assign(choosing[player], { cls: true, done: false });
     game.emit({ type: 'menuMoved' });
   };
   const leave = (game: Game) => {
@@ -70,7 +74,7 @@ export const rack = (): Screen => {
     enter(game) {
       time = 0;
       first = [0, 1].some((player) => game.state && rackBy(game.state, player)?.first);
-      choosing = [0, 1].map((player) => ({ picked: Math.max(0, all().indexOf(game.handsOf(player).hit)), hand: 'hit', done: false, was: null }));
+      choosing = [0, 1].map((player) => ({ picked: Math.max(0, all().indexOf(game.handsOf(player).hit)), hand: 'hit', done: false, cls: false, was: null }));
     },
     input(game, menu) {
       const frames = game.held();
@@ -97,7 +101,7 @@ export const rack = (): Screen => {
           const weapon = all()[me.picked];
           if (!pressed(button) || !game.armoury.includes(weapon)) continue;
           game.hold(player, hand, weapon);
-          Object.assign(me, { hand, done: false });
+          Object.assign(me, { hand, done: false, cls: false });
         }
         // What opened it shuts it, and so does Roll. For two, Roll is only that he is ready.
         if (alone && (pressed('power') || pressed('roll'))) return leave(game);
@@ -155,7 +159,7 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   ctx.rect(x + 2, y + 3, figure, 103);
   ctx.clip();
   const moves = movesOf(hands);
-  drawElf(ctx, Math.round(x + figure / 2 - (alone ? 14 : 12)), y + 102, { colour: slot.colour, time, hands, gifts: game.giftsOf(player), action: showing(me.hand === 'hit' ? moves.chain : [moves.early, moves.late], time, me.hand === 'hit'), scale: alone ? 2 : 1 });
+  drawElf(ctx, Math.round(x + figure / 2 - (alone ? 14 : 12)), y + 102, { colour: slot.colour, time, hands, gifts: game.giftsOf(player), action: showing(me.hand === 'hit' ? moves.chain : [moves.early, moves.late], time, me.hand === 'hit'), scale: alone ? 2 : 1, cls: slot.cls });
   ctx.restore();
 
   drawText(ctx, slot.name, x + 10, y + 7, { colour: PLAYER_COLOURS[player] });
@@ -196,9 +200,15 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   // What the one he looks at would be in each hand, and how to put it there.
   const at = weapons.all[me.picked];
   const foot = top + Math.ceil(weapons.all.length / ACROSS) * (CARD.height + CARD.gap) + 4;
-  if (!game.armoury.includes(at.id)) return drawText(ctx, 'Not found yet.', x + wide / 2, foot + 6, { align: 'center', colour: PALETTE.mist });
+  /** In place of what the weapon would do: what he has just become. */
+  const tellClass = (from: number, step: number) => {
+    drawText(ctx, `Half: ${cls.spells.lesser.name}. Full: ${cls.spells.great.name}.`, alone ? x + 12 : x + wide / 2, from, { align: alone ? 'left' : 'center', colour: colourOf(cls) });
+    if (alone) drawText(ctx, `Costs: ${cls.cost ?? 'nothing.'}`, x + 12, from + step, { colour: PALETTE.bone });
+  };
+  if (!me.cls && !game.armoury.includes(at.id)) return drawText(ctx, 'Not found yet.', x + wide / 2, foot + 6, { align: 'center', colour: PALETTE.mist });
   if (!alone) {
-    drawText(ctx, at.name, x + wide / 2, foot, { align: 'center', colour: PALETTE.gold });
+    if (me.cls) tellClass(foot, 0);
+    else drawText(ctx, at.name, x + wide / 2, foot, { align: 'center', colour: PALETTE.gold });
     const [key, word] = [game.label('roll', player), me.done ? 'READY!' : 'when ready'];
     const width = keyWidth(key) + 5 + measureText(word).width;
     const from = Math.round(x + (wide - width) / 2);
@@ -209,9 +219,11 @@ function drawPanel(game: Game, ctx: Ctx, player: number, me: Choosing, { x, wide
   if (touch) {
     HANDS.forEach(([hand, button, word], i) => drawButton(ctx, `${word} HAND`, x + 8 + i * (wide / 2 - 4), foot, wide / 2 - 12, 28, { hold: button }, { picked: hands[hand] === at.id }));
     // Under a second row of weapons there is no room for more.
-    if (foot + 54 < y + PANEL.height) HANDS.forEach(([hand], i) => drawText(ctx, `${WORDS[hand]}: ${lineOf(at.id, hand)}`, x + 12, foot + 32 + i * 12, { colour: hands[hand] === at.id ? PALETTE.gold : PALETTE.bone }));
+    if (me.cls) tellClass(foot + 32, 12);
+    else if (foot + 54 < y + PANEL.height) HANDS.forEach(([hand], i) => drawText(ctx, `${WORDS[hand]}: ${lineOf(at.id, hand)}`, x + 12, foot + 32 + i * 12, { colour: hands[hand] === at.id ? PALETTE.gold : PALETTE.bone }));
     return;
   }
+  if (me.cls) return tellClass(foot + 2, 16);
   HANDS.forEach(([hand, button], i) => {
     const line = foot + 2 + i * 16;
     const key = game.label(button, player);

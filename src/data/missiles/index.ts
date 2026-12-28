@@ -24,6 +24,13 @@ export const missiles = registry<MissileDef>('missile', [
     speed: 3.2, rises: 2.6, falls: 0.1, lasts: 240, clearable: true, leaves: 'embers',
     harm: 10, mild: 0.7, kind: 'fire', poiseHarm: 6, knockback: 10, knocksDown: false, hold: 3,
   },
+  // The Ranger's Shot. Thick across the road, for whoever only roughly lines up.
+  {
+    id: 'shot', look: 'shot', spell: true,
+    size: { width: 26, height: 16, depth: 14 },
+    speed: 9, lasts: 90, through: true,
+    harm: 58, kind: 'cut', poiseHarm: 50, knockback: 26, knocksDown: false, hold: 4, breaksGuard: true,
+  },
   // Varn's, from the saddle: over whoever is near, and down where its target stood.
   {
     id: 'lance', look: 'lance',

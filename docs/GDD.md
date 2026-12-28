@@ -123,7 +123,7 @@ A class is a power, a meter that feeds it, and a knack. The elf's body and weapo
 - **Dawnburst** (Power, with a full meter): a ring of light around the elf. It heals every player in it by a third, raises a fallen one, staggers every enemy in it (a boss loses half his poise instead), and turns every bone pile in it to dust. For a few seconds after, the elf's weapons glow and do more harm to the dead.
 - **Knack:** a Dewflask drunk by a Cleric also heals the other player a little, if they are near.
 
-Other classes come later (§7). The class screen shows the Cleric and three places that say so.
+The other three classes are in §11.3.
 
 ## 4. What you fight
 
@@ -394,10 +394,16 @@ Four, chosen with the name and changeable at the start of any stage. The elf is 
 
 | Class | Meter fills | Lesser spell | Great spell | Knack | Cost |
 |---|---|---|---|---|---|
-| **Cleric** | Faith: hits landed | Mend: heals him a little | Dawnburst (§3.6) | Flasks also heal a friend | None. The class for a first game |
+| **Cleric** | Faith: hits landed | Mend: heals him a little, less than half of what a Dawnburst does | Dawnburst (§3.6) | Flasks also heal a friend | None. The class for a first game |
 | **Warden** | Resolve: hits landed, and more for hits taken | Stand: for a moment nothing staggers him and enemies turn on him | Bulwark: a ring of stone shields; players inside take half harm, and enemies touching it are thrown back | More health | Rolls shorter, stamina fills slower |
-| **Ranger** | Focus: hits from far off, dash blows, hits not taken | Shot: one arrow down the road | Volley: arrows fall on a long stretch of road | Rolls further, moves faster | Less health |
-| **Cinderhand** | Heat: hits landed; it cools when he stops | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; fire hurts him as it hurts anyone |
+| **Ranger** | Focus: hits, more for those from far off and dash blows, and a little by itself in a fight. A hit taken costs some | Shot: one arrow, through all in its way | Volley: arrows fall on a long stretch of road, and nobody under them can strike | Rolls further, moves faster | Less health |
+| **Cinderhand** | Heat: hits landed; it cools when he stops, but a full one stays | Brand: his next few hits burn | Pyre: a wall of fire along the road that stays and burns (Fire) | Finishers leave a little fire | Flasks heal less; his own Pyre burns him too |
+
+- **The great one is meant to be worth the wait.** `mender`, who spends half a meter as soon as it is of any use, does worse over the five bosses than `learner`, who waits: by far for a Ranger, by about five points in a hundred for a Cleric and a Cinderhand. For a Warden the two are even.
+- **Nothing is spent for nothing.** With nobody in sight an attacking spell is not cast, and somebody who holds Power beside a fallen friend raises him and casts nothing, unless it is a Dawnburst.
+- **Squire is mild to the Cinderhand.** His own fire takes a point at a time there, and never the last. The small fires of his finishers never burn him, on any difficulty.
+- **The player's colour stays his.** The cloak is green or rust whatever he is; a class is what he wears over it: a Warden's great shoulder of blue steel, a Ranger's hood, hide and quiver, a Cinderhand's coal-black mail and burning hand.
+- Skarn, who is full of fire, takes little from it. Harrowroot's hollow takes more, but it is seldom open, and that is no easy fight for a Cinderhand.
 
 ### 11.4 Stage three: the Thornwood
 

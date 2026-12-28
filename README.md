@@ -23,7 +23,7 @@ Then the wheel turns, and the road begins again, harder, with your gifts in hand
 
 ## How to play
 
-Walk, and five buttons: **Hit**, **Big**, **Roll**, and now and then a Dawnburst or a drink. A child who only ever presses Hit can finish the game on Squire.
+Walk, and five buttons: **Hit**, **Big**, **Roll**, and now and then a spell or a drink. A child who only ever presses Hit can finish the game on Squire.
 
 | | Player 1, or alone | Player 2, or alone | Gamepad |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Walk, and five buttons: **Hit**, **Big**, **Roll**, and now and then a Dawnburst
 | Hit (the sword) | F | K | X |
 | Big (the Twinhead) | G | L | Y |
 | Roll | H | ; | A |
-| Dawnburst | T | O | B |
+| Power (your spells) | T | O | B |
 | Drink | Y | P | LT or RT |
 | Pause | Esc | Esc | Start |
 
@@ -46,8 +46,9 @@ Alone, both sets of keys work, and Space rolls too. In the menus: arrows, Enter 
 - **Roll, then Hit** is a dash blow. **Hold Hit** to draw back, and let go for a strong one. With the sword that is a spin, with the spear a long thrust through everybody in a line.
 - **Hit and Big are your two hands.** Where a stage begins, and by every Beacon that burns, there is a rack: press Power beside it, and put any weapon in either hand. Each does something else there.
 - **A flash and a horn** mean that a blow is coming. Roll.
-- **When Faith is full,** Dawnburst heals you, throws enemies off balance and turns bone piles to dust.
-- **A fallen friend:** stand beside them and hold Dawnburst.
+- **What are you?** A **Cleric** heals, a **Warden** stands fast behind stone, a **Ranger** keeps away and shoots, a **Cinderhand** burns things, himself too. Choose with your name, or change at the rack where a stage begins.
+- **Power casts what is ready:** a small spell from half a bar, a great one from a full bar. The great one is worth the wait.
+- **A fallen friend:** stand beside them and hold Power.
 - **A gift** from every boss goes to one weapon, for good.
 - **Squire** is for a first game: you get up where you fall, three times. **Knight** sends you back to the Beacon, and your Sparks stay where you fell.
 

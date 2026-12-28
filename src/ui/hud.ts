@@ -10,7 +10,7 @@ import { drawForged, measureForged, METALS } from '../render/forge';
 import { STREAKS } from '../render/fx/shapes';
 import { PALETTE } from '../render/palette';
 import type { Ctx } from '../render/types';
-import { elfOf, isAlive, playerOf, pointsOn } from '../sim';
+import { elfOf, isAlive, playerOf, pointsOn, rackBy } from '../sim';
 import type { PlayerSlot, SimEvent, SimState } from '../sim/types';
 import { createBanners } from './banner';
 import { drawFace, drawFlask, drawGetUp, drawSpark, drawWeapon, FACE_SIZE, WEAPON_SIZE } from './icons';
@@ -192,15 +192,19 @@ function drawPlayer(game: Game, ctx: Ctx, player: number, { time, lag, grew, win
 
   // One thing at a time to press, the most pressing first.
   const other = state!.players.findIndex((p, i) => i !== player && p.joined && p.fallen);
+  // Beside a rack Power is for that. What is good for more than a wound is spoken of as soon as there is half a meter, but quietly: the great one may be worth the wait.
+  const spell = read.spell && !rackBy(state!, player) ? read.spell : null;
+  const small = spell?.is === 'lesser' && !spell.spell.heals;
   const prompt =
     slot.fallen ? null
     : player === 1 && idle > AWAY_STEPS ? ['Gone?', { key: game.label('pause', player) }, 'then PLAYER 2 LEAVES']
     : holdsBack(state!, player) ? ['Your friend waits. Go right!']
     : other >= 0 ? ['Stand by your friend. Hold', { key: game.label('power', player) }]
     : low && read.flasks > 0 ? ['Drink', { key: game.label('flask', player) }]
-    : read.spell && (full || low) ? [{ key: game.label('power', player) }, `${read.spell.spell.name}!`]
+    : spell && (full || low || small) ? [{ key: game.label('power', player) }, `${spell.spell.name}${small ? '' : '!'}`]
     : null;
-  if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: PALETTE.gold, lit: blink });
+  const quiet = small && !!spell && prompt?.at(-1) === spell.spell.name;
+  if (prompt) drawPrompt(ctx, prompt, flip ? VIEW.width - EDGE : EDGE, 62, { align: flip ? 'right' : 'left', colour: quiet ? PALETTE.mist : PALETTE.gold, lit: !quiet && blink });
 
   if (game.phase === 'stage') drawCombo(ctx, read.combo, read.both, grew, flip, options, time);
 }

@@ -72,6 +72,8 @@ export interface StrikeDef {
   wrecks?: number;
   /** Where the difficulty is `mild`, multiplies its harm to players once more. */
   mild?: number;
+  /** Of a class's spell. Its hits keep a combo going, but are no part of it: they pay neither the meter nor Sparks. */
+  spell?: boolean;
   /** Holds whoever it hits to the ground for so many steps (`Fighter.rooted`): no push, no fall, and open meanwhile. One who is `steady` can still strike, but not walk. */
   roots?: number;
 }
@@ -207,6 +209,10 @@ export interface PatchDef extends StrikeDef {
   slides?: number;
   /** While it is live, whoever walks on it has only this share of their speed. A roll is as quick as ever. Only for those it `harms`. */
   slows?: number;
+  /** While it is live, whoever is on the side it does not harm and stands on it takes only this share of any harm. */
+  shelters?: number;
+  /** Whoever laid it burns in it as well, for this share of its harm. Left out, nobody is harmed by what is their own. */
+  own?: number;
   /** Id in `src/render/props/patches.ts`. */
   look: string;
 }
@@ -421,6 +427,8 @@ export interface SpellDef {
   id: string;
   name: string;
   about: string;
+  /** Only good for somebody who is hurt: the HUD speaks of it only then. */
+  heals?: boolean;
 }
 
 /** What a class changes in the elf himself. Each multiplies: his health, how fast he walks, how far he rolls, how fast stamina comes back, what a Dewflask heals him. */
@@ -434,6 +442,8 @@ export interface ClassDef {
   about: string;
   /** `rule` is what fills it: an id in `src/sim/meters`. `colours` are the four rows of its bar, from the top. */
   meter: { name: string; full: number; rule: string; colours?: readonly [string, string, string, string] };
+  /** What fills it, for the class screen. */
+  fills: string;
   /** Power casts what is ready: the great one with a full meter, and the lesser with `SPELLS.lesser` of it, which it costs. */
   spells: { lesser: SpellDef; great: SpellDef };
   knack: { id: string; about: string };
@@ -562,7 +572,7 @@ export type Lesson = Button | 'move' | 'finish' | 'dash' | 'held';
 
 export interface SignPlace {
   x: number;
-  /** Its words, with the reader's key put in place of each `{light}`, `{move}` and so on. */
+  /** Its words, with the reader's key put in place of each `{light}`, `{move}` and so on, and `{meter}` and `{great}` as his class calls them. */
   text: string;
   action?: Lesson;
 }

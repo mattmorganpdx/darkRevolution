@@ -147,9 +147,18 @@ it('seats two players from the title, and each names their own elf', () => {
   press({ typed: 'oak' });
   press({ confirm: true });
   expect(game.phase).toBe('class');
+  // One after the other, and back again to think better of it.
+  press({ right: true });
   press({ confirm: true });
+  press({ left: true });
+  press({ back: true });
+  press({ right: true });
   press({ confirm: true });
-  expect(game.state!.players.map((p) => p.joined && p.name)).toEqual(['ASH', 'OAK']);
+  press({ left: true });
+  press({ confirm: true });
+  expect(game.phase).toBe('difficulty');
+  press({ confirm: true });
+  expect(game.state!.players.map((p) => p.joined && [p.name, p.cls])).toEqual([['ASH', 'ranger'], ['OAK', 'cinderhand']]);
 });
 
 it('keeps the first player on the gamepad when a second joins on the keys, and lets them change', () => {
@@ -419,6 +428,21 @@ describe('the rack', () => {
     again.game.draftStage('cinder-road');
     again.game.startStage();
     expect(hands(again)).toEqual({ hit: 'twinhead', big: 'spear' });
+  });
+
+  it('changes the class where a stage begins, and it is kept', () => {
+    const made = begun();
+    const { game, run, press, kept } = made;
+    run(1, { power: true });
+    run(20);
+    run(1, { moveZ: -1 });
+    expect(game.state!.players[0].cls).toBe('warden');
+    press({ confirm: true });
+    const again = play(kept);
+    again.game.draftStage('cinder-road');
+    again.game.startStage();
+    expect(again.game.state!.players[0].cls).toBe('warden');
+    expect(again.game.state!.fighters[0].maxHealth).toBeGreaterThan(100);
   });
 
   it('waits for two, and each has their own', () => {

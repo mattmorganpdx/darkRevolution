@@ -101,6 +101,7 @@ export function createFighterPainter(): FighterPainter {
         def,
         time,
         colour: state.players[playerOf(state, f.id)]?.colour ?? null,
+        cls: state.players[playerOf(state, f.id)]?.cls,
         gifts: state.players[playerOf(state, f.id)]?.gifts,
         lessFlashing: options.lessFlashing,
         memory: { drawn: state.step - swapped < 60 ? state.step - swapped : null },

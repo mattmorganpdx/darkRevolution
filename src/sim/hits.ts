@@ -1,4 +1,6 @@
+import { BRAND } from '../data/classes/cinderhand';
 import { DAWNBURST } from '../data/classes/cleric';
+import { STAND } from '../data/classes/warden';
 import { fighters } from '../data/fighters';
 import { LENGTHS, POISE, PUSH, ROOTED, TEMPER } from '../data/tuning';
 import { isOpen, ruleFor } from './actions';
@@ -7,6 +9,7 @@ import { attackOf, doneAt } from './attack-clock';
 import { hurtBox, hurtBoxes, overlap, partBox, strikeBoxes } from './boxes';
 import { at, begin, bossShare, leastHealth, playerOf, stagger } from './fighter';
 import { holdOf } from './hold';
+import { shelterOf } from './patches';
 import { fill } from './spells';
 import type { Fighter, Fit, PartState, Point, Side, World } from './types';
 
@@ -76,15 +79,20 @@ export function placeOf({ whom, part, box }: Blow): Point {
   return { x: middle(box.x0, box.x1, hurt.x0, hurt.x1), y: middle(box.y0, box.y1, hurt.y0, hurt.y1), z: place ? (hurt.z0 + hurt.z1) / 2 : whom.z };
 }
 
-/** What a blow takes from its target, by its kind, by how often its weapon has been tempered, by a Dawnburst's glow, and by how open the target is. */
+/** A blow of a weapon that burns, for it is one of those a Brand counts. */
+const isBranded = ({ by, weapon }: Pick<Blow, 'by' | 'weapon'>): boolean => !!weapon && !!by && by.brands > 0;
+
+/** What a blow takes from its target, by its kind, by how often its weapon has been tempered, by a Dawnburst's glow or a Brand, by how open the target is, and by what shelters it. */
 export function harmOf({ state, difficulty }: World, { by, whom, part, def, weapon }: Blow): { harm: number; fit: Fit } {
   const target = fighters.get(whom.def);
-  const times = (target.parts?.find((p) => p.id === part)?.takes ?? target.takes)[def.kind] ?? 1;
+  const takes = target.parts?.find((p) => p.id === part)?.takes ?? target.takes;
+  const times = takes[def.kind] ?? 1;
   const glow = by && by.glow > 0 && (target.leavesPile || target.bones) ? DAWNBURST.glow.harm : 1;
   const temper = weapon ? TEMPER[state.players[playerOf(state, by?.id ?? null)]?.tempers[weapon] ?? 0] : 1;
   const open = (whom.action.kind === 'stagger' ? (target.staggerTakes ?? 1) : 1) * (whom.rooted ? ROOTED.takes : 1);
-  const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) : 1;
-  return { harm: Math.round(def.harm * times * temper * glow * open * hard), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
+  const hard = whom.team === 'elves' ? difficulty.enemyHarm * ((difficulty.mild && def.mild) || 1) * (whom.stands > 0 ? STAND.takes : 1) * shelterOf(state, whom) : 1;
+  const fire = isBranded({ by, weapon }) ? BRAND.harm * (takes.fire ?? 1) * open : 0;
+  return { harm: Math.round(def.harm * times * temper * glow * open * hard + fire), fit: times > 1 ? 'right' : times < 1 ? 'wrong' : 'plain' };
 }
 
 /** Takes health for a blow, and fells the target if that was the last of it. Gives back whether it was. */
@@ -119,6 +127,7 @@ function hitPart(world: World, blow: Blow, part: PartState): void {
   part.health = Math.max(0, part.health! - harm);
   const place = placeOf(blow);
   emit(hitOf(blow, { fit, harm, hold, knocksDown: false, fells: false, at: place }));
+  if (isBranded(blow)) blow.by!.brands--;
   if (part.health > 0) return;
   part.there = false;
   emit({ type: 'partBroken', who: blow.whom.id, part: part.id, at: place });
@@ -140,7 +149,8 @@ function land(world: World, blow: Blow): void {
   if (!staggers) whom.poise -= def.poiseHarm / (target.boss ? bossShare(state) : 1);
   // What only burns leaves poise alone.
   if (def.poiseHarm > 0) whom.shaken = POISE.rest;
-  const breaks = def.poiseHarm > 0 && (staggers || whom.poise <= 0);
+  // Whoever Stands is hurt, and goes on with what he does.
+  const breaks = def.poiseHarm > 0 && whom.stands <= 0 && (staggers || whom.poise <= 0);
   const falls = def.knocksDown && breaks && !target.steady;
   const fells = harm >= whom.health && !leastHealth(whom);
   const hold = holdOf(def, fit, fells);
@@ -148,12 +158,14 @@ function land(world: World, blow: Blow): void {
   emit(hitOf(blow, { fit, harm, hold, knocksDown: falls, fells, at: placeOf(blow) }));
   if (target.sparks > 0) fill(state, playerOf(state, by?.id ?? null), def.blesses);
 
+  const burns = isBranded(blow) ? BRAND.burns : def.burns;
+  if (isBranded(blow)) by!.brands--;
   if (takeHarm(world, blow, harm)) return;
-  if (def.burns) {
+  if (burns) {
     // One who burns already goes on at the same beat, or quick blows would put off the next of it for ever.
-    const { every, steps } = def.burns;
+    const { every, steps } = burns;
     const beat = whom.burn && whom.burn.every === every ? whom.burn.steps % every : 0;
-    whom.burn = { ...def.burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
+    whom.burn = { ...burns, steps: beat ? steps - every + beat : steps, by: by?.id ?? null };
   }
   if (def.roots) {
     holdDown(world, whom, def.roots);

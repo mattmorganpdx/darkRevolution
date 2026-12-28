@@ -5,6 +5,7 @@ import { createLight } from './light';
 import { createPulse } from './pulse';
 import { createShake } from './shake';
 import { createShapes } from './shapes';
+import { createSpells } from './spells';
 import { createCrown } from './crown';
 import { createTilt } from './tilt';
 import { createSprays } from './sprays';
@@ -14,5 +15,5 @@ export function createFx(): Layer[] {
   const pulse = createPulse();
   const bits = createBits(pulse);
   // The bits move before new ones are thrown.
-  return [{ update: pulse.read, draw() {} }, createShake(pulse), bits, createSprays(pulse, bits), createLight(pulse), createShapes(pulse), createFlights(pulse), createCrown(pulse), createTilt()];
+  return [{ update: pulse.read, draw() {} }, createShake(pulse), bits, createSprays(pulse, bits), createLight(pulse), createSpells(pulse), createShapes(pulse), createFlights(pulse), createCrown(pulse), createTilt()];
 }

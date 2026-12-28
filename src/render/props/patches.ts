@@ -13,6 +13,7 @@ import { drawLine, fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
 import { NEAR_Y, project } from '../view';
 import type { Standing } from '.';
+import { pyre, shields, volley } from './spells';
 
 interface Seen {
   frame: RoadFrame;
@@ -25,11 +26,11 @@ interface Seen {
   x: number;
   y: number;
 }
-interface PatchLook {
+export interface PatchLook {
   ground(seen: Seen): void;
   flames?(seen: Seen): Standing[];
 }
-const radiusOf = (size: PatchShape) => (size.is === 'strip' ? size.width / 2 : size.radius);
+export const radiusOf = (size: PatchShape) => (size.is === 'strip' ? size.width / 2 : size.radius);
 
 /** Small fires all over a round place. */
 const flames: PatchLook = {
@@ -443,7 +444,7 @@ const bough: PatchLook = {
   flames: ({ frame, p, live }) => draggedBough(frame, p, live),
 };
 
-const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth, root, bough };
+const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth, root, bough, shields, volley, pyre };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

@@ -22,10 +22,13 @@ export interface Quarry {
   side: Side;
 }
 
-/** The player's elf to go after: the nearest, but not one that has its hands full, and it does not change its mind for little. */
+/** How much nearer somebody seems who Stands. */
+const DARES = 400;
+
+/** The player's elf to go after: the nearest, but not one that has its hands full, and it does not change its mind for little. One who Stands before any other. */
 export function quarryOf({ state, me }: MindView): Quarry | null {
   const cost = (f: Fighter) =>
-    Math.abs(f.x - me.x) + 2 * Math.abs(f.z - me.z) + 30 * state.fighters.filter((o) => o.id !== me.id && o.team === me.team && isAlive(o) && o.target === f.id).length - (f.id === me.target ? 60 : 0);
+    Math.abs(f.x - me.x) + 2 * Math.abs(f.z - me.z) + 30 * state.fighters.filter((o) => o.id !== me.id && o.team === me.team && isAlive(o) && o.target === f.id).length - (f.id === me.target ? 60 : 0) - (f.stands > 0 ? DARES : 0);
   const standing = state.fighters.filter((f) => f.team !== me.team && isAlive(f)).sort((a, b) => cost(a) - cost(b));
   // In the middle of an attack it keeps to the one it began on.
   const target = (me.action.kind === 'attack' && standing.find((f) => f.id === me.target)) || standing[0];

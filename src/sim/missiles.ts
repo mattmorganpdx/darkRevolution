@@ -5,7 +5,7 @@ import { ROAD, VIEW } from '../data/tuning';
 import { isOpen } from './actions';
 import { arrive } from './arrive';
 import { attackOf } from './attack-clock';
-import { hurtBox, hurtBoxes, overlap, strikeBoxes, type WorldBox } from './boxes';
+import { hurtBox, overlap, placeUnder, strikeBoxes, type WorldBox } from './boxes';
 import { fighterOf, isAlive } from './fighter';
 import { awayFrom, deal } from './hits';
 import { layPatch } from './patches';
@@ -155,7 +155,8 @@ function endOf(world: World, m: Missile): SimEventOf<'missileEnded'>['how'] | nu
   for (const whom of state.fighters) {
     if (whom.team === m.team || m.passed.includes(whom.id)) continue;
     // What goes on through whoever is in its way goes past what cannot be hurt, to what can.
-    const place = hurtBoxes(whom).find((each) => overlap(each.box, box) && !(def.through && whom.parts.some((p) => p.id === each.part && p.warded)));
+    const found = placeUnder(whom, (each) => overlap(each, box));
+    const place = def.through && whom.parts.some((p) => p.id === found?.part && p.warded) ? undefined : found;
     if (!place) continue;
     // Whoever rolls through it is through it, even if the roll ends inside.
     if (whom.action.kind === 'roll' && !isOpen(whom)) m.passed.push(whom.id);

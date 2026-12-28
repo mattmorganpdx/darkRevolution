@@ -187,6 +187,36 @@ const shatter = (luck: () => number): Note[] => [
   ...Array.from({ length: 9 }, (_, i) => ring(1500 + luck() * 1900, 0.2, 0.09, i * 0.03 + luck() * 0.05, 0.3)).flat(),
 ];
 
+/** The moment of each spell. One that is not here, and a great one of light, sounds as a Dawnburst does. */
+const SPELLS: Partial<Record<string, (luck: () => number) => Note[]>> = {
+  mend: () => [...bell(pitch('A4'), 1.1, 0.2), ...chime('D5 F#5 A5', 0.07, 0.12)],
+  // Stone set down on stone, and a low note that holds.
+  stand: (luck) => [...slam(0.5, luck).notes, ...ring(330, 0.9, 0.18, 0.02, 0.4), { voice: 'horn', at: 0.03, length: 0.8, level: 0.2, hz: pitch('D3'), attack: 0.06, held: 0.4, wet: 0.4 }],
+  bulwark: () => [
+    { voice: 'horn', at: 0, length: 1.5, level: 0.24, hz: pitch('D3'), attack: 0.06, held: 0.8, wet: 0.6 }, { voice: 'horn', at: 0.05, length: 1.5, level: 0.2, hz: pitch('A3'), attack: 0.08, held: 0.8, wet: 0.6 },
+    ...choir(['D3', 'A3', 'D4'], 0.05, 1.4, 0.09), ...bell(pitch('D3'), 1.8, 0.24),
+  ],
+  // The arrow itself is heard as it leaves.
+  shot: () => chime('A5 D6', 0.05, 0.12, { long: 0.3 }),
+  // Many strings at once, and up they go.
+  volley: (luck) => [
+    ...Array.from({ length: 7 }, (_, i): Note => ({ voice: 'triangle', at: i * 0.022, length: 0.16, level: 0.3, hz: (300 + i * 40) * about(luck), to: 150 })),
+    breath(1400, 5200, 0.5, 0.36, 0.05), ...chime('A4 D5 A5', 0.06, 0.14),
+  ],
+  brand: (luck) => [...blaze(0.45, luck), ...ring(660, 0.7, 0.16, 0.05, 0.4)],
+  pyre: (luck) => [...breathing(luck), ...bell(pitch('D3'), 1.6, 0.24), { voice: 'sine', at: 0, length: 0.5, level: 0.45, hz: 100, to: 40 }],
+};
+/** And what some of them lay on the road, as it begins to do its work. */
+const GROUND: Partial<Record<string, (luck: () => number) => Note[]>> = {
+  bulwark: (luck) => [...slam(0.9, luck).notes, ...Array.from({ length: 6 }, (_, i): Note => ({ voice: 'triangle', at: 0.03 + i * 0.04, length: 0.12, level: 0.3, hz: (150 + 22 * i) * about(luck), to: 80 }))],
+  // They strike the road one after another for as long as they fall.
+  volley: (luck) => Array.from({ length: 18 }, (_, i): Note[] => {
+    const at = 0.06 + i * 0.09 + luck() * 0.03;
+    return [{ voice: 'noise', at: Math.max(0, at - 0.06), length: 0.09, level: 0.16, filter: { type: 'bandpass', hz: 4600, to: 2000, q: 3 } }, { voice: 'triangle', at, length: 0.07, level: 0.3, hz: 260 * about(luck, 0.3), to: 120 }];
+  }).flat(),
+  cinders: (luck) => blaze(0.18, luck),
+};
+
 /** Everything that happens has a line, so that a new event cannot be forgotten. Null is for what is meant to be silent. */
 export const CUES: Cues<GameEvent> = {
   // ---- The fight
@@ -224,7 +254,7 @@ export const CUES: Cues<GameEvent> = {
   nipped: (_, { luck }) => one([...snaps(luck, 2, 0.05, 0.24, 0.1), { voice: 'square', at: 0.01, length: 0.09, level: 0.09, hz: 330, to: 190, filter: { type: 'lowpass', hz: 1400 } }], { family: 'nip' }),
   letGo: ({ shaken }, { luck }) => one([breath(500, 1700, 0.2, 0.26), ...snaps(luck, shaken ? 5 : 2, 0.14, shaken ? 0.34 : 0.18, 0.2, 0.03)], { family: 'cling' }),
   // ---- In the air and on the ground
-  missileThrown: ({ missile }, { luck }) => (missile === 'gob' ? one(blaze(0.3, luck), { family: 'throw' }) : missile === 'pod' ? one([{ voice: 'triangle', at: 0, length: 0.08, level: 0.4, hz: 520 * about(luck), to: 210 }, { voice: 'noise', at: 0.02, length: 0.5, level: 0.24, attack: 0.1, filter: { type: 'bandpass', hz: 1700, to: 600, q: 1.4 }, wet: 0.2 }], { family: 'throw' }) : missile === 'thorn' ? one([{ voice: 'triangle', at: 0, length: 0.14, level: 0.34, hz: 170 * about(luck), to: 420 }, { voice: 'noise', at: 0.02, length: 0.22, level: 0.26, attack: 0.02, filter: { type: 'bandpass', hz: 2600, to: 1200, q: 3 } }], { family: 'throw' }) : one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 330 * about(luck), to: 180 }, { voice: 'noise', at: 0.01, length: 0.24, level: 0.3, attack: 0.02, filter: { type: 'bandpass', hz: 4200, to: 1500, q: 3 } }], { family: 'throw' })),
+  missileThrown: ({ missile }, { luck }) => (missile === 'gob' ? one(blaze(0.3, luck), { family: 'throw' }) : missile === 'shot' ? one([{ voice: 'triangle', at: 0, length: 0.2, level: 0.5, hz: 440 * about(luck), to: 165 }, ...ring(1320, 0.4, 0.1, 0, 0.4), { voice: 'noise', at: 0.01, length: 0.34, level: 0.42, attack: 0.02, filter: { type: 'bandpass', hz: 5200, to: 1400, q: 2.5 } }], { family: 'throw' }) : missile === 'pod' ? one([{ voice: 'triangle', at: 0, length: 0.08, level: 0.4, hz: 520 * about(luck), to: 210 }, { voice: 'noise', at: 0.02, length: 0.5, level: 0.24, attack: 0.1, filter: { type: 'bandpass', hz: 1700, to: 600, q: 1.4 }, wet: 0.2 }], { family: 'throw' }) : missile === 'thorn' ? one([{ voice: 'triangle', at: 0, length: 0.14, level: 0.34, hz: 170 * about(luck), to: 420 }, { voice: 'noise', at: 0.02, length: 0.22, level: 0.26, attack: 0.02, filter: { type: 'bandpass', hz: 2600, to: 1200, q: 3 } }], { family: 'throw' }) : one([{ voice: 'triangle', at: 0, length: 0.12, level: 0.3, hz: 330 * about(luck), to: 180 }, { voice: 'noise', at: 0.01, length: 0.24, level: 0.3, attack: 0.02, filter: { type: 'bandpass', hz: 4200, to: 1500, q: 3 } }], { family: 'throw' })),
   missileEnded({ how }, { luck }) {
     // The hit itself has been heard.
     if (how === 'hit') return null;
@@ -249,7 +279,7 @@ export const CUES: Cues<GameEvent> = {
   rooted: (_, { luck }) => one([{ voice: 'noise', at: 0, length: 0.3, level: 0.3, attack: 0.03, filter: { type: 'lowpass', hz: 900, to: 260 } }, ...bends(luck, 0.32, 0.24, 1.6)], { family: 'rooted' }),
   // Only what can be got out of the way of is worth a warning: it swells until it is live.
   patchLaid: ({ warns }) => (warns < 20 ? null : one([{ voice: 'horn', at: 0, length: warns / 60, level: 0.1, hz: 196, to: 233, attack: warns / 80, held: 0.05, wet: 0.35 }, breath(500, 1900, warns / 60, 0.16)], { family: 'smoulder' })),
-  patchLit: ({ patch }, { luck }) => (patch === 'thorns' ? one([...snaps(luck, 8, 0.28, 0.3, 0.45), { voice: 'noise', at: 0, length: 0.3, level: 0.3, filter: { type: 'lowpass', hz: 700, to: 200 } }], { family: 'thorns' }) : ['tail', 'bough'].includes(patches.get(patch).look) ? one([breath(140, 520, 1.1, 0.5), { voice: 'noise', at: 0.1, length: 1.1, level: 0.4, attack: 0.3, held: 0.4, filter: { type: 'lowpass', hz: 700, to: 240 } }, { voice: 'sine', at: 0, length: 0.9, level: 0.4, hz: 66, to: 40, attack: 0.2 }], { family: 'swish' }) : patches.get(patch).kind === 'fire' ? one(blaze(Math.min(1, patches.get(patch).harm / 22), luck), { family: 'blaze' }) : slam(0.7, luck)),
+  patchLit: ({ patch }, { luck }) => (GROUND[patch] ? one(GROUND[patch](luck), { family: 'spell' }) : patch === 'thorns' ? one([...snaps(luck, 8, 0.28, 0.3, 0.45), { voice: 'noise', at: 0, length: 0.3, level: 0.3, filter: { type: 'lowpass', hz: 700, to: 200 } }], { family: 'thorns' }) : ['tail', 'bough'].includes(patches.get(patch).look) ? one([breath(140, 520, 1.1, 0.5), { voice: 'noise', at: 0.1, length: 1.1, level: 0.4, attack: 0.3, held: 0.4, filter: { type: 'lowpass', hz: 700, to: 240 } }, { voice: 'sine', at: 0, length: 0.9, level: 0.4, hz: 66, to: 40, attack: 0.2 }], { family: 'swish' }) : patches.get(patch).kind === 'fire' ? one(blaze(Math.min(1, patches.get(patch).harm / 22), luck), { family: 'blaze' }) : slam(0.7, luck)),
   rammed: ({ broken }, { luck }) => one([...slam(broken ? 1 : 0.8, luck).notes, ...(broken ? crash(luck, 1) : [])], { family: 'slam' }),
   // Snort, hoof, and the horn is over.
   chargeSet: (_, { luck }) => one([...snort(0, 0.42), { voice: 'triangle', at: 0, length: 0.1, level: 0.5, hz: 240 * about(luck), to: 90 }, ...ring(880, 0.3, 0.14, 0, 0.4)], { family: 'set' }),
@@ -324,7 +354,7 @@ export const CUES: Cues<GameEvent> = {
     return rank > 0 ? one(chime(['A4 D5', 'A4 D5 F5', 'D5 F5 A5 D6'][rank - 1] ?? 'D5 A5', 0.06, 0.2)) : null;
   },
   comboEnded: ({ count }) => (count < 5 ? null : one(chime(count < COMBO.ranks[2].from ? 'A4 F4 D4' : 'D5 A4 F4 D4', 0.07, 0.13, { long: 0.3 }))),
-  powerCast: ({ power }) => power === 'mend' ? one([...bell(pitch('A4'), 1.1, 0.2), ...chime('D5 F#5 A5', 0.07, 0.12)], { family: 'spell' }) : one([
+  powerCast: ({ power }, { luck }) => SPELLS[power] ? one(SPELLS[power](luck), { family: 'spell' }) : one([
     ...bell(pitch('D4'), 2.6, 0.34), ...bell(pitch('A4'), 2, 0.12, 0.09), ...choir(['D3', 'A3', 'D4', 'F#4', 'A4'], 0.02, 2.1, 0.13, 0.12),
     { voice: 'sine', at: 0, length: 0.5, level: 0.5, hz: 120, to: 42 }, { voice: 'noise', at: 0, length: 0.9, level: 0.35, attack: 0.08, filter: { type: 'bandpass', hz: 900, to: 5200, q: 0.8 }, wet: 0.4 },
   ], { hush: 1.6 }),

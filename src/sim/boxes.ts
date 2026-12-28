@@ -33,6 +33,12 @@ export function hurtBoxes(f: Fighter): Array<{ part: string | null; box: WorldBo
   return fighters.get(f.def).bodiless ? parts : [{ part: null, box: hurtBox(f) }, ...parts];
 }
 
+/** Which of these places something that is no swing reaches: one that can be hurt before one that cannot. */
+export function placeUnder(f: Fighter, reaches: (box: WorldBox) => boolean): { part: string | null; box: WorldBox } | undefined {
+  const places = hurtBoxes(f).filter(({ box }) => reaches(box));
+  return places.find(({ part }) => !f.parts.find((p) => p.id === part)?.warded) ?? places[0];
+}
+
 export function placeBox(f: Pick<Fighter, 'x' | 'y' | 'z' | 'facing'>, box: StrikeBox): WorldBox {
   const [a, b] = [f.x + f.facing * box.x0, f.x + f.facing * box.x1];
   return { x0: Math.min(a, b), x1: Math.max(a, b), y0: f.y + box.y0, y1: f.y + box.y1, z0: f.z - box.z, z1: f.z + box.z };

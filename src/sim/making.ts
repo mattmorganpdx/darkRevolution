@@ -1,7 +1,9 @@
+import { classes } from '../data/classes';
+import { CINDERS } from '../data/classes/cinderhand';
 import type { MakeDef } from '../data/types';
 import { attackOf } from './attack-clock';
 import { arrive } from './arrive';
-import { fighterOf, isAlive } from './fighter';
+import { fighterOf, isAlive, playerOf } from './fighter';
 import { throwMissile } from './missiles';
 import { partOf } from './parts';
 import { layPatch } from './patches';
@@ -13,11 +15,18 @@ export function make(world: World, f: Fighter): void {
   const { action } = f;
   if (action.kind !== 'attack') return;
   const { def, at } = attackOf(f)!;
+  if (action.by === 'finisher' && at === def.windup) leaveFire(world, f);
   if (!def.makes) return;
   for (let next = action.made ?? 0; next < def.makes.length && def.makes[next].at <= at; next++) {
     makeOne(world, f, def.makes[next]);
     action.made = next + 1;
   }
+}
+
+/** The Cinderhand's knack: every finisher leaves a little fire, whether it hits or not. */
+function leaveFire(world: World, f: Fighter): void {
+  const slot = world.state.players[playerOf(world.state, f.id)];
+  if (slot && classes.get(slot.cls).knack.id === 'cinders') layPatch(world, CINDERS.patch, { x: f.x + f.facing * CINDERS.ahead, z: f.z, dir: f.facing, by: f });
 }
 
 function makeOne(world: World, f: Fighter, what: MakeDef): void {
