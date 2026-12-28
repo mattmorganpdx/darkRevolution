@@ -3,6 +3,7 @@ import type { Action, ActionKind, Fighter } from '../types';
 import { aim } from './aim';
 import { attack } from './attack';
 import { cast } from './cast';
+import { cling } from './cling';
 import { dead } from './dead';
 import { down, rise } from './down';
 import { drop } from './drop';
@@ -44,6 +45,7 @@ const rules: { [K in ActionKind]: ActionRule<K> } = {
   guard,
   aim,
   pile,
+  cling,
 };
 
 export const ruleFor = (action: Action): ActionRule => rules[action.kind] as unknown as ActionRule;

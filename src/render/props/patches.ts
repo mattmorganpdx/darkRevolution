@@ -8,7 +8,7 @@ import type { Patch } from '../../sim/types';
 import { ring } from '../fx/shapes';
 import { sweepingTail } from '../giants/skarn/tail';
 import { drawFlame, glow } from '../light';
-import { fillPolygon } from '../pixels';
+import { drawLine, fillPolygon } from '../pixels';
 import type { RoadFrame } from '../types';
 import { NEAR_Y, project } from '../view';
 import type { Standing } from '.';
@@ -333,7 +333,50 @@ const mouth: PatchLook = {
   },
 };
 
-const looks: Record<string, PatchLook> = { flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth };
+/** The road cracks, and pale points push up through it; then it is a tangle to the knee, for as long as it lasts. */
+const thorns: PatchLook = {
+  ground({ frame: { ctx, options, time }, size, live, t, x, y }) {
+    const r = radiusOf(size);
+    ctx.fillStyle = 'rgba(20, 10, 14, 0.55)';
+    if (live) for (let dy = -r; dy <= r; dy += 2) {
+      const half = Math.round(Math.sqrt(r * r - dy * dy) * 0.96);
+      ctx.fillRect(Math.round(x) - half, Math.round(y + dy), half * 2, 2);
+    }
+    const lit = options.lessFlashing || t < 0.6 || Math.floor(time / 4) % 2 === 0;
+    if (!live) ring(ctx, x, y, r, r, lit ? '#f0a8a8' : '#92465c', 2);
+    else ring(ctx, x, y, r, r, '#6b2f45', 1);
+    if (live) return;
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + 0.3;
+      const out = r * Math.min(1, t * 1.4 + 0.2);
+      drawLine(ctx, [x + Math.cos(a) * 3, y + Math.sin(a) * 3], [x + Math.cos(a + 0.25) * out * 0.5, y + Math.sin(a + 0.25) * out * 0.5], '#120b0e', 2);
+      drawLine(ctx, [x + Math.cos(a + 0.25) * out * 0.5, y + Math.sin(a + 0.25) * out * 0.5], [x + Math.cos(a) * out, y + Math.sin(a) * out], '#120b0e');
+    }
+  },
+  flames({ frame: { ctx, camera }, p, size, live, t }) {
+    const r = radiusOf(size);
+    const up = live ? Math.min(1, t * 24 + 0.3, (1 - t) * 14) : 0.24 * t;
+    return Array.from({ length: 11 }, (_, i): Standing => {
+      const [a, out] = [i * 2.4, r * Math.sqrt((i + 0.4) / 11.5) * 0.92];
+      const z = p.z + Math.sin(a) * out;
+      return { z, draw() {
+        if (z < -4 || z > ROAD.depth + 4) return;
+        const { x, y } = project(camera, p.x + Math.cos(a) * out, 0, z);
+        const high = (9 + ((i * 5) % 6)) * up;
+        const side = i % 2 ? 1 : -1;
+        if (live) {
+          drawLine(ctx, [x - side * 7, y], [x - side * 2, y - high * 0.8], '#160b10', 4);
+          drawLine(ctx, [x - side * 2, y - high * 0.8], [x + side * 6, y], '#160b10', 4);
+          drawLine(ctx, [x - side * 7, y], [x - side * 2, y - high * 0.8], '#92465c', 2);
+          drawLine(ctx, [x - side * 2, y - high * 0.8], [x + side * 6, y], '#6b2f45', 2);
+        }
+        fillPolygon(ctx, [[x - 2, y - high * 0.4], [x + side * 2, y - high - 4], [x + 2, y - high * 0.4]], '#e4d4b0');
+      } };
+    });
+  },
+};
+
+const looks: Record<string, PatchLook> = { thorns, flames, pillar, shock, wall, hall, grate, tilt, bones, blaze, breath, tail, vent, mouth };
 
 function flameAt({ ctx, camera, time }: RoadFrame, at: number, z: number, high: number, turn: number, kind: 'ember' | 'blue'): void {
   const { x, y } = project(camera, at, 0, z);

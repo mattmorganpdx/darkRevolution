@@ -78,6 +78,7 @@ function resetRoad(state: SimState): void {
   state.stage.locked = false;
   state.stage.encounter = null;
   state.stage.quiet = 0;
+  if (state.stage.side) Object.assign(state.stage, { side: null, leaving: 0 });
   state.stage.hazards = (stage.hazards ?? []).map((h) => h.first ?? h.every);
   state.missiles = [];
   state.patches = [];
@@ -122,6 +123,9 @@ export function leavePlayer(state: SimState, player: number): SimEvent[] {
 
 /** After a fall: everybody stands at the last Beacon again, and what comes after it is as it was. Goes on from `outcome: 'fallen'`. */
 export function returnToBeacon(state: SimState): SimEvent[] {
+  // Sparks lost off the road wait by the way there, not where only the stubborn would see them.
+  const side = stages.get(state.stage.id).sides?.find((s) => s.id === state.stage.side?.id);
+  if (side && state.flame && state.flame.x >= side.at) Object.assign(state.flame, { x: side.way.x, z: ROAD.depth - 16 });
   resetRoad(state);
   state.hold = 0;
   state.getUps = difficulties.get(state.difficulty).getUps;

@@ -9,6 +9,8 @@ const line = { look: 'breath', shape: { is: 'strip', width: 16, depth: 21 }, war
 export const patches = registry<PatchDef>('patch', [
   // What a gob of red fire leaves.
   { ...burning, id: 'embers', look: 'flames', shape: { is: 'spot', radius: 16 }, warns: 8, lives: 150, every: 30, harm: 3, mild: 0.67, harms: 'players' },
+  // Thorns out of the road. They hold whoever walks in them, and prick, and never stop anybody.
+  { id: 'thorns', look: 'thorns', shape: { is: 'spot', radius: 22 }, warns: 44, lives: 400, every: 40, slows: 0.5, harm: 3, mild: 0.67, kind: 'pierce', poiseHarm: 0, knockback: 0, knocksDown: false, hold: 0, harms: 'players' },
   // A pillar of blue fire from off the top of the screen. It asks nobody whose side they are on.
   { id: 'skyfire', look: 'pillar', shape: { is: 'spot', radius: 24 }, warns: 66, lives: 16, harm: 22, kind: 'fire', poiseHarm: 30, knockback: 30, knocksDown: true, hold: 5, harms: 'both' },
   // A vent in the floor breathes blue fire.

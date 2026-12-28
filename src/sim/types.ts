@@ -88,6 +88,8 @@ export type Action =
   /** A giant whose foot has given way: its head comes down, lies there and goes up again. See `src/sim/systems/skarn.ts`. */
   | ({ kind: 'stoop' } & Lasting)
   | ({ kind: 'drink' } & Lasting)
+  /** Holding on to somebody, by fighter id: `systems/clinging.ts`. `attack` is the one it jumped with. */
+  | ({ kind: 'cling'; to: number; attack: string } & Lasting)
   | ({ kind: 'cast'; power: string } & Lasting);
 export type ActionKind = Action['kind'];
 
@@ -251,6 +253,13 @@ export interface StageState {
   paid: string[];
   /** For each of the stage's hazards, the steps until its next. */
   hazards: number[];
+  /** Where the players are, if they have left the road for a side place (`SidePlace`): since how many steps, and where the screen was. */
+  side?: { id: string; step: number; scroll: number } | null;
+  /** Steps somebody has walked on into a way off the road, or back out to it. And since they were last through one. */
+  leaving?: number;
+  /** Side places whose fight is won, and those whose stand somebody has walked up to. */
+  sidesWon?: string[];
+  standsReached?: string[];
 }
 
 export interface Thing {
@@ -392,6 +401,12 @@ export type SimEvent =
   | { type: 'partCame'; who: number; part: string; at: Point }
   /** Harm from burning on. Not a hit: it is no part of a combo. */
   | { type: 'burned'; who: number; harm: number; at: Point }
+  /** Has jumped on somebody and holds on. */
+  | { type: 'clung'; who: number; whom: number; at: Point }
+  /** Harm from one that holds on. As with burning, it is no hit, and interrupts nobody. */
+  | { type: 'nipped'; who: number; whom: number; harm: number; at: Point }
+  /** And has let go: `shaken` off by what they did or by a blow, or of its own accord. */
+  | { type: 'letGo'; who: number; whom: number; shaken: boolean; at: Point; dir: Side }
   | { type: 'guarded'; who: number | null; whom: number; attack: string; at: Point; dir: Side }
   | { type: 'staggered'; who: number; at: Point }
   | { type: 'knockedDown'; who: number; at: Point }
@@ -443,6 +458,10 @@ export type SimEvent =
   | { type: 'encounterBegan'; encounter: string; boss: string | null }
   | { type: 'encounterCleared'; encounter: string }
   | { type: 'screenUnlocked' }
+  /** Off the road into a side place, or back to it. */
+  | { type: 'wentAside'; side: string; back: boolean }
+  /** Somebody has walked up to the stand of a side place whose fight is won, for the first time. `weapon` is what is on it. */
+  | { type: 'standReached'; side: string; weapon: string | null; player: number; at: Point }
   | { type: 'beaconLit'; beacon: string; player: number; at: Point }
   /** A boss draws breath: `windup` steps until `roared`. */
   | { type: 'roarStarted'; who: number; windup: number; at: Point }

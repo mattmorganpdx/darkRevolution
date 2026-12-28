@@ -125,6 +125,14 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'died':
         if (madeOf(e.who) === 'bone') bones({ ...e.at, y: e.at.y + 24 }, e.dir, e.kind === 'crush' ? 20 : 12, e.kind === 'crush' ? 4 : 3);
         else puff(e.at, 10, 1.6, [2.5, 4.5]);
+        if (madeOf(e.who) === 'wood') spray({ ...e.at, y: e.at.y + 14 }, e.dir, { kind: 'wood', count: 16, speed: [0.8, 3], up: 55, spread: 60, life: [30, 60], size: [1.4, 3.4], wide: 8 });
+        break;
+      case 'clung':
+      case 'letGo':
+        spray(e.at, 1, { kind: 'straw', count: e.type === 'clung' ? 6 : 10, speed: [0.8, 2.4], up: 80, spread: 80, life: [20, 40], size: [1, 2.2] });
+        break;
+      case 'nipped':
+        spray(e.at, 1, { kind: 'spark', count: 4, speed: [0.8, 2], up: 70, spread: 80, life: [8, 14] });
         break;
       case 'becamePile':
         puff(e.at, 5, 1, [1.5, 3]);
@@ -146,6 +154,12 @@ export function createSprays(pulse: Pulse, bits: Bits): Layer {
       case 'enemyEntered':
         if (e.from === 'ground') for (const side of [-1, 1]) spray({ ...e.at, y: 0 }, side, { kind: 'dirt', count: 9, speed: [1.2, 3.2], up: 68, spread: 20, life: [26, 46], size: [1, 2.4], wide: 8 });
         if (e.from === 'ground') puff(e.at, 8, 1.4, [2, 4]);
+        // Earth and leaves, off what was a stump a moment ago.
+        if (e.from === 'hidden') for (const side of [-1, 1]) {
+          spray({ ...e.at, y: 4 }, side, { kind: 'dirt', count: 16, speed: [1, 3.4], up: 62, spread: 24, life: [28, 54], size: [1.2, 3.2], wide: 14 });
+          spray({ ...e.at, y: 16 }, side, { kind: 'straw', count: 8, speed: [0.6, 2], up: 60, spread: 40, life: [40, 70], size: [1.2, 2.4], wide: 12 });
+        }
+        if (e.from === 'hidden') puff(e.at, 16, 2, [2, 4.5]);
         // Bits of the wall.
         if (e.from === 'bound') for (const side of [-1, 1]) spray({ ...e.at, x: e.at.x + side * 14, y: 74 }, side, { kind: 'dirt', count: 10, speed: [0.4, 1.8], up: 20, spread: 60, life: [34, 60], size: [1.4, 3.4], wide: 10 });
         break;

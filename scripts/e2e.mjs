@@ -401,6 +401,56 @@ const runs = {
     await finish(game);
   },
 
+  /** The Thornwood with two at the keys on Knight: each of its parts, all three who are new in it, and out at the other end. */
+  async thornwood(open) {
+    const { stages } = await loadModule('src/data/stages/index.ts');
+    const { parts, encounters, beacons } = stages.get('thornwood');
+    const game = await open('seed=6&start&stage=thornwood&difficulty=knight&players=2', undefined, { fast: true });
+    const met = new Set();
+    const walked = new Set();
+    const last = await drive(game, {
+      many: 2, seed: 6,
+      async each(state) {
+        for (const f of state.fighters) met.add(f.def).add(f.action.kind);
+        const part = parts.findLast((p) => p.from <= elf({ state }).x).id;
+        if (!walked.has(part)) await game.page.screenshot({ path: `shots/whole/wood-${walked.size + 1}-${part}.png` });
+        walked.add(part);
+      },
+    });
+    assert.ok(['gift', 'results'].includes(last.phase));
+    assert.deepEqual([...walked], parts.map((p) => p.id));
+    assert.deepEqual(last.state.stage.cleared, encounters.map((e) => e.id));
+    assert.deepEqual(last.state.stage.lit, beacons.map((b) => b.id));
+    for (const who of ['twigling', 'briar', 'stumpback', 'harrowroot']) assert.ok(met.has(who), `never met a ${who}`);
+    pass(`the Thornwood, two playing on Knight, in ${Math.round(last.state.step / 60)} s of the game's own time`);
+    await finish(game);
+  },
+
+  /** Off its road, by the keys: into the hollow, out again before its fight, and in again to begin it. */
+  async hollow(open) {
+    const game = await open('scene=wood-4-way&live');
+    const { keyboard } = game.page;
+    const aside = ({ state }) => state.stage.side;
+    const { stage } = (await game.look()).state;
+    await keyboard.down('KeyW');
+    const there = await until(game, 'the hollow', aside);
+    await keyboard.up('KeyW');
+    assert.equal(there.state.stage.encounter, null);
+    await keyboard.down('KeyA');
+    const back = await until(game, 'the road again', (g) => !aside(g));
+    await keyboard.up('KeyA');
+    assert.ok(Math.abs(back.state.stage.scroll - stage.scroll) < 30);
+    pass('into the hollow and out of it again, with nobody fought');
+    await keyboard.down('KeyW');
+    await until(game, 'the hollow', aside);
+    await keyboard.up('KeyW');
+    await keyboard.down('KeyD');
+    await until(game, 'its fight', (g) => g.state.stage.encounter?.id === 'hollow');
+    await keyboard.up('KeyD');
+    pass('and its fight begins for whoever goes further in');
+    await finish(game);
+  },
+
   /** Inside the Mountain with two at the keys, from the jaw to the heart: what is bound goes back to the wall, and both chains are cut. */
   async 'whole-mountain'(open) {
     const { stages } = await loadModule('src/data/stages/index.ts');
@@ -802,7 +852,7 @@ if (only && !Object.keys(runs).some(isWanted)) throw new Error(`No run "${only}"
 await withGame(async (open) => {
   const wanted = Object.entries(runs).filter(([name]) => isWanted(name));
   // These go by a clock of their own, so they can go on side by side.
-  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor', 'shore'].includes(name));
+  const long = wanted.filter(([name]) => name.startsWith('whole') || ['journey', 'king', 'varn', 'skarn', 'moor', 'thornwood', 'shore'].includes(name));
   for (const [name, run] of wanted.filter((each) => !long.includes(each))) {
     console.log(name);
     await run(open);

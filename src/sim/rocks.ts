@@ -4,6 +4,7 @@ import type { Axis } from '../core/types';
 import { fighters } from '../data/fighters';
 import { things } from '../data/things';
 import { ROAD, VIEW } from '../data/tuning';
+import { endOfRoad } from './bounds';
 import type { WorldBox } from './boxes';
 import type { Fighter, SimState, Thing, World } from './types';
 
@@ -32,7 +33,7 @@ function blockOf(f: Readonly<Fighter>, rock: Thing): Block {
 const within = (b: Block, x: number, z: number): boolean => x > b.x0 + TOUCH && x < b.x1 - TOUCH && z > b.z0 + TOUCH && z < b.z1 - TOUCH;
 
 /** Those who are coming in, or down for good, are not stopped. Nor is one in the air or in the saddle, nor a horse at a trot, which knows its own way round. Nor is a giant, who stands on legs. */
-const isStopped = (f: Readonly<Fighter>): boolean => !['enter', 'dead', 'pile', 'ride', 'thrown', 'trot'].includes(f.action.kind) && !fighters.get(f.def).bodiless;
+const isStopped = (f: Readonly<Fighter>): boolean => !['enter', 'dead', 'pile', 'ride', 'thrown', 'trot', 'cling'].includes(f.action.kind) && !fighters.get(f.def).bodiless;
 
 /** Pixels a step at which one who is inside a rock, having come in there or been thrown, is let out of it. */
 const OUT = 2;
@@ -97,7 +98,7 @@ export function goRound({ state, stage }: Pick<World, 'state' | 'stage'>, f: Rea
       if (!passed && gap < SEES.z && Math.max(0, gap) < before) {
         const level = f.x > b.x0 + TOUCH && f.x < b.x1 - TOUCH;
         if (level) {
-          const side = sideOf(f.x, rock.x, goal?.x, b.x0 > state.stage.scroll + ROAD.margin, b.x1 < Math.min(state.stage.scroll + VIEW.width, stage.length) - ROAD.margin);
+          const side = sideOf(f.x, rock.x, goal?.x, b.x0 > state.stage.scroll + ROAD.margin, b.x1 < Math.min(state.stage.scroll + VIEW.width, endOfRoad({ state, stage })) - ROAD.margin);
           moveX = side;
           if (gap < 1.5) moveZ = 0;
         } else if (moveX && (moveX > 0 ? f.x <= b.x0 + TOUCH && f.x > b.x0 - NEAR : f.x >= b.x1 - TOUCH && f.x < b.x1 + NEAR)) moveX = 0;

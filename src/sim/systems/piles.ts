@@ -3,6 +3,7 @@ import { fighters } from '../../data/fighters';
 import { at, begin, isAlive } from '../fighter';
 import type { Action, Fighter, World } from '../types';
 import type { System } from '.';
+import { encounterNow } from './sides';
 
 type Pile = Fighter & { action: Extract<Action, { kind: 'pile' }> };
 export const isPile = (f: Fighter): f is Pile => f.action.kind === 'pile';
@@ -30,14 +31,14 @@ export const piles: System = (world, events) => {
 /** Where piles stay down, the encounter may let a few knit all the same. Each asked for is counted. */
 function knitsHere({ state, stage }: World): boolean {
   const now = state.stage.encounter;
-  if (!now || now.knit >= (stage.encounters.find((e) => e.id === now.id)?.knits ?? 0)) return false;
+  if (!now || now.knit >= (encounterNow({ state, stage })?.knits ?? 0)) return false;
   now.knit++;
   return true;
 }
 
 /** A boss may call any of them up again, so while there is one they all stay. */
 function bossIsHere({ state, stage }: World): boolean {
-  return state.fighters.some((f) => fighters.get(f.def).boss && isAlive(f)) || !!stage.encounters.find((e) => e.id === state.stage.encounter?.id)?.boss;
+  return state.fighters.some((f) => fighters.get(f.def).boss && isAlive(f)) || !!encounterNow({ state, stage })?.boss;
 }
 
 function raise({ emit }: World, f: Pile): void {

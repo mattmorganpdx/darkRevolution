@@ -14,6 +14,7 @@ import { skarn } from './skarn';
 import { shore } from './shore';
 import { strips } from './strips';
 import { varn } from './varn';
+import { wood } from './thornwood';
 import type { Scene } from './types';
 
-export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore]);
+export const scenes = registry<Scene>('scene', [...menus, ...road, ...overlays, ...blackbones, ...gallery, ...cinder, ...strips, ...grusk, ...skarn, ...king, ...ground, ...varn, ...moor, ...mountain, ...shore, ...wood]);

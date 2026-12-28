@@ -4,7 +4,7 @@ import { ROAD, VIEW } from '../../data/tuning';
 import { fighters } from '../../data/fighters';
 import { THRONE } from '../../data/fighters/marrow-king';
 import { stages } from '../../data/stages';
-import { hangingOf, isAlive } from '../../sim';
+import { hangingOf, hidingOf, isAlive } from '../../sim';
 import { worldOf } from '../../sim/create';
 import { addFighter } from '../../sim/fighter';
 import type { Fighter, SimState } from '../../sim/types';
@@ -61,6 +61,32 @@ export const hangers = (frame: RoadFrame): Standing[] => {
     return [{ z: WALL, draw: () => drawHung(frame, look, `${state.stage.id} ${x} ${spent}`, place.x, place.y) }];
   });
 };
+
+/** Whoever stands among the stumps and has not come yet. Until its fight begins it is no fighter, but it is drawn as the same one. */
+export const hiders = (frame: RoadFrame): Standing[] => {
+  const { state, camera, time, options } = frame;
+  return hidingOf(worldOf(state, [])).flatMap(({ fighter, x, z }) => {
+    const place = project(camera, x, 0, z);
+    if (place.x < -40 || place.x > VIEW.width + 40) return [];
+    const f = figureOf(state, fighter, { x, z, facing: -1, action: { kind: 'enter', from: 'hidden', step: 0, length: fighters.get(fighter).hides!.rises } });
+    const look: Look = { fighter: f, def: fighters.get(fighter), time, colour: null, lessFlashing: options.lessFlashing };
+    return [{
+      z,
+      draw() {
+        shadeUnder(frame, x, z, fighters.get(fighter).size.width);
+        drawHung(frame, look, `${state.stage.id} ${x}`, place.x, place.y);
+      },
+    }];
+  });
+};
+
+/** As every thing on the road has. */
+function shadeUnder({ ctx, camera }: RoadFrame, at: number, z: number, width: number): void {
+  const { x, y } = project(camera, at, 0, z);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(x - width / 2 - 2, y - 1, width + 4, 3);
+  ctx.fillRect(x - width / 2, y - 2, width, 5);
+}
 
 /** Two chains from where it hung to its back. The nearer it is to the end of them, the straighter. */
 export const tethers = ({ ctx, state, camera }: RoadFrame): Standing[] =>

@@ -1,6 +1,8 @@
 import { NO_INPUT } from '../core/types';
 import { stages } from '../data/stages';
-import { createSim, elfOf, returnToBeacon, step } from '../sim';
+import { createSim, elfOf, isWon, returnToBeacon, step } from '../sim';
+import { worldOf } from '../sim/create';
+import { goAside } from '../sim/systems/sides';
 import type { SimSetup, SimState } from '../sim/types';
 import type { Gifts } from '../data/gifts';
 import { finish, give, newJourney, offered, owedTo, takers, traveller } from '../journey';
@@ -23,11 +25,14 @@ export interface RunResult {
   state: SimState;
 }
 
-/** Plays a stage to its end. The same bot plays for everybody, or `learner+child` names one for each. Goes back to the last Beacon up to `tries` times. */
-export function runStage(setup: SimSetup, bot: string, { most = 60 * 60 * 20, tries = 0 } = {}): RunResult {
+/** Plays a stage to its end. The same bot plays for everybody, or `learner+child` names one for each. Goes back to the last Beacon up to `tries` times. With `side`, only the fight of that side place, beginning in it. */
+export function runStage(setup: SimSetup, bot: string, { most = 60 * 60 * 20, tries = 0, side }: { most?: number; tries?: number; side?: string } = {}): RunResult {
   const names = bot.split('+');
   const plays = setup.players.map((_, player) => bots.get(names[player % names.length]).play);
   const state = createSim(setup);
+  const place = side === undefined ? undefined : stages.get(setup.stage).sides?.find((s) => s.id === side);
+  if (side !== undefined && !place) throw new Error(`No side place "${side}" in ${setup.stage}`);
+  if (place) goAside(worldOf(state, []), place);
   let falls = 0;
   let getUps = 0;
   let reached = 0;
@@ -44,7 +49,7 @@ export function runStage(setup: SimSetup, bot: string, { most = 60 * 60 * 20, tr
     const part = parts.findLast((p) => p.from <= x);
     if (part) spent[part.id]++;
     reached = Math.max(reached, state.stage.scroll);
-    if (state.outcome === 'cleared') return result('cleared');
+    if (state.outcome === 'cleared' || (place && isWon(state.stage, place))) return result('cleared');
     if (state.outcome === 'fallen') {
       falls++;
       if (falls > tries) return result('fallen');

@@ -7,6 +7,7 @@ import { tendBeacon } from './beacons';
 import { roadFor } from './bounds';
 import { command, listen } from './commands';
 import { worldOf } from './create';
+import { dragOn } from './drag';
 import { burnOn, dealHits } from './hits';
 import { fly } from './missiles';
 import { scorch } from './patches';
@@ -82,6 +83,11 @@ function act(world: World, f: Fighter, intent: Intent): void {
 
 function travel(world: World, f: Fighter): void {
   const was = { x: f.x, z: f.z };
+  if (f.action.kind === 'move' || f.action.kind === 'aim') {
+    const left = dragOn(world, f);
+    f.vx *= left;
+    f.vz *= left;
+  }
   f.x += f.vx;
   f.z = Math.max(0, Math.min(ROAD.depth, f.z + f.vz));
   if (f.y > 0 || f.vy > 0) {

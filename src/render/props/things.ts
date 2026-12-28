@@ -1,6 +1,8 @@
 import { things } from '../../data/things';
 import type { Thing } from '../../sim/types';
 import { drawLine, fillPolygon } from '../pixels';
+import { createPlate, show, type Picture } from '../rig/plate';
+import { paintStump } from '../rig/timber';
 import type { Ctx, RoadFrame } from '../types';
 import { project } from '../view';
 
@@ -145,7 +147,41 @@ const glass: Painter = (_, ctx, x, y, hurt) => {
   spike(-1, 14, 6, 1);
 };
 
-const painters: Record<string, Painter> = { barrel, crate, cart, stone, skiff, glass, urn };
+/** Brambles over what is left of somebody's pack. */
+const bramble: Painter = (rect, ctx, x, y, hurt) => {
+  const B = { line: '#160b10', cane: '#6b2f45', lit: '#a8596c', hip: '#d0443c', bone: '#a39c80' };
+  rect(-9, 8, 18, 8, B.line);
+  rect(-8, 7, 16, 6, '#5c4a34');
+  rect(-8, 7, 16, 1, '#8c7450');
+  const canes = hurt ? [[-12, 10, 13], [2, 11, 10]] : [[-13, 13, 18], [-7, 15, 21], [-2, 14, 17], [-12, 24, 12]];
+  for (const [from, wide, high] of canes) {
+    const line = Array.from({ length: 7 }, (_, i): [number, number] => [x + from + (wide * i) / 6, y - Math.sin((i / 6) * Math.PI) ** 0.8 * high]);
+    for (let i = 0; i < 6; i++) drawLine(ctx, line[i], line[i + 1], B.line, 4);
+    for (let i = 0; i < 6; i++) drawLine(ctx, line[i], line[i + 1], i < 3 ? B.lit : B.cane, 2);
+    for (const i of [2, 4]) drawLine(ctx, line[i], [line[i][0] + (i === 2 ? -2 : 2), line[i][1] - 4], B.lit);
+  }
+  for (const [dx, up] of hurt ? [[4, 10]] : [[-6, 18], [5, 15], [9, 7]]) rect(dx, up, 3, 3, B.hip);
+  rect(-3, 5, 7, 2, B.bone);
+};
+
+/** Drawn once, by the same hand as the one that gets up. */
+const stumps = new Map<boolean, Picture>();
+function drawStump(ctx: Ctx, x: number, y: number, hurt: boolean): void {
+  let picture = stumps.get(hurt);
+  if (!picture) {
+    const plate = createPlate();
+    plate.begin(-1);
+    plate.floor(0);
+    paintStump(plate, [0, 0], 0, { hurt });
+    const kept = plate.keep(null);
+    if (!kept) return plate.print(ctx, x, y);
+    stumps.set(hurt, (picture = kept));
+  }
+  show(ctx, picture, x, y);
+}
+const stump: Painter = (_, ctx, x, y, hurt) => drawStump(ctx, x, y, hurt);
+
+const painters: Record<string, Painter> = { barrel, crate, cart, stone, skiff, glass, urn, bramble, stump };
 
 export function drawThing({ ctx, camera }: RoadFrame, thing: Thing): void {
   const { x, y } = project(camera, thing.x, 0, thing.z);

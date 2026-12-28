@@ -10,6 +10,7 @@ import { layPatch } from '../patches';
 import type { Fighter, SimState, World } from '../types';
 import { willRise } from './piles';
 import type { System } from '.';
+import { encounterNow, isWon, sideOf, wakesNow } from './sides';
 
 /** How large a crowd comes here: see `Spawn.more`. */
 const crowdOf = ({ state, difficulty }: Pick<World, 'state' | 'difficulty'>): number => difficulty.crowd + state.players.filter((p) => p.joined).length - 1;
@@ -32,16 +33,17 @@ export function holdsRoad(f: Readonly<Fighter>): boolean {
 export function pointsOn({ outcome, stage: road }: Readonly<SimState>): boolean {
   const { encounters, exit } = stages.get(road.id);
   const last = encounters.find((e) => e.id === road.cleared.at(-1));
-  return outcome === 'playing' && !road.locked && !!last && !(last === encounters.at(-1) && last.boss && !exit) && road.scroll < last.at + ROAD.goneOn;
+  return outcome === 'playing' && !road.locked && !road.side && !!last && !(last === encounters.at(-1) && last.boss && !exit) && road.scroll < last.at + ROAD.goneOn;
 }
 
 /** Locks the screen, sends the waves, and unlocks it when nobody holds it any more. */
 export const encounters: System = (world) => {
   const { state, stage, emit } = world;
   const road = state.stage;
+  const side = sideOf(road, stage);
   if (!road.encounter) {
-    const next = stage.encounters.find((e) => !road.cleared.includes(e.id));
-    if (!next || road.scroll < next.at) {
+    const next = side ? (isWon(road, side) ? undefined : side.encounter) : stage.encounters.find((e) => !road.cleared.includes(e.id));
+    if (!next || (side ? !wakesNow(world, side) : road.scroll < next.at)) {
       road.quiet++;
       return;
     }
@@ -51,7 +53,7 @@ export const encounters: System = (world) => {
     emit({ type: 'encounterBegan', encounter: next.id, boss: next.boss ?? null });
   }
   const now = road.encounter;
-  const def = stage.encounters.find((e) => e.id === now.id)!;
+  const def = encounterNow(world)!;
   const crowd = crowdOf(world);
   const inOrder = inOrderOf(def.waves[now.wave]);
   for (; now.come < inOrder.length; now.come++) {
@@ -76,7 +78,9 @@ export const encounters: System = (world) => {
   if (next) {
     if (standing <= (next.whenLeft ?? 0)) road.encounter = { ...now, wave: now.wave + 1, step: 0, come: 0 };
   } else if (standing === 0) {
-    road.cleared.push(now.id);
+    // What is off the road is no part of what has to be done on it.
+    if (side) road.sidesWon = [...(road.sidesWon ?? []), side.id];
+    else road.cleared.push(now.id);
     road.encounter = null;
     road.locked = false;
     emit({ type: 'encounterCleared', encounter: now.id });
@@ -84,18 +88,24 @@ export const encounters: System = (world) => {
   }
 };
 
+type Shown = Pick<World, 'state' | 'stage' | 'difficulty'>;
 /** Whoever hangs in the walls and is not on the road: those still to come, and those who have been pulled back. For the picture. */
-export function hangingOf({ state, stage, difficulty }: Pick<World, 'state' | 'stage' | 'difficulty'>): Array<{ fighter: string; x: number; spent: boolean }> {
-  const { cleared, encounter } = state.stage;
+export const hangingOf = (world: Shown) => inSightOf(world, 'bound');
+/** And whoever stands among the scenery, and has not come yet. */
+export const hidingOf = (world: Shown) => inSightOf(world, 'hidden').filter((each) => !each.spent);
+
+function inSightOf({ state, stage, difficulty }: Shown, way: 'bound' | 'hidden'): Array<{ fighter: string; x: number; z: number; spent: boolean }> {
+  const { encounter, sidesWon } = state.stage;
+  const cleared = [...state.stage.cleared, ...(stage.sides ?? []).filter((s) => sidesWon?.includes(s.id)).map((s) => s.encounter.id)];
   const crowd = crowdOf({ state, difficulty });
-  return stage.encounters.flatMap(({ id, at, waves }) =>
+  return [...stage.encounters, ...(stage.sides ?? []).map((s) => s.encounter)].flatMap(({ id, at, waves }) =>
     waves.flatMap((wave, w) =>
-      inOrderOf(wave).flatMap(({ fighter, from, x = VIEW.width / 2, more = 0 }, i) => {
-        if (from !== 'bound' || crowd < more) return [];
+      inOrderOf(wave).flatMap(({ fighter, from, x = VIEW.width / 2, z, more = 0, hard }, i) => {
+        if (from !== way || crowd < more || (way === 'hidden' && hard && difficulty.mild)) return [];
         const now = encounter?.id === id ? encounter : null;
         const come = cleared.includes(id) || (now && (w < now.wave || (w === now.wave && i < now.come)));
         if (come && state.fighters.some((f) => f.spawn === `${id}:${w}:${i}`)) return [];
-        return [{ fighter, x: at + x, spent: !!come }];
+        return [{ fighter, x: at + x, z, spent: !!come }];
       }),
     ),
   );
