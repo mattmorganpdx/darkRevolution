@@ -1,6 +1,6 @@
 # Dark Revolution
 
-A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players. Read `docs/GDD.md` (design) and `docs/ROADMAP.md` (milestones) before changing anything.
+A dark-fantasy beat 'em up in the browser, for keyboard, gamepad and touch, one or two players. Read `docs/GDD.md` (design; §11 wins where it disagrees with an earlier section) and `docs/ROADMAP.md` (milestones) before changing anything. `docs/BUILDING.md` says what stages, bosses, weapons, classes and gifts are built from and how to use each piece.
 
 ## Commands
 
@@ -9,14 +9,15 @@ A dark-fantasy beat 'em up in the browser, for the keyboard, one or two players.
 - `pnpm test`: vitest only
 - `pnpm shot`: pictures of every scene in `src/testing/scenes`, into `shots/`. `pnpm shot fight --debug`, or `--query 'start&seed=3' --keys KeyD --seconds 4`
 - `?scene=gallery` in the dev server: every figure and animation, step by step, with hit boxes. Its keys are at the top of `src/testing/scenes/gallery.ts`
-- `pnpm e2e`: the built game played by keyboard in headless Chrome. `whole-squire`, `whole-knight`, `whole-squire-two` and `whole-knight-two` go from the title to the results and round again, and leave a picture of every screen, part and fight in `shots/whole/`
-- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead. `--beacon gate --tries 0` plays the boss alone. `--bot learner+child` is a bot for each player. `--table` prints every bot, both difficulties and one and two players as Markdown (ten minutes at 200 games; name some with `--bot a,b`)
-- `pnpm speed`: how long a frame takes in the largest fights. `--slow 4` for a processor four times slower
+- `pnpm e2e`: the built game played by keyboard in headless Chrome. `whole-squire`, `whole-knight`, `whole-squire-two` and `whole-knight-two` go from the title to the results and round again, and leave a picture of every screen, part and fight in `shots/whole/`. `whole-classes` does it with each class. `saga-keys`, `saga-touch` and `saga-two` play every stage from the title to the wheel (keyboard, touch, two players); they are long and not in CI
+- `pnpm balance`: bots play the stage in Node. `--bot`, `--stage`, `--difficulty`, `--players`, `--games`, `--seed`, `--tries`. `--foes knifer,blade` plays one fight on an empty screen instead. `--beacon gate --tries 0` plays the boss alone. `--bot learner+child` is a bot for each player. `--table` prints every bot, both difficulties and one and two players as Markdown (ten minutes at 200 games; name some with `--bot a,b`). `--hands spear,twinhead` (Hit hand first) and `--pairs` choose weapons, `--class` and `--classes` the class, `--side ID` plays a place off the road, `--revolution N` and `--gifts sword:toll` set the turn of the wheel and gifts, `--road` walks the stages in a row
+- `pnpm speed`: how long a frame takes in the largest fights. `--slow 4` for a processor four times slower, `--phone notch` for a phone's picture. Measure on a quiet machine
+- `pnpm icons`: draws the phone home-screen icons into `public/`, from the game's own picture of the elf
 - `pnpm audio-check`: renders every sound, the music and a fight of twelve in headless Chrome, and fails if anything clips, is silent, or is lost under the music. `--only swish`, `--wav DIR` to listen
 - `pnpm shot strip-hammer`: a blow as frames of a film. All of them are in `src/testing/scenes/strips.ts`
 - `pnpm harm`: how long each attack takes, and the harm a second of each weapon and bot against straw dummies
 
-Switches in the address (`src/core/flags.ts`), in the dev server and the built game: `?stage=ID`, `?seed=N`, `?difficulty=ID`, `?players=2`, `?start` (past the menus), `?debug` (hit and hurt boxes), `?scene=ID` (a named state, held still; `&live` lets it go on), `?probe` (`window.darkRevolution()` gives a copy of the state).
+Switches in the address (`src/core/flags.ts`), in the dev server and the built game: `?stage=ID`, `?seed=N`, `?difficulty=ID`, `?players=2`, `?start` (past the menus), `?debug` (hit and hurt boxes), `?scene=ID` (a named state, held still; `&live` lets it go on), `?probe` (`window.darkRevolution()` gives a copy of the state), `?hands=spear,twinhead`, `?class=ID`, `?gifts=sword:toll`, `?revolution=N`, `?all` (unfinished stages are offered too). With `?start`, `?stage` or any of the last five, how far one has come is not saved.
 
 ## Where to add things
 
@@ -26,7 +27,8 @@ Each is a file, and a line in the `index.ts` beside it:
 |---|---|
 | Weapon, enemy, class, stage | `src/data/weapons`, `fighters`, `classes`, `stages`. Attacks are found through their weapon or fighter |
 | What a fighter does in an action (roll, guard, pile) | `src/sim/actions`. What a button begins is in `src/sim/commands.ts` |
-| What a class's power does | `src/sim/powers`; its numbers are with the class |
+| A class: its meter, lesser and great spell, knack and cost | `src/data/classes`; what a spell does in `src/sim/powers`, how a meter fills in `src/sim/meters` |
+| A weapon's Hit set and Big set, a gift, a missile, a ground patch, a place off the road, a giant, touch | `docs/BUILDING.md` has a section for each |
 | A rule over the whole road (combo, falling, encounters) | `src/sim/systems`. They run in the order listed |
 | An enemy's mind | `src/sim/ai` |
 | A rig, a backdrop, an effect | `src/render/rig`, `backdrop`, `fx`. Poses are in `rig/moves`, weapons in `rig/weapons.ts` |
@@ -42,7 +44,7 @@ Sim tests use `src/sim/test-kit.ts` on the empty `yard` stage. What is only a st
 
 ## Balance
 
-- Hold it to the bots, not to a feeling: `child` for the first player on Squire, `learner` for a grown-up on Knight, `masher` as the floor. `src/bots/fights.test.ts` keeps the promises of GDD §10.
+- Hold it to the bots, not to a feeling: `child` for the first player on Squire, `learner` for a grown-up on Knight, `masher` as the floor. `src/bots/fights.test.ts` keeps the promises of GDD §10 and §11.5.
 - Levers, in the order to reach for them: a spawn's `more` (`src/data/types.ts`: comes on Squire, or for two), an encounter's `attackers` and `knits`, then the difficulty's own numbers, then a weapon or an enemy. A weapon or an enemy moves everything.
 - Bots play perfectly in ways people do not (they never look away and never misread a key), and never dawdle. A real first game is longer and harder than the table.
 
